@@ -1,4 +1,6 @@
+import { useReducer } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { editorReducer, initialEditorState } from '../editor-state.ts'
 import type { Fixture, LayoutItem, Space } from '@store/shared'
 import { afterEach, expect, it, vi } from 'vitest'
 import { PropertiesPanel } from './PropertiesPanel.tsx'
@@ -93,4 +95,55 @@ it('applies partition height before outside pointer actions and preserves a clea
   fireEvent.blur(length)
   expect(length.value).toBe('2000')
   expect(dispatch).toHaveBeenCalledTimes(1)
+})
+
+it('sets an existing partition to the current layer height in its own undo step', () => {
+  const fixture: Fixture = {
+    id: 'partition',
+    kind: 'hollow_partition',
+    cx: 2,
+    cz: 3,
+    w: 2,
+    d: 0.2,
+    h: 2.4,
+  }
+
+  function Editor() {
+    const [state, dispatch] = useReducer(
+      editorReducer,
+      initialEditorState({ schemaVersion: 3, items: [], fixtures: [fixture], planning: null }),
+    )
+    return (
+      <>
+        <button type="button" onClick={() => dispatch({ type: 'undo' })}>
+          撤回
+        </button>
+        <PropertiesPanel
+          selected={null}
+          fixture={state.layout.fixtures?.[0]}
+          space={{ ...space, height: 2.873 }}
+          assetMap={new Map()}
+          dispatch={dispatch}
+          onRotate={vi.fn()}
+        />
+      </>
+    )
+  }
+
+  render(<Editor />)
+  const height = screen.getByRole<HTMLInputElement>('spinbutton', { name: '高度' })
+  const setFullHeight = screen.getByRole('button', { name: '设为通高' })
+  const undo = screen.getByRole('button', { name: '撤回' })
+  expect(height.value).toBe('2400')
+  height.focus()
+  fireEvent.change(height, { target: { value: '2550' } })
+  fireEvent.keyDown(height, { key: 'Enter' })
+  expect(height.value).toBe('2550')
+  fireEvent.click(setFullHeight)
+  expect(height.value).toBe('2873')
+  fireEvent.click(setFullHeight)
+  fireEvent.click(undo)
+  expect(height.value).toBe('2550')
+  fireEvent.click(undo)
+  expect(height.value).toBe('2400')
 })
