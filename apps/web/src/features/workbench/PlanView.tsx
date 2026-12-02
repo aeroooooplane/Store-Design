@@ -335,7 +335,10 @@ function embeddedBlock(item: LayoutItem, space: Space, layout?: Layout | null) {
 
 function symbolFor(item: LayoutItem, asset: Asset | undefined, symbol: PlanSymbol | undefined) {
   if (!asset || !symbol || item.placeholder) return null
-  const rotation = item.rotation + symbolBaseRotation(asset.front, asset.footprint, symbol.size)
+  // SI1.0 普通中岛桌的源图例与模型相反；在绑定处校正，保留布局及三维角度。
+  const bindingRotation = asset.id === 'asset-408124' ? 180 : 0
+  const rotation =
+    item.rotation + symbolBaseRotation(asset.front, asset.footprint, symbol.size) + bindingRotation
   // A scaled LOGO draws its symbol scaled the same (1 symbol unit = 1 mm of the model).
   const scale = 0.001 * (item.scale ?? 1)
   return (
