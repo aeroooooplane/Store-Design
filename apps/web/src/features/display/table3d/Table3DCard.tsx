@@ -50,6 +50,20 @@ export function Table3DCard({ table, ctx, onSlotClick, showText, showImages }: T
     camera.current = cam
     const orbit = new OrbitControls(cam, element)
     orbit.enableZoom = false
+    const wheel = (event: WheelEvent) => {
+      if (!built.current || event.ctrlKey || event.deltaY === 0) return
+      event.preventDefault()
+      const unit =
+        event.deltaMode === WheelEvent.DOM_DELTA_LINE
+          ? 16
+          : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+            ? element.clientHeight
+            : 1
+      cam.zoom = THREE.MathUtils.clamp(cam.zoom * Math.exp(-event.deltaY * unit * 0.0015), 0.5, 3)
+      cam.updateProjectionMatrix()
+      draw.current()
+    }
+    element.addEventListener('wheel', wheel, { passive: false })
     orbit.enablePan = false
     orbit.maxPolarAngle = Math.PI / 2 - 0.05
     controls.current = orbit
@@ -86,6 +100,7 @@ export function Table3DCard({ table, ctx, onSlotClick, showText, showImages }: T
     resize()
     return () => {
       cancelAnimationFrame(frame)
+      element.removeEventListener('wheel', wheel)
       observer.disconnect()
       orbit.dispose()
       built.current?.dispose()
@@ -157,6 +172,7 @@ export function Table3DCard({ table, ctx, onSlotClick, showText, showImages }: T
     const orbit = controls.current
     const scene = built.current
     if (!cam || !orbit || !scene) return
+    cam.zoom = 1
     aim.current = scene.frame(cam)
     orbit.target.copy(aim.current)
     orbit.update()
@@ -173,7 +189,7 @@ export function Table3DCard({ table, ctx, onSlotClick, showText, showImages }: T
           ref={canvas}
           className="table3d-canvas"
           style={{ cursor: hover ? 'pointer' : 'grab' }}
-          aria-label={`${table.label}桌三维：拖动旋转，点托盘或立牌更换产品`}
+          aria-label={`${table.label}桌三维：拖动旋转，滚轮缩放，点托盘或立牌更换产品`}
           onPointerDown={(event) => {
             pressed.current = { x: event.clientX, y: event.clientY }
           }}

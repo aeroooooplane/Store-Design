@@ -612,7 +612,8 @@ export async function buildTableScene(
           return Math.max(Math.abs(v.x), Math.abs(v.y))
         }),
       )
-      distance *= reach / 0.94
+      // Fit the unzoomed view; the card's optical zoom is applied at draw time.
+      distance *= reach / (0.94 * camera.zoom)
     }
     camera.position.copy(target).addScaledVector(back, distance)
     camera.updateMatrixWorld(true)
