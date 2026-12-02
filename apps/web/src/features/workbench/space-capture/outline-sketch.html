@@ -2682,12 +2682,7 @@
           'pointerdown',
           (event) => {
             const active = document.activeElement
-            if (
-              active !== event.target &&
-              active instanceof HTMLInputElement &&
-              active.type === 'number'
-            )
-              active.blur()
+            if (active !== event.target && active?.matches('input[type="number"]')) active.blur()
           },
           true,
         )
