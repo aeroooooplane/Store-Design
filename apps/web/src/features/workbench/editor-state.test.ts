@@ -54,7 +54,7 @@ const asset = makeAsset({
   placeable: true,
 })
 
-it('rolls an advertising screen about its centre and keeps portrait size during plan rotation', () => {
+it('switches an advertising screen about its top centre and keeps portrait size during plan rotation', () => {
   const screenAsset = makeAsset({
     id: 'asset-3021147',
     function: 'screen',
@@ -89,9 +89,13 @@ it('rolls an advertising screen about its centre and keeps portrait size during 
     cz: landscape.cz,
     rotation: landscape.rotation,
   })
-  expect(portrait.layout.items[0]!.elevation! + 1.465 / 2).toBeCloseTo(
-    landscape.elevation! + 0.846 / 2,
-  )
+  expect(landscape.elevation! + landscape.h).toBeCloseTo(2.4, 6)
+  expect(portrait.layout.items[0]!.elevation).toBeCloseTo(2.4 - 1.465, 6)
+  const back = editorReducer(portrait, { ...action, orientation: 'landscape' })
+  expect(back.layout.items[0]!.elevation).toBeCloseTo(landscape.elevation!, 6)
+  const raised = editorReducer(added, { type: 'elevate', id: landscape.id, elevation: 1.8 })
+  const raisedPortrait = editorReducer(raised, action).layout.items[0]!
+  expect(raisedPortrait.elevation! + raisedPortrait.h).toBeCloseTo(1.8 + landscape.h, 6)
   expect(editorReducer(portrait, { type: 'undo' }).layout).toEqual(added.layout)
   expect(
     editorReducer(portrait, { type: 'rotate', id: landscape.id, asset: screenAsset }).layout
