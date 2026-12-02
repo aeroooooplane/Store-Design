@@ -334,23 +334,6 @@ export function snapFixturePosition(
 }
 
 /**
- * Default height: as tall as the tallest accessory cabinet it touches or encloses, so the box
- * finishes flush with the cabinets; up to the ceiling when there is none.
- */
-export function defaultFixtureHeight(
-  rect: Rect,
-  items: readonly LayoutItem[],
-  space: Pick<Space, 'height'>,
-): number {
-  const near = items.filter(
-    (item) =>
-      isAccessoryCabinet(item) &&
-      rectsOverlap(rect, rectFromCenter(item.cx, item.cz, item.w, item.d), -EPSILON_M * 10),
-  )
-  return roundM(near.length ? Math.max(...near.map((i) => i.h)) : space.height)
-}
-
-/**
  * Soft checks for partitions (warnings, since this is a drawing aid): they stay inside the
  * boundary, and only accessory cabinets may sit inside them (built in).
  */

@@ -794,7 +794,7 @@ describe('空心隔板', () => {
   })
   const drawn = { minX: 1.25, maxX: 4.75, minZ: 0.06, maxZ: 0.62 }
 
-  it('adds a drawn partition stuck to the wall and cabinet, as tall as the cabinet', () => {
+  it('adds a full-height partition snapped to the wall and an already placed cabinet', () => {
     const s = editorReducer(state([cabinet]), {
       type: 'addFixture',
       rect: drawn,
@@ -802,7 +802,7 @@ describe('空心隔板', () => {
       snap: true,
     })
     expect(s.layout.fixtures).toEqual([
-      { id: 'partition-1', kind: 'hollow_partition', cx: 3, cz: 0.275, w: 3.5, d: 0.55, h: 2.4 },
+      { id: 'partition-1', kind: 'hollow_partition', cx: 3, cz: 0.275, w: 3.5, d: 0.55, h: 3 },
     ])
     expect(s.selectedId).toBe('partition-1')
     expect(s.dirty).toBe(true)
@@ -819,7 +819,7 @@ describe('空心隔板', () => {
       space,
       snap: false,
     })
-    expect(free.layout.fixtures?.[0]).toMatchObject({ cz: 0.34, d: 0.56 })
+    expect(free.layout.fixtures?.[0]).toMatchObject({ cz: 0.34, d: 0.56, h: space.height })
   })
 
   it('turns in place without changing length, depth or height and can undo and redo', () => {
@@ -849,8 +849,8 @@ describe('空心隔板', () => {
     })
     // The left edge (1.18) is within 100 mm of nothing; the top edge sticks to the wall.
     expect(s.layout.fixtures?.[0]).toMatchObject({ cx: 2.93, cz: 0.275 })
-    s = editorReducer(s, { type: 'updateFixture', id: 'partition-1', patch: { h: 3, w: 0.01 } })
-    expect(s.layout.fixtures?.[0]).toMatchObject({ h: 3, w: 0.05 })
+    s = editorReducer(s, { type: 'updateFixture', id: 'partition-1', patch: { h: 2.65, w: 0.01 } })
+    expect(s.layout.fixtures?.[0]).toMatchObject({ h: 2.65, w: 0.05 })
     s = editorReducer(s, { type: 'remove', id: 'partition-1' })
     expect(s.layout.fixtures).toBeUndefined()
     expect(s.layout.items).toHaveLength(1)

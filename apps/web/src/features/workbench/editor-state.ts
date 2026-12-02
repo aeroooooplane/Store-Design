@@ -17,7 +17,6 @@ import {
   displayPanelSnap,
   isDisplayPanel,
   embeddedSnap,
-  defaultFixtureHeight,
   fixtureSnapTargets,
   interiorPoint,
   itemMount,
@@ -803,7 +802,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         cz: roundM((rect.minZ + rect.maxZ) / 2),
         w,
         d,
-        h: defaultFixtureHeight(rect, state.layout.items, action.space),
+        h: roundM(action.space.height),
       }
       const fixtures = [...(state.layout.fixtures ?? []), fixture]
       return commit(state, withFixtures(state.layout, fixtures), null, { selectedId: fixture.id })
