@@ -29,7 +29,7 @@ export function CommitInput({
     if (!editing || !input) return
     const document = input.ownerDocument
     // The plan can switch selection on pointerdown, before the browser moves focus.
-    function leaveField(event: PointerEvent) {
+    const leaveField = (event: PointerEvent) => {
       if (event.target !== input && document.activeElement === input) input.blur()
     }
     document.addEventListener('pointerdown', leaveField, true)
