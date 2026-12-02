@@ -55,6 +55,7 @@ import type {
 } from '@store/shared'
 import { floorPlacementProblem } from './plan-editor/floor-placement.ts'
 import { magnetSnap } from './snap.ts'
+import { wallClearanceCenter } from './plan-editor/wall-clearance.ts'
 
 /** Drag and keyboard moves snap to 10 mm. */
 export const SNAP_M = 0.01
@@ -169,6 +170,7 @@ export type EditorAction =
   | { type: 'elevate'; id: string; elevation: number }
   | { type: 'setLogoText'; id: string; text: string }
   | { type: 'setArtwork'; id: string; artwork: ModelArtwork | null }
+  | { type: 'centerOnWall'; id: string; space: Space; front: FrontAxis | null }
   /**
    * A LOGO resized uniformly (属性面板“宽度”, or dragged by an end or a corner: then `at` is
    * where it goes, see shared/scaling); a piece on a wall stays on it. `group` joins one drag.
@@ -733,6 +735,24 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       )
     case 'setLogoText':
       return changeItem(state, action.id, (item) => changeLogoText(item, action.text), null)
+    case 'centerOnWall':
+      return changeItem(
+        state,
+        action.id,
+        (item) => {
+          const result = wallClearanceCenter(
+            item,
+            action.space,
+            state.layout.items,
+            state.layout.fixtures,
+            action.front,
+          )
+          if ('reason' in result) return item
+          const { cx, cz } = result.position
+          return item.cx === cx && item.cz === cz ? item : { ...item, cx, cz }
+        },
+        null,
+      )
     case 'setArtwork':
       return changeItem(
         state,

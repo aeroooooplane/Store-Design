@@ -724,6 +724,7 @@ export function PlanEditor({
 
           {(canEditModels || selectedFixture) && (
             <PropertiesPanel
+              layout={state.layout}
               projectId={projectId}
               selected={selected}
               fixture={selectedFixture}

@@ -20,15 +20,17 @@ import {
   MAX_LOGO_CHARACTERS,
   supportsModelArtwork,
 } from '@store/shared'
-import type { Asset, Fixture, Installation, LayoutItem, Space } from '@store/shared'
+import type { Asset, Fixture, Installation, Layout, LayoutItem, Space } from '@store/shared'
 import type { EditorAction } from '../editor-state.ts'
 import { screenOrientationChange } from '../editor-state.ts'
 import { RotateCcwSquare, RotateCwSquare, Trash2 } from 'lucide-react'
 import { ItemFunctionIcon } from '../../../components/StoreIcons.tsx'
+import { wallClearanceCenter } from './wall-clearance.ts'
 import { CommitInput } from '../../../components/CommitInput.tsx'
 import { ModelArtworkEditor } from '../model-artwork/ModelArtworkEditor.tsx'
 
 interface PropertiesPanelProps {
+  layout?: Layout | undefined
   projectId?: string | undefined
   selected: LayoutItem | null
   /** The selected 空心隔板, when a partition rather than a prop is selected. */
@@ -185,6 +187,7 @@ function WallArtFields({
 
 /** The selected prop: size, position and rotation, or how to edit when nothing is selected. */
 export function PropertiesPanel({
+  layout,
   projectId,
   selected,
   fixture,
@@ -202,6 +205,16 @@ export function PropertiesPanel({
       : selected?.assetId
         ? assetMap.get(selected.assetId)
         : undefined
+  const clearance =
+    selected && isDisplayPanel(selected)
+      ? wallClearanceCenter(
+          selected,
+          space,
+          layout?.items ?? [selected],
+          layout?.fixtures,
+          asset?.front ?? null,
+        )
+      : null
   const screenName = advertisingScreenName(asset?.id)
   const name = screenName ?? asset?.name ?? selected?.name
   const automaticMount = selected && isDisplayPanel(selected)
@@ -254,6 +267,31 @@ export function PropertiesPanel({
             </button>
           )}
           {onDuplicate && <p className="hint">Ctrl+C 复制 · Ctrl+V 粘贴 · Ctrl+D 复制同款</p>}
+          {clearance && (
+            <div role="group" aria-label="墙面净空居中">
+              <button
+                type="button"
+                disabled={'reason' in clearance}
+                onClick={() =>
+                  dispatch({
+                    type: 'centerOnWall',
+                    id: selected.id,
+                    space,
+                    front: asset?.front ?? null,
+                  })
+                }
+              >
+                净空居中
+              </button>
+              <p className="hint">
+                {'reason' in clearance
+                  ? clearance.reason
+                  : '按当前墙面左右内容之间的净空居中（净空 ' +
+                    mToMm(clearance.length) +
+                    ' mm），高度和朝向不变。'}
+              </p>
+            </div>
+          )}
           {projectId && supportsModelArtwork(selected) && (
             <ModelArtworkEditor
               key={selected.id}
