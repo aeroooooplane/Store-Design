@@ -1,4 +1,5 @@
 import { FineGeometryPanel } from './FineGeometryPanel.tsx'
+import { CommitInput } from '../../components/CommitInput.tsx'
 import { api, unwrap } from '../../api/client.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
@@ -472,13 +473,13 @@ export function RecognitionPanel({
               {points && (
                 <label className="hint">
                   这段长度为
-                  <input
-                    type="number"
+                  <CommitInput
                     aria-label="已知长度（毫米）"
                     min={100}
                     step={10}
                     value={knownMm || ''}
-                    onChange={(e) => setKnownMm(Number(e.target.value))}
+                    allowEmpty
+                    onCommit={(value) => setKnownMm(Number(value))}
                   />
                   mm
                 </label>
@@ -690,12 +691,11 @@ export function RecognitionPanel({
                   {(traced || draft?.space) && !draft?.space?.height && (
                     <label className="field">
                       层高（毫米）
-                      <input
-                        type="number"
+                      <CommitInput
                         step={10}
                         min={1500}
                         value={heightMm}
-                        onChange={(e) => setHeightMm(Number(e.target.value))}
+                        onCommit={(value) => setHeightMm(Number(value))}
                       />
                     </label>
                   )}

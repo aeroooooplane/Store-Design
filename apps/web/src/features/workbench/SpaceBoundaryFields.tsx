@@ -1,4 +1,5 @@
 import { closure } from './space-form.ts'
+import { CommitInput } from '../../components/CommitInput.tsx'
 import type { EdgeRow, PolygonForm, VertexRow } from './space-form.ts'
 
 export type BoundaryEntry = 'edges' | 'points'
@@ -59,20 +60,18 @@ export function SpaceBoundaryFields({
           <div className="row">
             <label className="field">
               起点 x
-              <input
-                type="number"
+              <CommitInput
                 step={10}
                 value={start.xMm}
-                onChange={(e) => onStart({ xMm: Number(e.target.value) })}
+                onCommit={(value) => onStart({ xMm: Number(value) })}
               />
             </label>
             <label className="field">
               起点 z
-              <input
-                type="number"
+              <CommitInput
                 step={10}
                 value={start.zMm}
-                onChange={(e) => onStart({ zMm: Number(e.target.value) })}
+                onCommit={(value) => onStart({ zMm: Number(value) })}
               />
             </label>
           </div>
@@ -106,13 +105,12 @@ export function SpaceBoundaryFields({
                       {i === n - 1 && <span className="hint">闭合</span>}
                     </th>
                     <td>
-                      <input
+                      <CommitInput
                         aria-label={`${name} 长度`}
-                        type="number"
                         step={10}
                         min={0}
                         value={edge.lengthMm}
-                        onChange={(e) => onEdge(i, { lengthMm: Number(e.target.value) })}
+                        onCommit={(value) => onEdge(i, { lengthMm: Number(value) })}
                       />
                     </td>
                     <td>
@@ -129,16 +127,15 @@ export function SpaceBoundaryFields({
                       </select>
                     </td>
                     <td>
-                      <input
+                      <CommitInput
                         aria-label={`${name} 角度`}
-                        type="number"
                         step={1}
                         min={0}
                         max={180}
                         list="space-turn-angles"
                         value={Math.abs(edge.turnDeg)}
-                        onChange={(e) => {
-                          const angle = Math.abs(Number(e.target.value))
+                        onCommit={(value) => {
+                          const angle = Math.abs(Number(value))
                           onEdge(i, { turnDeg: left ? -angle : angle })
                         }}
                       />
@@ -179,21 +176,19 @@ export function SpaceBoundaryFields({
               <tr key={i}>
                 <th scope="row">{i + 1}</th>
                 <td>
-                  <input
+                  <CommitInput
                     aria-label={`顶点 ${i + 1} x`}
-                    type="number"
                     step={10}
                     value={v.xMm}
-                    onChange={(e) => onVertex(i, { xMm: Number(e.target.value) })}
+                    onCommit={(value) => onVertex(i, { xMm: Number(value) })}
                   />
                 </td>
                 <td>
-                  <input
+                  <CommitInput
                     aria-label={`顶点 ${i + 1} z`}
-                    type="number"
                     step={10}
                     value={v.zMm}
-                    onChange={(e) => onVertex(i, { zMm: Number(e.target.value) })}
+                    onCommit={(value) => onVertex(i, { zMm: Number(value) })}
                   />
                 </td>
                 <td className="space-row-actions">

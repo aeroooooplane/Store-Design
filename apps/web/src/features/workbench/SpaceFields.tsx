@@ -1,4 +1,5 @@
 /** Small form controls shared by the space editor's sections. */
+import { CommitInput } from '../../components/CommitInput.tsx'
 
 export function NumberInput({
   label,
@@ -18,14 +19,13 @@ export function NumberInput({
   return (
     <label className="field">
       {label}
-      <input
-        type="number"
+      <CommitInput
         inputMode="decimal"
         step={step}
         min={min}
         max={max}
         value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onCommit={(next) => onChange(Number(next))}
       />
     </label>
   )

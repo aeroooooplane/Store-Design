@@ -219,7 +219,9 @@ describe('RecognitionPanel', () => {
     fireEvent.change(island, { target: { value: 'asset-1' } })
     expect(screen.getByLabelText<HTMLSelectElement>('配件柜 对应模型').value).toBe('asset-2')
 
-    fireEvent.change(screen.getByLabelText('层高（毫米）'), { target: { value: '3000' } })
+    const height = screen.getByLabelText('层高（毫米）')
+    fireEvent.change(height, { target: { value: '3000' } })
+    fireEvent.blur(height)
     fireEvent.click(screen.getByRole('button', { name: '保存空间' }))
     await waitFor(() =>
       expect(onCreated).toHaveBeenCalledWith('55555555-5555-4555-8555-555555555555'),
