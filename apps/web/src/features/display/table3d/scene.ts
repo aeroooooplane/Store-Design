@@ -70,11 +70,11 @@ export interface TableScene {
   /** Aims a camera from the entrance side, a little to the right, at the whole table; returns
    * the point it looks at. */
   frame: (camera: THREE.PerspectiveCamera) => THREE.Vector3
-  /** Keeps looking at `target` from the same side and moves nearer or farther until the whole
-   * table just fits, so turning it never cuts it off. */
-  fit: (camera: THREE.PerspectiveCamera, target: THREE.Vector3) => void
+  /** Limits the preview's orbit centre to the table and its displayed products. */
+  panBounds: THREE.Box3
   slots: SceneSlot[]
   /** The slot under a point of the picture (−1…1 both ways), if any. */
+  hitAt: (camera: THREE.Camera, ndc: { x: number; y: number }) => THREE.Intersection | undefined
   slotAt: (camera: THREE.Camera, ndc: { x: number; y: number }) => string | null
   dispose: () => void
 }
@@ -597,37 +597,21 @@ export async function buildTableScene(
     return aim
   }
 
-  const fit = (camera: THREE.PerspectiveCamera, target: THREE.Vector3) => {
-    const back = camera.position.clone().sub(target)
-    let distance = back.length()
-    back.normalize()
-    for (let i = 0; i < 6; i++) {
-      camera.position.copy(target).addScaledVector(back, distance)
-      camera.updateMatrixWorld(true)
-      faceCamera(camera)
-      const points = [...tableCorners, ...slots.flatMap((s) => slotPoints(s, s.outline))]
-      const reach = Math.max(
-        ...points.map((p) => {
-          const v = p.clone().project(camera)
-          return Math.max(Math.abs(v.x), Math.abs(v.y))
-        }),
-      )
-      // Fit the unzoomed view; the card's optical zoom is applied at draw time.
-      distance *= reach / (0.94 * camera.zoom)
-    }
-    camera.position.copy(target).addScaledVector(back, distance)
-    camera.updateMatrixWorld(true)
-    faceCamera(camera)
-  }
+  const panBounds = new THREE.Box3().setFromPoints([
+    ...tableCorners,
+    ...slots.flatMap((s) => slotPoints(s, s.outline)),
+  ])
 
   const raycaster = new THREE.Raycaster()
   const picks = slots.map((s) => s.pick)
-  const slotAt = (camera: THREE.Camera, ndc: { x: number; y: number }) => {
+  const hitAt = (camera: THREE.Camera, ndc: { x: number; y: number }) => {
     faceCamera(camera)
     root.updateMatrixWorld(true)
     raycaster.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), camera)
-    const hit = raycaster.intersectObjects(picks, true)[0]
-    let node: THREE.Object3D | null = hit?.object ?? null
+    return raycaster.intersectObjects(picks, true)[0]
+  }
+  const slotAt = (camera: THREE.Camera, ndc: { x: number; y: number }) => {
+    let node: THREE.Object3D | null = hitAt(camera, ndc)?.object ?? null
     while (node && typeof node.userData.slot !== 'string') node = node.parent
     return node ? (node.userData.slot as string) : null
   }
@@ -636,8 +620,9 @@ export async function buildTableScene(
     scene,
     faceCamera,
     frame,
-    fit,
+    panBounds,
     slots,
+    hitAt,
     slotAt,
     dispose: () => {
       releaseSocket?.()

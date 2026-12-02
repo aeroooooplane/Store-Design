@@ -59,12 +59,34 @@ export function Table3DCard({ table, ctx, onSlotClick, showText, showImages }: T
           : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
             ? element.clientHeight
             : 1
-      cam.zoom = THREE.MathUtils.clamp(cam.zoom * Math.exp(-event.deltaY * unit * 0.0015), 0.5, 3)
+      const zoom = THREE.MathUtils.clamp(
+        cam.zoom * Math.exp(-event.deltaY * unit * 0.0015),
+        0.5,
+        16,
+      )
+      if (zoom === cam.zoom) return
+      // Keep a hovered tray under the pointer, even when it sits above the orbit centre.
+      const rect = element.getBoundingClientRect()
+      const pointer = {
+        x: ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        y: 1 - ((event.clientY - rect.top) / rect.height) * 2,
+      }
+      const focus = built.current.hitAt(cam, pointer)?.point ?? orbit.target
+      const depth = focus.clone().project(cam).z
+      const anchor = new THREE.Vector3(pointer.x, pointer.y, depth).unproject(cam)
+      const shift = anchor
+        .sub(cam.position)
+        .projectOnPlane(cam.getWorldDirection(new THREE.Vector3()))
+        .multiplyScalar(1 - cam.zoom / zoom)
+      orbit.target.add(shift)
+      cam.position.add(shift)
+      cam.zoom = zoom
+      orbit.panSpeed = 1 / zoom
       cam.updateProjectionMatrix()
+      orbit.update()
       draw.current()
     }
     element.addEventListener('wheel', wheel, { passive: false })
-    orbit.enablePan = false
     orbit.maxPolarAngle = Math.PI / 2 - 0.05
     controls.current = orbit
     let frame = 0
@@ -73,7 +95,7 @@ export function Table3DCard({ table, ctx, onSlotClick, showText, showImages }: T
       frame = requestAnimationFrame(() => {
         const scene = built.current
         if (!scene) return
-        scene.fit(cam, orbit.target)
+        scene.faceCamera(cam)
         try {
           drawInto(element, scene.scene, cam)
         } catch {
@@ -81,7 +103,16 @@ export function Table3DCard({ table, ctx, onSlotClick, showText, showImages }: T
         }
       })
     }
-    orbit.addEventListener('change', () => draw.current())
+    const correction = new THREE.Vector3()
+    orbit.addEventListener('change', () => {
+      const bounds = built.current?.panBounds
+      if (bounds) {
+        bounds.clampPoint(orbit.target, correction).sub(orbit.target)
+        orbit.target.add(correction)
+        cam.position.add(correction)
+      }
+      draw.current()
+    })
     const resize = () => {
       const ratio = Math.min(window.devicePixelRatio || 1, 2)
       const width = Math.round(element.clientWidth * ratio)
@@ -173,6 +204,7 @@ export function Table3DCard({ table, ctx, onSlotClick, showText, showImages }: T
     const scene = built.current
     if (!cam || !orbit || !scene) return
     cam.zoom = 1
+    orbit.panSpeed = 1
     aim.current = scene.frame(cam)
     orbit.target.copy(aim.current)
     orbit.update()
@@ -189,14 +221,19 @@ export function Table3DCard({ table, ctx, onSlotClick, showText, showImages }: T
           ref={canvas}
           className="table3d-canvas"
           style={{ cursor: hover ? 'pointer' : 'grab' }}
-          aria-label={`${table.label}桌三维：拖动旋转，滚轮缩放，点托盘或立牌更换产品`}
+          aria-label={`${table.label}桌三维：左键旋转，右键平移，滚轮缩放，点托盘或立牌更换产品`}
           onPointerDown={(event) => {
-            pressed.current = { x: event.clientX, y: event.clientY }
+            pressed.current = event.button === 0 ? { x: event.clientX, y: event.clientY } : null
           }}
           onPointerUp={(event) => {
             const from = pressed.current
             pressed.current = null
-            if (!from || Math.hypot(event.clientX - from.x, event.clientY - from.y) > DRAG) return
+            if (
+              event.button !== 0 ||
+              !from ||
+              Math.hypot(event.clientX - from.x, event.clientY - from.y) > DRAG
+            )
+              return
             const slot = slotUnder(event)
             if (slot) clickRef.current(slot, { x: event.clientX + 8, y: event.clientY + 8 })
           }}
