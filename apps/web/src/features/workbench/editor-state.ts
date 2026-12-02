@@ -30,6 +30,8 @@ import {
   DEFAULT_LOGO_TEXT,
   nextFixtureId,
   normalizeRotation,
+  supportsModelArtwork,
+  ModelArtworkSchema,
   rotatedFootprint,
   snapFixturePosition,
   snapFixtureRect,
@@ -44,6 +46,7 @@ import type {
   Installation,
   Layout,
   LayoutItem,
+  ModelArtwork,
   Point,
   Polygon,
   Rect,
@@ -164,6 +167,7 @@ export type EditorAction =
   /** Height of a wall or ceiling piece above the floor. */
   | { type: 'elevate'; id: string; elevation: number }
   | { type: 'setLogoText'; id: string; text: string }
+  | { type: 'setArtwork'; id: string; artwork: ModelArtwork | null }
   /**
    * A LOGO resized uniformly (属性面板“宽度”, or dragged by an end or a corner: then `at` is
    * where it goes, see shared/scaling); a piece on a wall stays on it. `group` joins one drag.
@@ -728,6 +732,22 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       )
     case 'setLogoText':
       return changeItem(state, action.id, (item) => changeLogoText(item, action.text), null)
+    case 'setArtwork':
+      return changeItem(
+        state,
+        action.id,
+        (item) => {
+          if (item.locked || !supportsModelArtwork(item)) return item
+          const parsed =
+            action.artwork === null ? null : ModelArtworkSchema.safeParse(action.artwork)
+          if (parsed && !parsed.success) return item
+          const artwork = parsed?.success ? parsed.data : null
+          return JSON.stringify(item.artwork ?? null) === JSON.stringify(artwork)
+            ? item
+            : { ...item, artwork }
+        },
+        null,
+      )
     case 'scale':
       return changeItem(
         state,

@@ -16,6 +16,7 @@ import {
   customLogoProblem,
   DEFAULT_LOGO_TEXT,
   MAX_LOGO_CHARACTERS,
+  supportsModelArtwork,
 } from '@store/shared'
 import type { Asset, Fixture, Installation, LayoutItem, Space } from '@store/shared'
 import type { EditorAction } from '../editor-state.ts'
@@ -23,8 +24,10 @@ import { screenOrientationChange } from '../editor-state.ts'
 import { RotateCcwSquare, RotateCwSquare, Trash2 } from 'lucide-react'
 import { ItemFunctionIcon } from '../../../components/StoreIcons.tsx'
 import { CommitInput } from '../../../components/CommitInput.tsx'
+import { ModelArtworkEditor } from '../model-artwork/ModelArtworkEditor.tsx'
 
 interface PropertiesPanelProps {
+  projectId?: string | undefined
   selected: LayoutItem | null
   /** The selected 空心隔板, when a partition rather than a prop is selected. */
   fixture?: Fixture | null | undefined
@@ -153,6 +156,7 @@ function WallArtFields({
 
 /** The selected prop: size, position and rotation, or how to edit when nothing is selected. */
 export function PropertiesPanel({
+  projectId,
   selected,
   fixture,
   fixtureRotationPreview,
@@ -220,6 +224,14 @@ export function PropertiesPanel({
             </button>
           )}
           {onDuplicate && <p className="hint">Ctrl+C 复制 · Ctrl+V 粘贴 · Ctrl+D 复制同款</p>}
+          {projectId && supportsModelArtwork(selected) && (
+            <ModelArtworkEditor
+              key={selected.id}
+              projectId={projectId}
+              item={selected}
+              dispatch={dispatch}
+            />
+          )}
           {screenName && asset && ['embedded', 'wall', 'ceiling'].includes(itemMount(selected)) && (
             <div className="field-row">
               屏幕方向

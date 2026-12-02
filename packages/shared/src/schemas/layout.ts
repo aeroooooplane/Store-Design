@@ -8,6 +8,7 @@ import {
   WALL_ART_ID,
 } from '../catalog/wall-art.ts'
 import { advertisingScreenName, portraitScreenFootprint } from '../catalog/advertising-screen.ts'
+import { ModelArtworkSchema } from '../catalog/model-artwork.ts'
 import {
   CustomLogoTextSchema,
   customLogoSize,
@@ -93,6 +94,8 @@ export const LayoutItemSchema = z.object({
   scale: z.number().finite().min(MIN_ITEM_SCALE).max(MAX_ITEM_SCALE).optional(),
   /** The editable text of the built-in custom logo. Absent on other catalogue models. */
   logoText: CustomLogoTextSchema.optional(),
+  /** Instance-specific screen/lightbox picture; null restores the catalogue picture. */
+  artwork: ModelArtworkSchema.nullable().optional(),
 })
 
 export const RelaxationSchema = z.object({

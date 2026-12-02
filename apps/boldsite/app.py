@@ -29,6 +29,7 @@ from stage_delivery import router as stage_delivery
 from display_tasks import router as display_tasks
 from agent_paused import router as agent_paused
 from project_exchange import router as project_exchange
+from model_artwork import router as model_artwork
 
 FULL_WORKBENCH = (ROOT / "workbench-mode.txt").is_file()
 from storage import configured_database
@@ -66,6 +67,7 @@ if FULL_WORKBENCH:
     app.include_router(display_tasks)
     app.include_router(agent_paused)
     app.include_router(project_exchange)
+    app.include_router(model_artwork)
 app.add_middleware(ServicePrefix)
 app.include_router(projects)
 app.include_router(drawings)

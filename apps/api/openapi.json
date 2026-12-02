@@ -3148,6 +3148,54 @@
                                           "type": "string",
                                           "minLength": 1,
                                           "maxLength": 40
+                                        },
+                                        "artwork": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "fileId": {
+                                                  "type": "string",
+                                                  "format": "uuid",
+                                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                },
+                                                "width": {
+                                                  "type": "integer",
+                                                  "exclusiveMinimum": 0,
+                                                  "maximum": 1600
+                                                },
+                                                "height": {
+                                                  "type": "integer",
+                                                  "exclusiveMinimum": 0,
+                                                  "maximum": 1600
+                                                },
+                                                "name": {
+                                                  "type": "string",
+                                                  "minLength": 1,
+                                                  "maxLength": 200
+                                                },
+                                                "fit": {
+                                                  "default": "contain",
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "contain",
+                                                    "cover"
+                                                  ]
+                                                }
+                                              },
+                                              "required": [
+                                                "fileId",
+                                                "width",
+                                                "height",
+                                                "name",
+                                                "fit"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -3570,6 +3618,54 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 40
+                                      },
+                                      "artwork": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "fileId": {
+                                                "type": "string",
+                                                "format": "uuid",
+                                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                              },
+                                              "width": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 1600
+                                              },
+                                              "height": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 1600
+                                              },
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 200
+                                              },
+                                              "fit": {
+                                                "default": "contain",
+                                                "type": "string",
+                                                "enum": [
+                                                  "contain",
+                                                  "cover"
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "fileId",
+                                              "width",
+                                              "height",
+                                              "name",
+                                              "fit"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
                                       }
                                     },
                                     "required": [
@@ -3924,6 +4020,54 @@
                                       "type": "string",
                                       "minLength": 1,
                                       "maxLength": 40
+                                    },
+                                    "artwork": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "fileId": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "width": {
+                                              "type": "integer",
+                                              "exclusiveMinimum": 0,
+                                              "maximum": 1600
+                                            },
+                                            "height": {
+                                              "type": "integer",
+                                              "exclusiveMinimum": 0,
+                                              "maximum": 1600
+                                            },
+                                            "name": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 200
+                                            },
+                                            "fit": {
+                                              "default": "contain",
+                                              "type": "string",
+                                              "enum": [
+                                                "contain",
+                                                "cover"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "fileId",
+                                            "width",
+                                            "height",
+                                            "name",
+                                            "fit"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -5834,6 +5978,52 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 40
+                            },
+                            "artwork": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "fileId": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "width": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 1600
+                                    },
+                                    "height": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 1600
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "fit": {
+                                      "default": "contain",
+                                      "type": "string",
+                                      "enum": [
+                                        "contain",
+                                        "cover"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "fileId",
+                                    "width",
+                                    "height",
+                                    "name"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "required": [
@@ -7475,6 +7665,54 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 40
+                                      },
+                                      "artwork": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "fileId": {
+                                                "type": "string",
+                                                "format": "uuid",
+                                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                              },
+                                              "width": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 1600
+                                              },
+                                              "height": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 1600
+                                              },
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 200
+                                              },
+                                              "fit": {
+                                                "default": "contain",
+                                                "type": "string",
+                                                "enum": [
+                                                  "contain",
+                                                  "cover"
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "fileId",
+                                              "width",
+                                              "height",
+                                              "name",
+                                              "fit"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
                                       }
                                     },
                                     "required": [
@@ -9284,6 +9522,54 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 40
+                                  },
+                                  "artwork": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "fileId": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                          },
+                                          "width": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 1600
+                                          },
+                                          "height": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 1600
+                                          },
+                                          "name": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 200
+                                          },
+                                          "fit": {
+                                            "default": "contain",
+                                            "type": "string",
+                                            "enum": [
+                                              "contain",
+                                              "cover"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "fileId",
+                                          "width",
+                                          "height",
+                                          "name",
+                                          "fit"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -11063,6 +11349,54 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 40
+                                  },
+                                  "artwork": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "fileId": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                          },
+                                          "width": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 1600
+                                          },
+                                          "height": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 1600
+                                          },
+                                          "name": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 200
+                                          },
+                                          "fit": {
+                                            "default": "contain",
+                                            "type": "string",
+                                            "enum": [
+                                              "contain",
+                                              "cover"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "fileId",
+                                          "width",
+                                          "height",
+                                          "name",
+                                          "fit"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -15097,6 +15431,54 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 40
+                                      },
+                                      "artwork": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "fileId": {
+                                                "type": "string",
+                                                "format": "uuid",
+                                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                              },
+                                              "width": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 1600
+                                              },
+                                              "height": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 1600
+                                              },
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 200
+                                              },
+                                              "fit": {
+                                                "default": "contain",
+                                                "type": "string",
+                                                "enum": [
+                                                  "contain",
+                                                  "cover"
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "fileId",
+                                              "width",
+                                              "height",
+                                              "name",
+                                              "fit"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
                                       }
                                     },
                                     "required": [
@@ -16906,6 +17288,54 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 40
+                                  },
+                                  "artwork": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "fileId": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                          },
+                                          "width": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 1600
+                                          },
+                                          "height": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 1600
+                                          },
+                                          "name": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 200
+                                          },
+                                          "fit": {
+                                            "default": "contain",
+                                            "type": "string",
+                                            "enum": [
+                                              "contain",
+                                              "cover"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "fileId",
+                                          "width",
+                                          "height",
+                                          "name",
+                                          "fit"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -18666,6 +19096,54 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 40
+                                  },
+                                  "artwork": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "fileId": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                          },
+                                          "width": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 1600
+                                          },
+                                          "height": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 1600
+                                          },
+                                          "name": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 200
+                                          },
+                                          "fit": {
+                                            "default": "contain",
+                                            "type": "string",
+                                            "enum": [
+                                              "contain",
+                                              "cover"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "fileId",
+                                          "width",
+                                          "height",
+                                          "name",
+                                          "fit"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -19178,6 +19656,54 @@
                                       "type": "string",
                                       "minLength": 1,
                                       "maxLength": 40
+                                    },
+                                    "artwork": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "fileId": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "width": {
+                                              "type": "integer",
+                                              "exclusiveMinimum": 0,
+                                              "maximum": 1600
+                                            },
+                                            "height": {
+                                              "type": "integer",
+                                              "exclusiveMinimum": 0,
+                                              "maximum": 1600
+                                            },
+                                            "name": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 200
+                                            },
+                                            "fit": {
+                                              "default": "contain",
+                                              "type": "string",
+                                              "enum": [
+                                                "contain",
+                                                "cover"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "fileId",
+                                            "width",
+                                            "height",
+                                            "name",
+                                            "fit"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -19726,6 +20252,54 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 40
+                              },
+                              "artwork": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "fileId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "width": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 1600
+                                      },
+                                      "height": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 1600
+                                      },
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200
+                                      },
+                                      "fit": {
+                                        "default": "contain",
+                                        "type": "string",
+                                        "enum": [
+                                          "contain",
+                                          "cover"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "fileId",
+                                      "width",
+                                      "height",
+                                      "name",
+                                      "fit"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
@@ -20247,6 +20821,52 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 40
+                            },
+                            "artwork": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "fileId": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "width": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 1600
+                                    },
+                                    "height": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 1600
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "fit": {
+                                      "default": "contain",
+                                      "type": "string",
+                                      "enum": [
+                                        "contain",
+                                        "cover"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "fileId",
+                                    "width",
+                                    "height",
+                                    "name"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "required": [
@@ -20619,6 +21239,54 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 40
+                                  },
+                                  "artwork": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "fileId": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                          },
+                                          "width": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 1600
+                                          },
+                                          "height": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 1600
+                                          },
+                                          "name": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 200
+                                          },
+                                          "fit": {
+                                            "default": "contain",
+                                            "type": "string",
+                                            "enum": [
+                                              "contain",
+                                              "cover"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "fileId",
+                                          "width",
+                                          "height",
+                                          "name",
+                                          "fit"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -28595,6 +29263,54 @@
                                       "type": "string",
                                       "minLength": 1,
                                       "maxLength": 40
+                                    },
+                                    "artwork": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "fileId": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "width": {
+                                              "type": "integer",
+                                              "exclusiveMinimum": 0,
+                                              "maximum": 1600
+                                            },
+                                            "height": {
+                                              "type": "integer",
+                                              "exclusiveMinimum": 0,
+                                              "maximum": 1600
+                                            },
+                                            "name": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 200
+                                            },
+                                            "fit": {
+                                              "default": "contain",
+                                              "type": "string",
+                                              "enum": [
+                                                "contain",
+                                                "cover"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "fileId",
+                                            "width",
+                                            "height",
+                                            "name",
+                                            "fit"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -30174,6 +30890,52 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 40
+                            },
+                            "artwork": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "fileId": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "width": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 1600
+                                    },
+                                    "height": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 1600
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "fit": {
+                                      "default": "contain",
+                                      "type": "string",
+                                      "enum": [
+                                        "contain",
+                                        "cover"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "fileId",
+                                    "width",
+                                    "height",
+                                    "name"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "required": [
@@ -31827,6 +32589,392 @@
                   ],
                   "additionalProperties": false
                 }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "requestId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "requestId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{projectId}/model-artwork": {
+      "post": {
+        "summary": "上传广告机、电子水牌或灯箱的自定义画面",
+        "tags": [
+          "model-artwork"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "default": "自定义画面",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "name",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "projectId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "fileId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "width": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1600
+                    },
+                    "height": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1600
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "fit": {
+                      "default": "contain",
+                      "type": "string",
+                      "enum": [
+                        "contain",
+                        "cover"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "fileId",
+                    "width",
+                    "height",
+                    "name",
+                    "fit"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "requestId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "requestId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "requestId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "requestId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "requestId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model-artwork/{fileId}": {
+      "get": {
+        "summary": "读取已上传的道具画面",
+        "tags": [
+          "model-artwork"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "fileId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "304": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           },
@@ -36682,6 +37830,52 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 40
+                            },
+                            "artwork": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "fileId": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "width": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 1600
+                                    },
+                                    "height": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 1600
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "fit": {
+                                      "default": "contain",
+                                      "type": "string",
+                                      "enum": [
+                                        "contain",
+                                        "cover"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "fileId",
+                                    "width",
+                                    "height",
+                                    "name"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "required": [
@@ -38298,6 +39492,54 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 40
+                                      },
+                                      "artwork": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "fileId": {
+                                                "type": "string",
+                                                "format": "uuid",
+                                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                              },
+                                              "width": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 1600
+                                              },
+                                              "height": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 1600
+                                              },
+                                              "name": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 200
+                                              },
+                                              "fit": {
+                                                "default": "contain",
+                                                "type": "string",
+                                                "enum": [
+                                                  "contain",
+                                                  "cover"
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "fileId",
+                                              "width",
+                                              "height",
+                                              "name",
+                                              "fit"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
                                       }
                                     },
                                     "required": [
