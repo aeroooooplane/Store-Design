@@ -165,7 +165,7 @@ function fakeApi(
       const { space } = body as { space: unknown }
       const candidates = (['max', 'area', 'min'] as const).map((strategy, i) => ({
         strategy,
-        layout: layout([table].slice(0, i === 2 ? 0 : 1)),
+        layout: layout(i === 2 ? [] : [{ ...table, id: 'candidate-' + i }]),
         issues: [],
         notes: [],
       }))
@@ -355,26 +355,28 @@ describe('Workbench', () => {
     if (nodeId === P1) expect(server.state.nodes[1]?.layout?.items[0]?.cx).toBe(8.1)
   })
 
-  it('keeps all three generated plans under the space and opens one', async () => {
+  it('previews distinct candidates and saves only the chosen plan', async () => {
     server = fakeApi([designNode(S1, null, { name: '一层空间' })], null)
     renderWorkbench()
 
-    fireEvent.click(await screen.findByRole('button', { name: '生成三个方案' }))
-    await waitFor(() =>
-      expect(screen.getAllByRole('button', { name: '打开此方案' })).toHaveLength(3),
-    )
+    fireEvent.click(await screen.findByRole('button', { name: '生成候选方案' }))
+    const choices = await screen.findAllByRole('button', { name: '保存并编辑' })
+    expect(choices).toHaveLength(2)
     const generate = server.calls.find((c) => c.path === '/api/v1/layouts/generate')
     expect(generate?.body).toMatchObject({ shopType: 'side_hall', siStyle: 'SI1.0' })
-    const created = server.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/nodes'))
-    expect(created.map((c) => c.body)).toMatchObject([
-      { parentId: S1, kind: 'plan', strategy: 'max', name: '方案 A · 尽量多放' },
-      { parentId: S1, kind: 'plan', strategy: 'area', name: '方案 B · 按面积推荐' },
-      { parentId: S1, kind: 'plan', strategy: 'min', name: '方案 C · 尽量少放' },
-    ])
+    const writes = () =>
+      server.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/nodes'))
+    expect(writes()).toHaveLength(0)
+    expect(server.state.nodes).toHaveLength(1)
 
-    fireEvent.click(screen.getAllByRole('button', { name: '打开此方案' })[1] as HTMLElement)
-    expect(await screen.findByRole('heading', { name: '方案 B · 按面积推荐' })).toBeTruthy()
+    fireEvent.click(choices[0]!)
+    fireEvent.click(choices[0]!)
+    expect(await screen.findByRole('heading', { name: '方案 A · 尽量多放' })).toBeTruthy()
     expect(screen.getByRole('region', { name: '方案阶段' })).toBeTruthy()
+    expect(writes().map((c) => c.body)).toMatchObject([
+      { parentId: S1, kind: 'plan', strategy: 'max', name: '方案 A · 尽量多放' },
+    ])
+    expect(server.state.nodes).toHaveLength(2)
   })
 
   it('keeps another node editable and saves into its own draft', async () => {

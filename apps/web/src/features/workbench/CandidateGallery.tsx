@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { PLAN_STRATEGY_LABELS, nextHistoryName, nextSpaceRevisionName } from '@store/shared'
 import type {
   Asset,
   Demand,
   DesignNode,
+  Layout,
   LayoutCandidate,
   LayoutCandidates,
   ShopType,
@@ -34,10 +35,28 @@ interface PlanGenerationInput {
   existingSpaceNames: readonly string[]
 }
 
-/**
- * Generates the three strategies for a space and keeps all of them as plan nodes (the plan
- * level of the history). Generating again adds another set; earlier plans stay.
- */
+function layoutIdentity(layout: Layout) {
+  const items = layout.items.map(({ id: _id, name: _name, ...item }) => JSON.stringify(item))
+  const fixtures = (layout.fixtures ?? []).map(({ id: _id, ...fixture }) =>
+    JSON.stringify({ ...fixture, rotation: fixture.rotation ?? 0 }),
+  )
+  return JSON.stringify([items.sort(), fixtures.sort()])
+}
+
+function distinctCandidates(result: LayoutCandidates): LayoutCandidates {
+  const seen = new Set<string>()
+  return {
+    ...result,
+    candidates: result.candidates.filter((candidate) => {
+      const key = layoutIdentity(candidate.layout)
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    }),
+  }
+}
+
+/** Generate temporary previews. Preserve a candidate only when a designer chooses it. */
 export function usePlanGeneration({
   projectId,
   spaceNode,
@@ -48,12 +67,15 @@ export function usePlanGeneration({
 }: PlanGenerationInput) {
   const generate = useGenerateLayouts()
   const create = useCreateNode(projectId)
-  const [saved, setSaved] = useState<Partial<Record<string, string>>>({})
-  const [saving, setSaving] = useState(false)
+  const currentScope = JSON.stringify([projectId, spaceNode.id, spaceNode.space, shopType, siStyle])
+  const [preview, setPreview] = useState<{ scope: string; result: LayoutCandidates } | null>(null)
+  const [savingStrategy, setSavingStrategy] = useState<LayoutCandidate['strategy'] | null>(null)
+  const selecting = useRef(false)
   const [dirtySpace, setDirtySpace] = useState<string | null>(null)
-  const [generatedFor, setGeneratedFor] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<Error | null>(null)
   const dirty = dirtySpace === spaceNode.id
+  const result = preview?.scope === currentScope ? preview.result : undefined
+
   async function saveDemand(demand: Demand) {
     const created = await create.mutateAsync({
       parentId: spaceNode.parentId,
@@ -66,30 +88,34 @@ export function usePlanGeneration({
     return created.node.id
   }
 
-  async function keepAll(result: LayoutCandidates) {
-    setSaving(true)
-    const taken = [...existingNames]
-    const ids: Partial<Record<string, string>> = {}
-    try {
-      for (const candidate of result.candidates) {
-        const name = nextHistoryName('plan', taken, PLAN_STRATEGY_LABELS[candidate.strategy])
-        taken.push(name)
-        const created = await create.mutateAsync({
-          parentId: spaceNode.id,
-          kind: 'plan',
-          name,
-          strategy: candidate.strategy,
-          siStyle,
-          layout: candidate.layout,
-        })
-        ids[candidate.strategy] = created.node.id
-      }
-    } catch (error) {
-      setSaveError(error instanceof Error ? error : new Error('保存方案失败'))
-    } finally {
-      setSaved(ids)
-      setSaving(false)
+  function choose(candidate: LayoutCandidate, onChosen: (id: string) => void) {
+    if (!result?.candidates.includes(candidate) || selecting.current || create.isPending) return
+    if (dirty) {
+      setSaveError(new Error('请先保存清单或取消修改，再采用候选。'))
+      return
     }
+
+    selecting.current = true
+    setSavingStrategy(candidate.strategy)
+    setSaveError(null)
+    const name = nextHistoryName('plan', existingNames, PLAN_STRATEGY_LABELS[candidate.strategy])
+    create.mutate(
+      {
+        parentId: spaceNode.id,
+        kind: 'plan',
+        name,
+        strategy: candidate.strategy,
+        siStyle,
+        layout: candidate.layout,
+      },
+      {
+        onSuccess: ({ node }) => onChosen(node.id),
+        onSettled: () => {
+          selecting.current = false
+          setSavingStrategy(null)
+        },
+      },
+    )
   }
 
   return {
@@ -100,27 +126,30 @@ export function usePlanGeneration({
       setDirtySpace(value ? spaceNode.id : null)
       setSaveError(null)
     },
+    choose,
     run: () => {
       if (dirty) {
         setSaveError(new Error('请先保存清单或取消修改，再重新生成。'))
         return
       }
-      if (generate.isPending || saving || create.isPending) return
-      setGeneratedFor(spaceNode.id)
+      if (generate.isPending || selecting.current || create.isPending) return
+      setPreview(null)
       setSaveError(null)
-      setSaved({})
       generate.mutate(
         { space: spaceNode.space, shopType, siStyle },
-        { onSuccess: (result) => void keepAll(result) },
+        {
+          onSuccess: (response) =>
+            setPreview({ scope: currentScope, result: distinctCandidates(response) }),
+        },
       )
     },
-    busy: generate.isPending || saving || create.isPending,
+    busy: generate.isPending || create.isPending,
+    generating: generate.isPending,
+    savingStrategy,
     savingDemand: create.isPending || generate.isPending,
-    saving,
-    saved,
-    result: generatedFor === spaceNode.id ? generate.data : undefined,
+    result,
     error: saveError ?? generate.error ?? create.error,
-    label: generate.data || existingNames.length ? '再生成一组方案' : '生成三个方案',
+    label: result || existingNames.length ? '再生成一组方案' : '生成候选方案',
   }
 }
 
@@ -142,20 +171,20 @@ export function CandidateGallery({
   assets,
   onChosen,
 }: CandidateGalleryProps) {
-  const { result, saved, saving } = generation
+  const { result, savingStrategy } = generation
   return (
     <section className="candidates" aria-label="自动排布">
       <ErrorMessage error={generation.error} />
       <DemandEditor
         key={generation.spaceId}
         demand={generation.demand}
-        busy={generation.savingDemand || saving}
+        busy={generation.savingDemand}
         onDirty={generation.setDirty}
         onSave={async (demand) => onChosen(await generation.saveDemand(demand))}
       />
       {!result && (
         <p className="hint">
-          点击右侧“{generation.label}”：三个方案都会保存到历史的方案层；按 {siStyle} 选用模型。
+          按 {siStyle} 选用模型。先比较候选，选中的方案才会保存。
           {generation.demand
             ? '按已保存清单排布，缺项会列明；占位不算真实模型。'
             : '通道与间距为设计指导值，放不下时逐级让步并在方案中说明。'}
@@ -167,7 +196,6 @@ export function CandidateGallery({
             const label = PLAN_STRATEGY_LABELS[candidate.strategy]
             const errors = candidate.issues.filter((i) => i.severity === 'error')
             const relaxations = candidate.layout.planning?.relaxations ?? []
-            const id = saved[candidate.strategy]
             return (
               <article key={candidate.strategy} className="candidate">
                 <h3>{label}</h3>
@@ -228,8 +256,12 @@ export function CandidateGallery({
                   </p>
                 ))}
                 {errors.length > 0 && <p className="error">{errors.length} 个问题需要人工处理</p>}
-                <button type="button" disabled={!id} onClick={() => id && onChosen(id)}>
-                  {id ? '打开此方案' : saving ? '正在保存…' : '未保存'}
+                <button
+                  type="button"
+                  disabled={generation.busy}
+                  onClick={() => generation.choose(candidate, onChosen)}
+                >
+                  {savingStrategy === candidate.strategy ? '正在保存…' : '保存并编辑'}
                 </button>
               </article>
             )

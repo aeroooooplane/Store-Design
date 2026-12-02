@@ -5,7 +5,14 @@ import type { Space } from '../schemas/space.ts'
 import type { GeneratedStrategy } from './planner.ts'
 import { LayoutSchema, validateLayout } from '../schemas/layout.ts'
 import type { LayoutItem } from '../schemas/layout.ts'
-import { obbGap, placedBox } from '../geometry/index.ts'
+import { locatePoint, obbGap, obbInsidePolygon, placedBox } from '../geometry/index.ts'
+import {
+  displayPanelSnap,
+  itemMount,
+  itemsCollide,
+  wallFaces,
+  wallMountSnap,
+} from '../mounting/index.ts'
 const roleName: Partial<Record<ItemFunction, RegExp>> = {
   cashier: /收银/,
   unboxing_table: /开箱/,
@@ -16,13 +23,22 @@ const roleName: Partial<Record<ItemFunction, RegExp>> = {
   seating: /凳|椅/,
   display_stand: /展示|展柜|展桌/,
 }
+const namedDisplayTypes = [/logo/i, /灯箱/, /广告机|广告屏|横屏|竖屏/, /电子水牌/]
+
 export function matchDemandAssets(entity: DemandEntry, assets: readonly Asset[], style: SiStyle) {
+  const displayType = entity.roles.some((role) => role === 'signage' || role === 'screen')
+    ? namedDisplayTypes.find((pattern) => pattern.test(entity.label))
+    : undefined
   return assets
     .filter(
       (a) =>
         a.placeable &&
         !a.retired &&
-        (!a.installation || a.installation === 'floor') &&
+        (!a.installation ||
+          a.installation === 'floor' ||
+          a.installation === 'wall' ||
+          a.installation === 'embedded') &&
+        (!displayType || displayType.test(a.name + ' ' + a.standardName)) &&
         !entity.roles.includes('other') &&
         (!(entity.dimensions.length ?? entity.dimensions.width) ||
           Math.abs(
@@ -83,6 +99,8 @@ export function generateRequired(
     function: ItemFunction
     footprint: { w: number; d: number; h: number }
     placeholder?: boolean
+    installation?: Asset['installation']
+    front?: Asset['front']
   }
   const models = new Map<string, Model[]>()
   for (const e of expanded) {
@@ -103,12 +121,76 @@ export function generateRequired(
   const budget = 300000
   const pairBudget = 5000000
   let pairChecks = 0
+  function wallPositions(item: LayoutItem, front: Asset['front']) {
+    const found: LayoutItem[] = []
+    for (const face of wallFaces(space)) {
+      for (const t of [0.5, 0.25, 0.75]) {
+        if (checked >= budget) return found
+        checked++
+        const x = face.a[0] + (face.b[0] - face.a[0]) * t
+        const z = face.a[1] + (face.b[1] - face.a[1]) * t
+        if (
+          locatePoint([x + face.inward[0] * 0.01, z + face.inward[1] * 0.01], space.boundary) !==
+          'inside'
+        )
+          continue
+        const options = { target: face, defaultTop: true }
+        const placement =
+          item.mount === 'embedded'
+            ? displayPanelSnap(item, x, z, space, front, [], [], true, options)
+            : wallMountSnap(item, x, z, space, front, undefined, [], [], undefined, options)
+        if (!placement) continue
+        const candidate = { ...item, ...placement }
+        if (
+          candidate.mount !== 'embedded' &&
+          !obbInsidePolygon(placedBox(candidate), space.boundary)
+        )
+          continue
+        const issues = validateLayout(space, {
+          schemaVersion: 3,
+          items: [candidate],
+          planning: null,
+        })
+        if (
+          issues.some(
+            (issue) =>
+              issue.severity === 'error' ||
+              issue.code === 'item_not_on_wall' ||
+              issue.code === 'item_not_in_wall',
+          )
+        )
+          continue
+        found.push(candidate)
+      }
+    }
+    return found
+  }
+
   function positions(model: Model) {
     const key = JSON.stringify([model.id, model.function, model.footprint])
     const cached = slots.get(key)
     if (cached) return cached
     const found: LayoutItem[] = []
-    if (model.footprint.h <= space.height) {
+    if (model.installation === 'wall' || model.installation === 'embedded') {
+      found.push(
+        ...wallPositions(
+          {
+            id: 'slot',
+            name: '候选',
+            assetId: model.id,
+            function: model.function,
+            cx: 0,
+            cz: 0,
+            rotation: 0,
+            ...model.footprint,
+            mount: model.installation,
+            locked: false,
+            placeholder: false,
+          },
+          model.front ?? null,
+        ),
+      )
+    } else if (model.footprint.h <= space.height) {
       for (const rotation of [0, 90]) {
         const w = rotation ? model.footprint.d : model.footprint.w
         const d = rotation ? model.footprint.w : model.footprint.d
@@ -131,6 +213,7 @@ export function generateRequired(
               locked: false,
             }
             if (
+              !obbInsidePolygon(placedBox(item), space.boundary) ||
               validateLayout(space, { schemaVersion: 3, items: [item], planning: null }).some(
                 (i) => i.severity === 'error',
               )
@@ -201,7 +284,10 @@ export function generateRequired(
           if (pairChecks >= pairBudget) break
           const fits = placed.every((p) => {
             pairChecks++
-            return pairChecks <= pairBudget && obbGap(placedBox(p), placedBox(item)) >= 0.6 - 1e-8
+            if (pairChecks > pairBudget) return false
+            if (itemMount(p) !== 'floor' || itemMount(item) !== 'floor')
+              return !itemsCollide(p, item)
+            return obbGap(placedBox(p), placedBox(item)) >= 0.6 - 1e-8
           })
           if (fits) {
             chosen = item
@@ -253,7 +339,7 @@ export function generateRequired(
     placeholders: best.assignments.filter((a) => a.sourceId === e.id && a.placeholder).length,
     reason: best.shortages.find((s) => s.id === e.id)?.reason ?? null,
   }))
-  const note = `清单${expanded.length}件，已放${best.placed.length}件，其中占位${best.placed.filter((i) => i.placeholder).length}件。0.6米间距为指导值；未验证完整通行网络。`
+  const note = `清单${expanded.length}件，已放${best.placed.length}件，其中占位${best.placed.filter((i) => i.placeholder).length}件。0.6米为落地道具间距指导值；未验证完整通行网络。`
   const layout = LayoutSchema.parse({
     schemaVersion: 3,
     items: best.placed,

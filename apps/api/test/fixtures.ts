@@ -52,6 +52,7 @@ export interface AssetSeed {
   d?: number
   h?: number
   front?: string
+  installation?: Asset['installation']
   /**
    * Model file to point at. When the key is absent a fresh `models/<id>.glb` row is inserted;
    * when present (even as undefined) that value is used as is.
@@ -76,7 +77,7 @@ export async function seedAsset(t: TestApp, seed: AssetSeed = {}) {
     materialCategory: '软装物料',
     siFamily: seed.si ?? 'SI1.0',
     function: seed.fn ?? 'island_table',
-    installation: 'floor',
+    installation: seed.installation ?? 'floor',
     width: seed.w ?? 1,
     depth: seed.d ?? 1.8,
     height: seed.h ?? 1.327,

@@ -24,7 +24,7 @@ const STAGE_ICONS: [string, Icon][] = [
 const ACTION_ICONS: Record<string, Icon> = {
   修改空间: PencilRuler,
   手动排布: Move,
-  生成三个方案: LayoutGrid,
+  生成候选方案: LayoutGrid,
   再生成一组方案: LayoutGrid,
   '正在生成…': LayoutGrid,
   保存为方案: Save,

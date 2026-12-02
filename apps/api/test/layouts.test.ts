@@ -1,5 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { DEFAULT_SIDE_CABINET_RULES, rectangleSpace } from '@store/shared'
+import {
+  DEFAULT_SIDE_CABINET_RULES,
+  obbInsidePolygon,
+  placedBox,
+  rectangleSpace,
+} from '@store/shared'
 import type { Asset, LayoutCandidates } from '@store/shared'
 import { plannerCatalog } from '../src/modules/layouts/selection.ts'
 import { seedAsset } from './fixtures.ts'
@@ -140,6 +145,75 @@ describe('POST /layouts/generate', () => {
       expect(c.notes).toHaveLength(2)
     }
   })
+  it('在凹形租赁范围内混排落地道具、贴墙标识和内嵌广告机', async () => {
+    await seedAsset(t, {
+      id: 'asset-900',
+      name: '内嵌广告机',
+      fn: 'screen',
+      installation: 'embedded',
+      front: '+Z',
+      w: 1.4,
+      d: 0.08,
+      h: 0.8,
+    })
+    await seedAsset(t, {
+      id: 'asset-901',
+      name: '影石墙面LOGO',
+      fn: 'signage',
+      installation: 'wall',
+      front: '+Z',
+      w: 1,
+      d: 0.03,
+      h: 0.2,
+    })
+    await seedAsset(t, {
+      id: 'asset-902',
+      name: '大幅灯箱',
+      fn: 'signage',
+      installation: 'embedded',
+      front: '+Z',
+      w: 1.8,
+      d: 0.1,
+      h: 0.8,
+    })
+    const space = {
+      ...rectangleSpace(8, 6, 3),
+      boundary: [
+        [0, 0],
+        [4, 0],
+        [4, 1.2],
+        [8, 1.2],
+        [8, 6],
+        [0, 6],
+      ],
+      demand: {
+        schemaVersion: 1,
+        entities: [
+          { id: 'table', label: '中岛桌', roles: ['island_table'], quantity: 2 },
+          { id: 'screen', label: '广告机', roles: ['screen'], quantity: 1 },
+          { id: 'logo', label: '主视觉 LOGO', roles: ['signage'], quantity: 1 },
+          { id: 'lightbox', label: '灯箱', roles: ['signage'], quantity: 1 },
+        ],
+      },
+    }
+    const response = await generate({ space, shopType: 'side_hall' })
+    expect(response.statusCode).toBe(200)
+    const result = response.json<LayoutCandidates>()
+    for (const candidate of result.candidates) {
+      expect(candidate.issues).toEqual([])
+      expect(candidate.layout.items).toHaveLength(5)
+      const model = (id: string) => candidate.layout.items.find((item) => item.assetId === id)
+      expect(model('asset-900')).toMatchObject({ mount: 'embedded', elevation: expect.any(Number) })
+      expect(model('asset-901')).toMatchObject({ name: '主视觉 LOGO', mount: 'wall' })
+      expect(model('asset-902')).toMatchObject({ name: '灯箱', mount: 'embedded' })
+      expect(
+        candidate.layout.items
+          .filter((item) => item.mount !== 'embedded')
+          .every((item) => obbInsidePolygon(placedBox(item), result.space.boundary)),
+      ).toBe(true)
+    }
+  })
+
   it('显式空清单不自动增加道具，非法数量和重复编号返回400', async () => {
     const space = { ...rectangleSpace(5, 5, 3), demand: { schemaVersion: 1, entities: [] } }
     const empty = await generate({ space, shopType: 'island' })

@@ -81,7 +81,7 @@ export const AssetSchema = z.object({
   front: FrontAxisSchema.nullable(),
   staffSide: FrontAxisSchema.nullable(),
   facingConfidence: z.enum(['high', 'medium', 'low']).nullable(),
-  /** Has a verified web model and a known installation; the planner only uses floor models. */
+  /** Has a verified web model and a known installation. */
   placeable: z.boolean(),
   /** Marked 删除 in 模型选用表: old layouts still show it; it is no longer offered or planned. */
   retired: z.boolean(),

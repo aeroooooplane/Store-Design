@@ -599,6 +599,7 @@ function NodePanel({
 
   return (
     <SpaceStage
+      key={current.id}
       left={left}
       project={project}
       spaceNode={{ ...current, space }}
@@ -689,12 +690,12 @@ function SpaceStage({
               },
             ]}
             second={{
-              label: generation.busy ? '正在生成…' : generation.label,
+              label: generation.generating ? '正在生成…' : generation.label,
               onClick: generation.run,
               disabled: generation.busy || copy.busy,
               primary: true,
             }}
-            hint="三个方案（尽量多放、按面积推荐、尽量少放）都会保存到方案层。"
+            hint="最多预览三套候选。保存后可继续编辑。"
           />
           <ErrorMessage error={copy.error} />
         </div>
