@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LayoutSchema, rectangleSpace, WALL_ART_ID } from '@store/shared'
+import { LayoutSchema, rectangleSpace, WALL_ART_ID, validateLayout } from '@store/shared'
 import type { Fixture, LayoutItem } from '@store/shared'
 import { wallClearanceCenter } from './wall-clearance.ts'
 import { editorReducer, initialEditorState } from '../editor-state.ts'
@@ -109,7 +109,7 @@ describe('墙面净空居中', () => {
       d: 0.2,
       h: 2.6,
     }
-    const item = panel({ cz: 2.94, rotation: 180 })
+    const item = panel({ cx: 3.5, cz: 2.94, rotation: 180 })
     const left = cabinet({ cx: 2, cz: 2.65, w: 1 })
     const right = panel({
       id: 'leica',
@@ -188,4 +188,75 @@ it('居中作为独立撤回步骤保存，尺寸、安装高度、朝向和自�
   expect(editorReducer(original, { type: 'centerOnWall', id: 'missing', space, front: '+Z' })).toBe(
     original,
   )
+})
+
+it('墙边固定柱作为净空边界，居中后不新增布局硬错误', () => {
+  const columnSpace = {
+    ...space,
+    obstacles: [
+      {
+        kind: 'column' as const,
+        polygon: [
+          [4.8, 0],
+          [5.2, 0],
+          [5.2, 0.5],
+          [4.8, 0.5],
+        ] as [number, number][],
+        height: null,
+        label: '墙边柱',
+      },
+    ],
+  }
+  const item = panel({ mount: 'wall', cz: 0.04 })
+  const result = wallClearanceCenter(item, columnSpace, [item])
+  expect(result).toEqual({ position: { cx: 2.4, cz: 0.04 }, length: 4.8 })
+  if ('reason' in result) throw new Error(result.reason)
+  expect(
+    validateLayout(columnSpace, {
+      schemaVersion: 3,
+      items: [{ ...item, ...result.position }],
+      planning: null,
+    }).filter((issue) => issue.severity === 'error'),
+  ).toEqual([])
+})
+
+it('墙后固定柱不影响当前侧的净空', () => {
+  const behind = {
+    ...space,
+    obstacles: [
+      {
+        kind: 'column' as const,
+        polygon: [
+          [4.8, -0.8],
+          [5.2, -0.8],
+          [5.2, -0.4],
+          [4.8, -0.4],
+        ] as [number, number][],
+        height: null,
+        label: null,
+      },
+    ],
+  }
+  expect(wallClearanceCenter(panel(), behind, [panel()])).toEqual({
+    position: { cx: 5, cz: -0.04 },
+    length: 10,
+  })
+})
+
+it('模型中心仍在净空但边缘伸入450毫米时禁用，保持原状态', () => {
+  const item = panel({ cx: 4.6 })
+  const other = cabinet({ cx: 6, w: 2 })
+  expect(centre(item, [other])).toEqual({
+    reason: '当前位置与其他内容横向重叠，请先移入要居中的净空',
+  })
+  const state = initialEditorState({ schemaVersion: 3, items: [item, other], planning: null })
+  expect(editorReducer(state, { type: 'centerOnWall', id: item.id, space, front: '+Z' })).toBe(
+    state,
+  )
+})
+
+it('目标位置若与未吸附的悬空内容冲突，不执行产生硬错误的居中', () => {
+  const item = panel({ mount: 'wall', cz: 0.04 })
+  const floating = panel({ id: 'floating', cx: 5, cz: 0.15, d: 0.2, mount: 'ceiling' })
+  expect(centre(item, [floating])).toHaveProperty('reason')
 })

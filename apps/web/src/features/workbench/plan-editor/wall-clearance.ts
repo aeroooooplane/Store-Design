@@ -11,6 +11,7 @@ import {
   placedBox,
   roundM,
   supportsPiece,
+  validateLayout,
 } from '@store/shared'
 import type { Fixture, FrontAxis, LayoutItem, Point, Space, WallFace } from '@store/shared'
 
@@ -90,12 +91,22 @@ export function wallClearanceCenter(
     }
     blocked.push(interval(points))
   }
+  const panelDepths = obbCorners(placedBox(item)).map(distanceFromFace)
+  const minDepth = Math.min(0, ...panelDepths)
+  const maxDepth = Math.max(0.1, ...panelDepths)
+  const occupiesWallSide = (points: readonly Point[]) => {
+    const depths = points.map(distanceFromFace)
+    return (
+      Math.min(...depths) <= maxDepth + EPSILON_M && Math.max(...depths) >= minDepth - EPSILON_M
+    )
+  }
+  for (const obstacle of space.obstacles) {
+    if (occupiesWallSide(obstacle.polygon)) blocked.push(interval(obstacle.polygon))
+  }
   for (const fixture of fixtures) {
     if (fixture.id === face.fixtureId) continue
     const points = fixtureCorners(fixture)
-    const depths = points.map(distanceFromFace)
-    if (Math.min(...depths) <= ON_WALL_M && Math.max(...depths) > ON_WALL_M)
-      blocked.push(interval(points))
+    if (occupiesWallSide(points)) blocked.push(interval(points))
   }
   // Merge projections, then use only the gap containing this model's current centre.
   const cuts = blocked
@@ -112,15 +123,22 @@ export function wallClearanceCenter(
   const gap = gaps.find(([a, b]) => at >= a - EPSILON_M && at <= b + EPSILON_M)
   if (!gap) return { reason: '当前位置与其他内容横向重叠，请先移入要居中的净空' }
   if (gap[1] - gap[0] < length - EPSILON_M) return { reason: '当前净空长度不足以容纳该模型' }
+  if (at - length / 2 < gap[0] - EPSILON_M || at + length / 2 > gap[1] + EPSILON_M)
+    return { reason: '当前位置与其他内容横向重叠，请先移入要居中的净空' }
   const centre = (gap[0] + gap[1]) / 2
   if (!supportsPiece(face, centre, length, item.elevation ?? 0, item.h))
     return { reason: '居中位置的墙面不能完整支撑该模型' }
   const shiftAcross = lineAt(face, centre) - lineAt(face, at)
-  return {
-    position: {
-      cx: roundM(face.along === 'x' ? centre : item.cx + shiftAcross),
-      cz: roundM(face.along === 'z' ? centre : item.cz + shiftAcross),
-    },
-    length: roundM(gap[1] - gap[0]),
+  const position = {
+    cx: roundM(face.along === 'x' ? centre : item.cx + shiftAcross),
+    cz: roundM(face.along === 'z' ? centre : item.cz + shiftAcross),
   }
+  const issue = validateLayout(space, {
+    schemaVersion: 3,
+    items: items.map((entry) => (entry.id === item.id ? { ...item, ...position } : entry)),
+    fixtures: [...fixtures],
+    planning: null,
+  }).find((entry) => entry.severity === 'error' && entry.itemIds.includes(item.id))
+  if (issue) return { reason: '居中位置不可用：' + issue.message }
+  return { position, length: roundM(gap[1] - gap[0]) }
 }
