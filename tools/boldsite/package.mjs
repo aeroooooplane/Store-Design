@@ -45,6 +45,7 @@ for (const file of [
   'storage_gate.py',
   'workbench.py',
   'render_stage.py',
+  'model_artwork.py',
   'stage_delivery.py',
   'display_tasks.py',
   'agent_paused.py',

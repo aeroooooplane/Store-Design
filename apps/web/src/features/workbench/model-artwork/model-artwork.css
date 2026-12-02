@@ -1,0 +1,46 @@
+.model-artwork {
+  border-top: 1px solid var(--border, #e5e1d8);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.model-artwork h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.model-artwork-drop {
+  border: 1px dashed #b4aa8d;
+  border-radius: 7px;
+  background: #fffdf5;
+  padding: 10px;
+  font-size: 12px;
+  text-align: center;
+  outline-offset: 2px;
+}
+.model-artwork-drop.is-dragging {
+  border-color: #8b7000;
+  background: #fff1aa;
+}
+.model-artwork-drop img {
+  display: block;
+  width: 100%;
+  max-height: 140px;
+  object-fit: contain;
+}
+.model-artwork-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.model-artwork-actions button {
+  font-size: 12px;
+  padding: 6px 8px;
+}
+.model-artwork-name {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.model-artwork-error {
+  color: #b42318;
+  font-size: 12px;
+}

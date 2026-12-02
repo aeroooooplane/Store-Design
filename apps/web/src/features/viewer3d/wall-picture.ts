@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { facingAfter, nearestQuarter } from '@store/shared'
-import type { FrontAxis, LayoutItem } from '@store/shared'
+import type { FrontAxis, LayoutItem, ModelArtwork } from '@store/shared'
+import { modelArtworkFace } from './model-artwork.ts'
 import { loadSource } from './model-cache.ts'
 import { cropScreenArtwork, screenArtwork } from './screen-artwork.ts'
 
@@ -75,6 +76,7 @@ export function wallPicture(
   url: string | null,
   screenModelUrl: string | null = null,
   portrait = false,
+  customArtwork?: ModelArtwork | null,
 ) {
   const [fx, fz] = facingAfter(
     front && front !== 'any' ? front : '+Z',
@@ -82,6 +84,16 @@ export function wallPicture(
   )
   const across = fx !== 0 ? item.d : item.w
   const depth = fx !== 0 ? item.w : item.d
+  if (customArtwork) {
+    const facing = fx === 1 ? '+X' : fx === -1 ? '-X' : fz === -1 ? '-Z' : '+Z'
+    return modelArtworkFace(customArtwork, facing, {
+      minX: -across / 2,
+      maxX: across / 2,
+      minY: 0,
+      maxY: item.h,
+      depth: depth / 2,
+    })
+  }
   const material = new THREE.MeshBasicMaterial({ color: '#5b6068', side: THREE.FrontSide })
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(across, item.h), material)
   plane.position.set(fx * (depth / 2 + IN_FRONT_M), item.h / 2, fz * (depth / 2 + IN_FRONT_M))
@@ -109,7 +121,7 @@ export function wallPicture(
       material.needsUpdate = true
     })
     .catch(() => undefined)
-  return { plane, loaded }
+  return { plane, loaded, dispose: () => {} }
 }
 
 /**

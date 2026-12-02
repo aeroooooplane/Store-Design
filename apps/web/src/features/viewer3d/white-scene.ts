@@ -18,6 +18,7 @@ import {
   modelBox,
   scaleFromCorner,
   turnPoint,
+  supportsModelArtwork,
 } from '@store/shared'
 import type {
   Asset,
@@ -54,6 +55,8 @@ import {
 } from './scene-geometry.ts'
 import { signFaces, wallPicture } from './wall-picture.ts'
 import { displayPanelBody } from './display-panel-body.ts'
+import { modelArtworkFace } from './model-artwork.ts'
+import { screenArtwork } from './screen-artwork.ts'
 import { boundaryWallMaterial, boundaryWallMesh } from './boundary-wall.ts'
 import { customLogoMesh } from './custom-logo.ts'
 import { isCustomLogo, customLogoFootprint, DEFAULT_LOGO_TEXT } from '@store/shared'
@@ -136,6 +139,7 @@ interface PlacedItem {
   hit: THREE.Mesh
   /** A LOGO's model size at scale 1, for resizing by its corners; null for other props. */
   model: ModelSize | null
+  releaseArtwork: (() => void) | null
 }
 
 /** Screen pixels within which the pointer is on a LOGO corner. */
@@ -463,6 +467,7 @@ export class WhiteScene {
       const custom = isCustomLogo(item)
       const mount = itemMount(item)
       const panel = isDisplayPanel(item)
+      const artwork = supportsModelArtwork(item) ? item.artwork : null
       const adjustableScreen = item.function === 'screen' && advertisingScreenName(catalogued?.id)
       // A built-in screen or light box is only its picture on the wall face (wall-picture.ts).
       const picture =
@@ -488,13 +493,14 @@ export class WhiteScene {
       // The light material copy when there is one (see pnpm catalog:finish).
       const finishUrl = marketUrl ?? asset?.finishGlb?.url ?? asset?.glb?.url ?? null
       const suspension = mount === 'ceiling' ? `:${item.elevation}:${this.space?.height}` : ''
-      const signature = custom
+      const baseSignature = custom
         ? `logo:${item.logoText ?? DEFAULT_LOGO_TEXT}:${item.w}:${item.d}:${item.h}:${item.rotation}`
         : picture
           ? `picture:${picture.url}:${picture.front}:${picture.screenModelUrl}:${item.w}:${item.d}:${item.h}:${item.rotation}:${mount}${suspension}`
           : url
             ? `${url}|${finishUrl}`
             : `box:${item.w}:${item.d}:${item.h}`
+      const signature = `${baseSignature}|${artwork?.fileId ?? ''}|${artwork?.fit ?? ''}`
       let placed = this.items.get(item.id)
       if (!placed || placed.signature !== signature) {
         if (placed) this.removeItem(item.id)
@@ -513,6 +519,7 @@ export class WhiteScene {
           finishState: 'none',
           hit: new THREE.Mesh(HIT_BOX, HIT_MATERIAL),
           model: null,
+          releaseArtwork: null,
         }
         placed.hit.userData['itemId'] = item.id
         this.hits.add(placed.hit)
@@ -543,26 +550,61 @@ export class WhiteScene {
           this.pending.add(load)
           this.emitStatus()
         } else if (picture) {
-          const { plane, loaded } = wallPicture(
+          const { plane, loaded, dispose } = wallPicture(
             item,
             picture.front,
             picture.url,
             picture.screenModelUrl,
             picture.portrait,
+            artwork,
           )
+          placed.releaseArtwork = dispose
           if (panel)
             placed.white.add(displayPanelBody(item, picture.front, this.space?.height ?? 0))
           placed.white.add(plane)
-          if (picture.url || picture.screenModelUrl) {
-            const load = loaded.finally(() => {
-              this.pending.delete(load)
-              this.emitStatus()
-              this.sceneChanged()
-            })
+          if (picture.url || picture.screenModelUrl || artwork) {
+            const target = placed
+            const load = loaded
+              .catch(() => {
+                if (this.items.get(item.id) === target) this.failed.add(item.id)
+              })
+              .finally(() => {
+                this.pending.delete(load)
+                this.emitStatus()
+                this.sceneChanged()
+              })
             this.pending.add(load)
             this.emitStatus()
           }
-        } else if (!placed.deferredWhiteUrl) this.fill(placed, url)
+        } else {
+          if (!placed.deferredWhiteUrl) this.fill(placed, url)
+          if (artwork && (finishUrl || url)) {
+            const target = placed
+            const load = loadSource((finishUrl ?? url)!)
+              .then(async (source) => {
+                if (this.items.get(item.id) !== target || this.disposed) return
+                const face = screenArtwork(source.scene, catalogued?.front ?? null)
+                if (!face) throw new Error('未找到电子水牌画面')
+                const replacement = modelArtworkFace(
+                  artwork,
+                  catalogued?.front ?? null,
+                  face.bounds,
+                )
+                target.releaseArtwork = replacement.dispose
+                target.group.add(replacement.plane)
+                await replacement.loaded
+              })
+              .catch(() => {
+                if (this.items.get(item.id) === target) this.failed.add(item.id)
+              })
+              .finally(() => {
+                this.pending.delete(load)
+                this.emitStatus()
+                this.sceneChanged()
+              })
+            this.pending.add(load)
+          }
+        }
         // A sign still without a web model shows its preview on both faces (双面侧招).
         if (!picture && !url && catalogued?.standardName.includes('侧招') && catalogued.preview)
           placed.white.add(signFaces(item, catalogued.preview.url, () => this.requestRender()))
@@ -1060,6 +1102,7 @@ export class WhiteScene {
   private removeItem(id: string) {
     const placed = this.items.get(id)
     if (!placed) return
+    placed.releaseArtwork?.()
     // Keep shared model geometry and textures cached; free geometry and materials made here.
     placed.group.traverse((node) => {
       if (

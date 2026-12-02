@@ -724,6 +724,7 @@ export function PlanEditor({
 
           {(canEditModels || selectedFixture) && (
             <PropertiesPanel
+              projectId={projectId}
               selected={selected}
               fixture={selectedFixture}
               fixtureRotationPreview={fixturePreview?.turning ? fixturePreview.rotation : undefined}

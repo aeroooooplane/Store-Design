@@ -1039,6 +1039,18 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        artwork?: {
+                                            /** Format: uuid */
+                                            fileId: string;
+                                            width: number;
+                                            height: number;
+                                            name: string;
+                                            /**
+                                             * @default contain
+                                             * @enum {string}
+                                             */
+                                            fit: "contain" | "cover";
+                                        } | null;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -1109,6 +1121,18 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        artwork?: {
+                                            /** Format: uuid */
+                                            fileId: string;
+                                            width: number;
+                                            height: number;
+                                            name: string;
+                                            /**
+                                             * @default contain
+                                             * @enum {string}
+                                             */
+                                            fit: "contain" | "cover";
+                                        } | null;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -1172,6 +1196,18 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        artwork?: {
+                                            /** Format: uuid */
+                                            fileId: string;
+                                            width: number;
+                                            height: number;
+                                            name: string;
+                                            /**
+                                             * @default contain
+                                             * @enum {string}
+                                             */
+                                            fit: "contain" | "cover";
+                                        } | null;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -1660,6 +1696,18 @@ export interface paths {
                                 elevation?: number;
                                 scale?: number;
                                 logoText?: string;
+                                artwork?: {
+                                    /** Format: uuid */
+                                    fileId: string;
+                                    width: number;
+                                    height: number;
+                                    name: string;
+                                    /**
+                                     * @default contain
+                                     * @enum {string}
+                                     */
+                                    fit?: "contain" | "cover";
+                                } | null;
                             }[];
                             /** @default null */
                             planning?: {
@@ -2001,6 +2049,18 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        artwork?: {
+                                            /** Format: uuid */
+                                            fileId: string;
+                                            width: number;
+                                            height: number;
+                                            name: string;
+                                            /**
+                                             * @default contain
+                                             * @enum {string}
+                                             */
+                                            fit: "contain" | "cover";
+                                        } | null;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -2417,6 +2477,18 @@ export interface paths {
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
+                                    artwork?: {
+                                        /** Format: uuid */
+                                        fileId: string;
+                                        width: number;
+                                        height: number;
+                                        name: string;
+                                        /**
+                                         * @default contain
+                                         * @enum {string}
+                                         */
+                                        fit: "contain" | "cover";
+                                    } | null;
                                 }[];
                                 /** @default null */
                                 planning: {
@@ -2822,6 +2894,18 @@ export interface paths {
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
+                                    artwork?: {
+                                        /** Format: uuid */
+                                        fileId: string;
+                                        width: number;
+                                        height: number;
+                                        name: string;
+                                        /**
+                                         * @default contain
+                                         * @enum {string}
+                                         */
+                                        fit: "contain" | "cover";
+                                    } | null;
                                 }[];
                                 /** @default null */
                                 planning: {
@@ -3725,6 +3809,18 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        artwork?: {
+                                            /** Format: uuid */
+                                            fileId: string;
+                                            width: number;
+                                            height: number;
+                                            name: string;
+                                            /**
+                                             * @default contain
+                                             * @enum {string}
+                                             */
+                                            fit: "contain" | "cover";
+                                        } | null;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -4139,6 +4235,18 @@ export interface paths {
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
+                                    artwork?: {
+                                        /** Format: uuid */
+                                        fileId: string;
+                                        width: number;
+                                        height: number;
+                                        name: string;
+                                        /**
+                                         * @default contain
+                                         * @enum {string}
+                                         */
+                                        fit: "contain" | "cover";
+                                    } | null;
                                 }[];
                                 /** @default null */
                                 planning: {
@@ -4548,6 +4656,18 @@ export interface paths {
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
+                                    artwork?: {
+                                        /** Format: uuid */
+                                        fileId: string;
+                                        width: number;
+                                        height: number;
+                                        name: string;
+                                        /**
+                                         * @default contain
+                                         * @enum {string}
+                                         */
+                                        fit: "contain" | "cover";
+                                    } | null;
                                 }[];
                                 /** @default null */
                                 planning: {
@@ -4698,6 +4818,18 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        artwork?: {
+                                            /** Format: uuid */
+                                            fileId: string;
+                                            width: number;
+                                            height: number;
+                                            name: string;
+                                            /**
+                                             * @default contain
+                                             * @enum {string}
+                                             */
+                                            fit: "contain" | "cover";
+                                        } | null;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -4869,6 +5001,18 @@ export interface paths {
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
+                                    artwork?: {
+                                        /** Format: uuid */
+                                        fileId: string;
+                                        width: number;
+                                        height: number;
+                                        name: string;
+                                        /**
+                                         * @default contain
+                                         * @enum {string}
+                                         */
+                                        fit: "contain" | "cover";
+                                    } | null;
                                 }[];
                                 /** @default null */
                                 planning: {
@@ -5019,6 +5163,18 @@ export interface paths {
                                 elevation?: number;
                                 scale?: number;
                                 logoText?: string;
+                                artwork?: {
+                                    /** Format: uuid */
+                                    fileId: string;
+                                    width: number;
+                                    height: number;
+                                    name: string;
+                                    /**
+                                     * @default contain
+                                     * @enum {string}
+                                     */
+                                    fit?: "contain" | "cover";
+                                } | null;
                             }[];
                             /** @default null */
                             planning?: {
@@ -5095,6 +5251,18 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        artwork?: {
+                                            /** Format: uuid */
+                                            fileId: string;
+                                            width: number;
+                                            height: number;
+                                            name: string;
+                                            /**
+                                             * @default contain
+                                             * @enum {string}
+                                             */
+                                            fit: "contain" | "cover";
+                                        } | null;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -7530,6 +7698,18 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        artwork?: {
+                                            /** Format: uuid */
+                                            fileId: string;
+                                            width: number;
+                                            height: number;
+                                            name: string;
+                                            /**
+                                             * @default contain
+                                             * @enum {string}
+                                             */
+                                            fit: "contain" | "cover";
+                                        } | null;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -7891,6 +8071,18 @@ export interface paths {
                                 elevation?: number;
                                 scale?: number;
                                 logoText?: string;
+                                artwork?: {
+                                    /** Format: uuid */
+                                    fileId: string;
+                                    width: number;
+                                    height: number;
+                                    name: string;
+                                    /**
+                                     * @default contain
+                                     * @enum {string}
+                                     */
+                                    fit?: "contain" | "cover";
+                                } | null;
                             }[];
                             /** @default null */
                             planning?: {
@@ -8323,6 +8515,220 @@ export interface paths {
                                 requestId: string;
                             };
                         };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/model-artwork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 上传广告机、电子水牌或灯箱的自定义画面 */
+        post: {
+            parameters: {
+                query?: {
+                    name?: string;
+                };
+                header?: never;
+                path: {
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            fileId: string;
+                            width: number;
+                            height: number;
+                            name: string;
+                            /**
+                             * @default contain
+                             * @enum {string}
+                             */
+                            fit: "contain" | "cover";
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model-artwork/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取已上传的道具画面 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    fileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Default Response */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": unknown;
                     };
                 };
                 /** @description Default Response */
@@ -9714,6 +10120,18 @@ export interface paths {
                                 elevation?: number;
                                 scale?: number;
                                 logoText?: string;
+                                artwork?: {
+                                    /** Format: uuid */
+                                    fileId: string;
+                                    width: number;
+                                    height: number;
+                                    name: string;
+                                    /**
+                                     * @default contain
+                                     * @enum {string}
+                                     */
+                                    fit?: "contain" | "cover";
+                                } | null;
                             }[];
                             /** @default null */
                             planning?: {
@@ -10048,6 +10466,18 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        artwork?: {
+                                            /** Format: uuid */
+                                            fileId: string;
+                                            width: number;
+                                            height: number;
+                                            name: string;
+                                            /**
+                                             * @default contain
+                                             * @enum {string}
+                                             */
+                                            fit: "contain" | "cover";
+                                        } | null;
                                     }[];
                                     /** @default null */
                                     planning: {

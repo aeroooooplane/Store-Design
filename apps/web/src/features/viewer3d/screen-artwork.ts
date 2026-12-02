@@ -10,6 +10,7 @@ interface ScreenArtwork {
   uv: number[]
   area: number
   aspect: number
+  bounds: { minX: number; maxX: number; minY: number; maxY: number; depth: number }
 }
 
 /** Centre-crop both rows of UVs so the picture stays upright on a portrait screen. */
@@ -91,6 +92,7 @@ export function screenArtwork(root: THREE.Object3D, front: FrontAxis | null): Sc
       uv: authoredUv,
       area: width * height,
       aspect: width / height,
+      bounds: { minX, maxX, minY, maxY, depth: a.depth },
     }
   })
   return artwork
