@@ -8,6 +8,7 @@ import {
   mToMm,
 } from '@store/shared'
 import type { Facade, SiStyle, Space } from '@store/shared'
+import { CommitInput } from '../../components/CommitInput.tsx'
 
 export type FacadeSettings = Pick<Facade, 'si1' | 'si2'>
 
@@ -125,13 +126,13 @@ export function FacadeNumber({
   return (
     <label>
       {label}
-      <input
-        type="number"
+      <CommitInput
         inputMode="numeric"
         step={1}
         value={value}
         placeholder={placeholder}
-        onChange={(event) => onChange(event.currentTarget.value)}
+        allowEmpty
+        onCommit={onChange}
       />
     </label>
   )

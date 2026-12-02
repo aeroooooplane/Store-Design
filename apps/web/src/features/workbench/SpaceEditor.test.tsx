@@ -22,8 +22,11 @@ function renderEditor(initial?: Space) {
 }
 
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
-const change = (label: string, value: string | number) =>
-  fireEvent.change(screen.getByLabelText(label), { target: { value: String(value) } })
+const change = (label: string, value: string | number) => {
+  const field = screen.getByLabelText(label)
+  fireEvent.change(field, { target: { value: String(value) } })
+  fireEvent.blur(field)
+}
 const valueOf = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value
 
 describe('SpaceEditor', () => {
@@ -102,7 +105,10 @@ describe('SpaceEditor', () => {
     // Focusing a row of the edge table selects that edge.
     fireEvent.focusIn(screen.getByLabelText('边 2 长度'))
     expect(marked()).toEqual([1])
-    change('边 2 长度', 4000)
+    const length = screen.getByLabelText('边 2 长度')
+    fireEvent.change(length, { target: { value: '4000' } })
+    expect(screen.getByText(/闭合误差 0 mm/)).toBeTruthy()
+    fireEvent.blur(length)
     // The last edge still says 6000 mm, but 4000 mm closes the ring.
     expect(screen.getByText(/闭合误差 2000 mm/)).toBeTruthy()
 

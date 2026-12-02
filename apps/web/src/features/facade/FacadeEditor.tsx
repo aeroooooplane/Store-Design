@@ -25,7 +25,7 @@ import { ErrorMessage } from '../../components/ErrorMessage.tsx'
 import { useUpdateNodeSpace } from '../workbench/api.ts'
 import { facadeColors, facadePieces } from './appearance.ts'
 import type { FacadePreview } from './appearance.ts'
-import { FacadeStyleFields } from './FacadeFields.tsx'
+import { FacadeNumber, FacadeStyleFields } from './FacadeFields.tsx'
 import { FacadeFormsEditor } from './FacadeFormsEditor.tsx'
 
 export function FacadeCard({
@@ -386,20 +386,12 @@ function StraightFacadeEditor({
   }
 
   const field = (label: string, key: keyof Dimensions, placeholder?: string) => (
-    <label>
-      {label}
-      <input
-        type="number"
-        inputMode="numeric"
-        step={1}
-        value={draft.dims[key]}
-        placeholder={placeholder}
-        onChange={(event) => {
-          const value = event.currentTarget.value
-          setDraft((old) => ({ ...old, dims: { ...old.dims, [key]: value } }))
-        }}
-      />
-    </label>
+    <FacadeNumber
+      label={label}
+      value={draft.dims[key]}
+      placeholder={placeholder}
+      onChange={(value) => setDraft((old) => ({ ...old, dims: { ...old.dims, [key]: value } }))}
+    />
   )
 
   return (

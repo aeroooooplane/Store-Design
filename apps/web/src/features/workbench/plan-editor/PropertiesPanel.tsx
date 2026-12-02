@@ -22,6 +22,7 @@ import type { EditorAction } from '../editor-state.ts'
 import { screenOrientationChange } from '../editor-state.ts'
 import { RotateCcwSquare, RotateCwSquare, Trash2 } from 'lucide-react'
 import { ItemFunctionIcon } from '../../../components/StoreIcons.tsx'
+import { CommitInput } from '../../../components/CommitInput.tsx'
 
 interface PropertiesPanelProps {
   selected: LayoutItem | null
@@ -56,17 +57,16 @@ function FixtureFields({
 }) {
   const rotation = fixture.rotation ?? 0
   const field = (label: string, key: 'w' | 'd' | 'h' | 'cx' | 'cz') => (
-    <label className="field-row" key={key}>
+    <label className="field-row" key={fixture.id + ':' + key}>
       {label}
-      <input
-        type="number"
+      <CommitInput
         step={10}
         value={mToMm(fixture[key])}
-        onChange={(e) =>
+        onCommit={(value) =>
           dispatch({
             type: 'updateFixture',
             id: fixture.id,
-            patch: { [key]: mmToM(Number(e.target.value)) },
+            patch: { [key]: mmToM(Number(value)) },
           })
         }
       />
@@ -93,26 +93,13 @@ function FixtureFields({
         {rotationPreview !== undefined ? (
           <input type="number" readOnly value={rotationPreview} />
         ) : (
-          <input
-            key={fixture.id + ':' + rotation}
-            type="number"
+          <CommitInput
+            key={fixture.id}
             step={0.1}
-            defaultValue={rotation}
-            onBlur={(event) => {
-              const input = event.currentTarget
-              if (!Number.isFinite(input.valueAsNumber)) {
-                input.value = String(rotation)
-                return
-              }
-              const next = normalizeRotation(input.valueAsNumber)
-              input.value = String(next)
+            value={rotation}
+            onCommit={(value) => {
+              const next = normalizeRotation(Number(value))
               dispatch({ type: 'turnFixture', id: fixture.id, rotation: next })
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                event.currentTarget.blur()
-              }
             }}
           />
         )}
@@ -138,28 +125,16 @@ function WallArtFields({
   return (
     <>
       {(['w', 'h'] as const).map((key) => (
-        <label className="field-row" key={`${item.id}:${key}:${size[key]}`}>
+        <label className="field-row" key={`${item.id}:${key}`}>
           {key === 'w' ? '画面宽度（mm）' : '画面高度（mm）'}
-          <input
-            type="number"
+          <CommitInput
             min={1}
             max={50000}
             step={1}
-            defaultValue={mToMm(size[key])}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') e.currentTarget.blur()
-            }}
-            onBlur={(e) => {
-              const value = Number(e.currentTarget.value)
-              if (
-                e.currentTarget.value === '' ||
-                !Number.isFinite(value) ||
-                value < 1 ||
-                value > 50000
-              ) {
-                e.currentTarget.value = String(mToMm(size[key]))
-                return
-              }
+            value={mToMm(size[key])}
+            onCommit={(next) => {
+              const value = Number(next)
+              if (value < 1 || value > 50000) return
               dispatch({
                 type: 'resizeWallArt',
                 id: item.id,
@@ -319,18 +294,18 @@ export function PropertiesPanel({
             <>
               <label className="field-row">
                 宽度（等比缩放）
-                <input
-                  type="number"
+                <CommitInput
+                  key={selected.id}
                   step={10}
                   min={mToMm(asset.footprint.w * MIN_ITEM_SCALE)}
                   max={mToMm(asset.footprint.w * MAX_ITEM_SCALE)}
                   value={mToMm(asset.footprint.w * (selected.scale ?? 1))}
-                  onChange={(e) =>
+                  onCommit={(value) =>
                     dispatch({
                       type: 'scale',
                       id: selected.id,
                       asset,
-                      scale: mmToM(Number(e.target.value)) / asset.footprint.w,
+                      scale: mmToM(Number(value)) / asset.footprint.w,
                       space,
                       front: asset.front,
                     })
@@ -399,16 +374,16 @@ export function PropertiesPanel({
           {itemMount(selected) !== 'floor' && (
             <label className="field-row">
               {ELEVATION_LABELS[itemMount(selected)]}
-              <input
-                type="number"
+              <CommitInput
+                key={selected.id}
                 step={10}
                 min={0}
                 value={mToMm(itemElevation(selected))}
-                onChange={(e) =>
+                onCommit={(value) =>
                   dispatch({
                     type: 'elevate',
                     id: selected.id,
-                    elevation: mmToM(Number(e.target.value)),
+                    elevation: mmToM(Number(value)),
                   })
                 }
               />
@@ -419,15 +394,15 @@ export function PropertiesPanel({
           )}
           <label className="field-row">
             水平位置
-            <input
-              type="number"
+            <CommitInput
+              key={selected.id}
               step={10}
               value={mToMm(selected.cx)}
-              onChange={(e) =>
+              onCommit={(value) =>
                 dispatch({
                   type: 'move',
                   id: selected.id,
-                  cx: mmToM(Number(e.target.value)),
+                  cx: mmToM(Number(value)),
                   cz: selected.cz,
                   ...(automaticMount ? { snapTo: space, front: asset?.front ?? null } : {}),
                 })
@@ -436,16 +411,16 @@ export function PropertiesPanel({
           </label>
           <label className="field-row">
             垂直位置
-            <input
-              type="number"
+            <CommitInput
+              key={selected.id}
               step={10}
               value={mToMm(selected.cz)}
-              onChange={(e) =>
+              onCommit={(value) =>
                 dispatch({
                   type: 'move',
                   id: selected.id,
                   cx: selected.cx,
-                  cz: mmToM(Number(e.target.value)),
+                  cz: mmToM(Number(value)),
                   ...(automaticMount ? { snapTo: space, front: asset?.front ?? null } : {}),
                 })
               }
@@ -453,8 +428,8 @@ export function PropertiesPanel({
           </label>
           <div className="field-row">
             旋转角度
-            <input
-              type="number"
+            <CommitInput
+              key={selected.id}
               step={1}
               min={0}
               max={359.9}
@@ -462,11 +437,9 @@ export function PropertiesPanel({
               className="angle-input"
               value={selected.rotation}
               disabled={selected.locked}
-              onChange={(e) => {
-                const rotation = Number(e.target.value)
-                if (e.target.value !== '' && Number.isFinite(rotation))
-                  dispatch({ type: 'turn', id: selected.id, rotation })
-              }}
+              onCommit={(value) =>
+                dispatch({ type: 'turn', id: selected.id, rotation: Number(value) })
+              }
             />
             °
             <span className="history-buttons">

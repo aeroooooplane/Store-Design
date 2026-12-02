@@ -4,6 +4,7 @@ import { workbenchKeys } from '../workbench/api.ts'
 import { useEffect, useRef, useState } from 'react'
 import type { PlanUpload } from '@store/shared'
 import { api, unwrap } from '../../api/client.ts'
+import { CommitInput } from '../../components/CommitInput.tsx'
 import type { FineDraft, FineRecord, Px } from './fine-model.ts'
 import { resizeFine } from './fine-model.ts'
 import './fine-geometry.css'
@@ -562,10 +563,12 @@ export function FineGeometryPanel({
                         <span>{contribution}</span>
                         <br />
                         名称
-                        <input
+                        <CommitInput
+                          key={selected}
+                          type="text"
                           aria-label="对象名称"
                           value={object.label}
-                          onChange={(e) => changeObject({ label: e.target.value })}
+                          onCommit={(label) => changeObject({ label })}
                         />
                       </label>
                       <label>
@@ -598,25 +601,21 @@ export function FineGeometryPanel({
                         (['w', 'd'] as const).map((axis, i) => (
                           <label key={selected + axis}>
                             外框{axis === 'w' ? '宽' : '深'}（毫米）
-                            <input
+                            <CommitInput
                               aria-label={'对象' + (axis === 'w' ? '宽' : '深')}
-                              type="number"
-                              key={JSON.stringify(object.points) + axis}
-                              defaultValue={Math.round(
+                              key={selected + axis}
+                              value={Math.round(
                                 Math.hypot(
                                   object.points[i === 0 ? 1 : 3]![0] - object.points[0]![0],
                                   object.points[i === 0 ? 1 : 3]![1] - object.points[0]![1],
                                 ) * mmPerPixel,
                               )}
-                              onBlur={(e) => {
-                                if (+e.target.value > 0) {
+                              onCommit={(value) => {
+                                const mm = Number(value)
+                                if (mm > 0) {
                                   try {
                                     changeObject({
-                                      points: resizeFine(
-                                        object.points,
-                                        axis,
-                                        +e.target.value / mmPerPixel,
-                                      ),
+                                      points: resizeFine(object.points, axis, mm / mmPerPixel),
                                     })
                                   } catch (err) {
                                     setError(String(err))
@@ -628,12 +627,13 @@ export function FineGeometryPanel({
                         ))}
                       <label>
                         道具高度（毫米）
-                        <input
+                        <CommitInput
+                          key={selected}
                           aria-label="对象高度"
-                          type="number"
-                          value={object.heightMm ?? ''}
-                          onChange={(e) =>
-                            changeObject({ heightMm: e.target.value ? +e.target.value : null })
+                          value={object.heightMm}
+                          allowEmpty
+                          onCommit={(value) =>
+                            changeObject({ heightMm: value ? Number(value) : null })
                           }
                         />
                       </label>
@@ -642,13 +642,13 @@ export function FineGeometryPanel({
                   )}
                   <label>
                     空间层高（毫米）
-                    <input
+                    <CommitInput
                       aria-label="空间层高"
-                      type="number"
-                      value={draft.heightMm ?? ''}
-                      onChange={(e) =>
+                      value={draft.heightMm}
+                      allowEmpty
+                      onCommit={(value) =>
                         patch({
-                          heightMm: e.target.value ? +e.target.value : null,
+                          heightMm: value ? Number(value) : null,
                           structureReviewed: false,
                         })
                       }

@@ -2673,13 +2673,25 @@
           if (event.key === 'Shift') setShift(event.shiftKey)
         })
         window.addEventListener('blur', () => setShift(false))
-        function updateColumnSize(field, previewOnly = false) {
-          if (previewOnly && !placingColumn) return
+        function numberOnEnter(event) {
+          if (event.key !== 'Enter' || event.isComposing) return
+          event.preventDefault()
+          event.currentTarget.blur()
+        }
+        root.addEventListener(
+          'pointerdown',
+          (event) => {
+            const active = document.activeElement
+            if (active !== event.target && active?.matches('input[type="number"]')) active.blur()
+          },
+          true,
+        )
+        function updateColumnSize(field) {
           const active = placingColumn ?? state.columns[selectedColumn]
           const key = field.dataset.columnValue,
             value = field.valueAsNumber
           if (!active || !field.checkValidity() || !Number.isSafeInteger(value)) {
-            if (!previewOnly) render()
+            render()
             return
           }
           if (Math.round(active[key]) === value) return
@@ -2702,8 +2714,8 @@
           finish()
         }
         columnFields.forEach((field) => {
-          field.addEventListener('input', () => updateColumnSize(field, true))
           field.addEventListener('change', () => updateColumnSize(field))
+          field.addEventListener('keydown', numberOnEnter)
         })
         function columnRotation(angle) {
           return ((Math.round((angle % 360) * 10) + 3600) % 3600) / 10
@@ -2740,12 +2752,7 @@
           finish()
         }
         columnAngle.addEventListener('change', saveColumnRotation)
-        columnAngle.addEventListener('keydown', (event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            saveColumnRotation()
-          }
-        })
+        columnAngle.addEventListener('keydown', numberOnEnter)
         function saveOpeningValue(field) {
           const opening = state.openings[state.edge],
             value = field.valueAsNumber
@@ -2768,10 +2775,7 @@
         }
         ;[offsetField, widthField].forEach((field) => {
           field.addEventListener('change', () => saveOpeningValue(field))
-          field.addEventListener('blur', () => saveOpeningValue(field))
-          field.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter') saveOpeningValue(field)
-          })
+          field.addEventListener('keydown', numberOnEnter)
         })
         function saveEdgeLength() {
           const size = edgeLength.valueAsNumber
@@ -2807,12 +2811,7 @@
           finish()
         }
         edgeLength.addEventListener('change', saveEdgeLength)
-        edgeLength.addEventListener('keydown', (event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            saveEdgeLength()
-          }
-        })
+        edgeLength.addEventListener('keydown', numberOnEnter)
         shopSelect.addEventListener('change', () => {
           const shop = shopSelect.value
           if (shop === state.shop) return
@@ -2828,7 +2827,9 @@
           error = ''
           finish()
         })
-        setting('height').addEventListener('change', (event) => {
+        const heightField = setting('height')
+        heightField.addEventListener('keydown', numberOnEnter)
+        heightField.addEventListener('change', (event) => {
           const field = event.target,
             value = field.valueAsNumber
           if (!field.checkValidity() || !Number.isFinite(value)) {

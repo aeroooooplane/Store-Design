@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { validateSpace } from '@store/shared'
+import { CommitInput } from '../../components/CommitInput.tsx'
 import type { Space } from '@store/shared'
 import { SpaceBoundaryFields } from './SpaceBoundaryFields.tsx'
 import type { BoundaryEntry } from './SpaceBoundaryFields.tsx'
@@ -190,9 +191,10 @@ function ObstacleFields({
     <div className="row space-obstacle">
       <label className="field">
         名称
-        <input
+        <CommitInput
+          type="text"
           value={row.label}
-          onChange={(e) => onChange({ label: e.target.value })}
+          onCommit={(label) => onChange({ label })}
           maxLength={100}
         />
       </label>
@@ -208,14 +210,12 @@ function ObstacleFields({
       <NumberInput label="深" value={row.dMm} onChange={(v) => onChange({ dMm: v })} />
       <label className="field">
         高度（空 = 通高）
-        <input
-          type="number"
+        <CommitInput
           step={10}
           min={0}
-          value={row.heightMm ?? ''}
-          onChange={(e) =>
-            onChange({ heightMm: e.target.value === '' ? null : Number(e.target.value) })
-          }
+          value={row.heightMm}
+          allowEmpty
+          onCommit={(value) => onChange({ heightMm: value === '' ? null : Number(value) })}
         />
       </label>
       {remove}
