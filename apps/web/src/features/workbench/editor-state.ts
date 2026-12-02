@@ -147,11 +147,12 @@ export type EditorAction =
     }
   | { type: 'resizeFixture'; id: string; rect: Rect }
   | { type: 'turnFixture'; id: string; rotation: number }
-  /** Size, position or height typed into the properties panel. */
+  /** Size, position or height from the properties panel. Pass null for a separate undo step. */
   | {
       type: 'updateFixture'
       id: string
       patch: Partial<Pick<Fixture, 'cx' | 'cz' | 'w' | 'd' | 'h'>>
+      group?: null
     }
   /** A wall or ceiling piece added with `space` goes onto the nearest wall at a default height. */
   | { type: 'add'; asset: Asset; cx: number; cz: number; space?: Space | undefined }
@@ -897,7 +898,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
           }
           return next
         },
-        `fixture:${action.id}`,
+        action.group === null ? null : `fixture:${action.id}`,
       )
     case 'add': {
       const item = catalogItem(state.layout, action.asset, action.cx, action.cz)

@@ -1,4 +1,5 @@
-import type { Dispatch } from 'react'
+import { useId } from 'react'
+import type { Dispatch, ReactNode } from 'react'
 import {
   MAX_ITEM_SCALE,
   MIN_ITEM_SCALE,
@@ -11,6 +12,7 @@ import {
   mmToM,
   mToMm,
   normalizeRotation,
+  roundM,
   isCustomLogo,
   customLogoAsset,
   customLogoProblem,
@@ -51,30 +53,40 @@ const ELEVATION_LABELS: Record<Installation, string> = {
 /** A 空心隔板: its size, height and position, each typed in millimetres. */
 function FixtureFields({
   fixture,
+  spaceHeight,
   dispatch,
   rotationPreview,
 }: {
   fixture: Fixture
+  spaceHeight: number
   dispatch: Dispatch<EditorAction>
   rotationPreview: number | undefined
 }) {
+  const idPrefix = useId()
   const rotation = fixture.rotation ?? 0
-  const field = (label: string, key: 'w' | 'd' | 'h' | 'cx' | 'cz') => (
-    <label className="field-row" key={fixture.id + ':' + key}>
-      {label}
-      <CommitInput
-        step={10}
-        value={mToMm(fixture[key])}
-        onCommit={(value) =>
-          dispatch({
-            type: 'updateFixture',
-            id: fixture.id,
-            patch: { [key]: mmToM(Number(value)) },
-          })
-        }
-      />
-    </label>
-  )
+  const fullHeight = roundM(spaceHeight)
+  const field = (label: string, key: 'w' | 'd' | 'h' | 'cx' | 'cz', action?: ReactNode) => {
+    const id = idPrefix + '-' + key
+    return (
+      <div className="field-row">
+        <label htmlFor={id}>{label}</label>
+        <CommitInput
+          id={id}
+          key={fixture.id}
+          step={10}
+          value={mToMm(fixture[key])}
+          onCommit={(value) =>
+            dispatch({
+              type: 'updateFixture',
+              id: fixture.id,
+              patch: { [key]: mmToM(Number(value)) },
+            })
+          }
+        />
+        {action}
+      </div>
+    )
+  }
   return (
     <>
       <div className="properties-head">
@@ -107,7 +119,24 @@ function FixtureFields({
           />
         )}
       </label>
-      {field('高度', 'h')}
+      {field(
+        '高度',
+        'h',
+        <button
+          type="button"
+          onClick={() => {
+            if (fixture.h === fullHeight) return
+            dispatch({
+              type: 'updateFixture',
+              id: fixture.id,
+              patch: { h: fullHeight },
+              group: null,
+            })
+          }}
+        >
+          设为通高
+        </button>,
+      )}
       {field('水平位置', 'cx')}
       {field('垂直位置', 'cz')}
       <p className="hint">拖动隔板可移动，拖边可改尺寸，拖圆形手柄可旋转。按住 Alt 暂停吸附。</p>
@@ -189,6 +218,7 @@ export function PropertiesPanel({
       <div className="wb-card properties" aria-label="选中道具">
         <FixtureFields
           fixture={fixture}
+          spaceHeight={space.height}
           dispatch={dispatch}
           rotationPreview={fixtureRotationPreview}
         />
