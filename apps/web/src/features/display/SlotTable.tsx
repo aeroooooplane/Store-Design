@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowDown } from 'lucide-react'
 import {
   DISPLAY_ORIENTATION_LABELS,
+  displayChoices,
   summarizeDisplay,
   summarizeDisplayModules,
 } from '@store/shared'
@@ -49,6 +50,7 @@ export function SlotTable({
   onChange,
   disabled,
 }: SlotTableProps) {
+  const choices = new Map(displayChoices(rules, si).map((unit) => [unit.id, unit]))
   const labelOf = new Map(rules.units.map((u) => [u.id, u.label]))
   const moduleCounts = summarizeDisplayModules(rules, tables)
   const summary = summarizeDisplay(rules, tables)
@@ -106,13 +108,15 @@ export function SlotTable({
     if (!s) return <div key={code} className="slot-cell missing" style={{ gridArea: code }} />
     const edited = edits.slots[t.sourceId]?.[code] !== undefined
     const photo = photoOf(photos, s.unit, si)
-    const name = s.unit ? (labelOf.get(s.unit) ?? s.unit) : '待定'
+    const product = s.unit ? (labelOf.get(s.unit) ?? s.unit) : '待定'
+    const name = (s.unit && choices.get(s.unit)?.specification) || product
+    const detail = name === product ? name : `${name} · ${product}`
     return (
       <button
         key={code}
         type="button"
         disabled={disabled}
-        aria-label={`${t.label}桌 ${code}：${name}，点击更换`}
+        aria-label={`${t.label}桌 ${code}：${detail}，点击更换`}
         onClick={(event) => {
           const r = event.currentTarget.getBoundingClientRect()
           pick(t, code, { x: r.left, y: r.bottom + 4 })
@@ -127,20 +131,24 @@ export function SlotTable({
           .filter(Boolean)
           .join(' ')}
         style={{ gridArea: code }}
-        title={`${code}${s.hero ? '（明星位）' : ''}：${name}`}
+        title={`${code}${s.hero ? '（明星位）' : ''}：${detail}`}
       >
-        {showText && (
-          <span className="slot-head">
-            <span className="slot-code">{code}</span>
-            {s.hero && <span className="slot-badge">明星位</span>}
-            {edited && <span className="slot-edited">已改</span>}
-          </span>
-        )}
         <span className="slot-photo">
           {showImages &&
             (photo ? <img src={photo.url} alt="" loading="lazy" /> : <span>无照片</span>)}
+          {showText && (s.hero || edited) && (
+            <span className="slot-flags">
+              {s.hero && <span className="slot-badge">明星位</span>}
+              {edited && <span className="slot-edited">已改</span>}
+            </span>
+          )}
         </span>
-        {showText && <span className="slot-name">{name}</span>}
+        {showText && (
+          <span className="slot-caption">
+            <span className="slot-name">{name}</span>
+            <span className="slot-code">{code}</span>
+          </span>
+        )}
       </button>
     )
   }
