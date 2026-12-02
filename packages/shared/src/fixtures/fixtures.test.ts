@@ -5,7 +5,6 @@ import { LayoutSchema, validateLayout } from '../schemas/layout.ts'
 import type { Fixture, LayoutItem } from '../schemas/layout.ts'
 import { rectangleSpace } from '../schemas/space.ts'
 import {
-  defaultFixtureHeight,
   fixtureRect,
   fixtureCorners,
   fixtureSolids,
@@ -157,14 +156,6 @@ describe('snapFixtureRect', () => {
     // 50 mm from the island table: not a cabinet, so the edge stays where it was drawn.
     const nearIsland = { minX: 2.05, maxX: 3.95, minZ: 2.45, maxZ: 3 }
     expect(snapFixtureRect(nearIsland, space, [cabinet, island])).toEqual(nearIsland)
-  })
-})
-
-describe('defaultFixtureHeight', () => {
-  it('matches the cabinets it closes around, else reaches the ceiling', () => {
-    expect(defaultFixtureHeight(fixtureRect(partition()), [cabinet, island], space)).toBe(2.4)
-    const away = fixtureRect(partition({ cx: 5.5, cz: 3, w: 0.6, d: 0.6 }))
-    expect(defaultFixtureHeight(away, [cabinet], space)).toBe(3)
   })
 })
 
