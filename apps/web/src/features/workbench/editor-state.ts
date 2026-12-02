@@ -58,7 +58,7 @@ export const SNAP_M = 0.01
 /** Undo steps kept per editing session. */
 export const HISTORY_LIMIT = 100
 
-/** The screen rolls about its own centre. Its floor-plan heading and wall depth stay fixed. */
+/** Keep the midpoint of the top edge fixed when switching between portrait and landscape. */
 export function screenOrientationChange(
   item: LayoutItem,
   asset: Asset,
@@ -78,8 +78,9 @@ export function screenOrientationChange(
   const size = orientation === 'portrait' ? portraitScreenFootprint(native, item.rotation) : native
   const h = roundM(size.h)
   if (item.h === h) return item
-  const elevation = itemElevation(item) + (item.h - h) / 2
-  if (elevation < -0.000001 || elevation + h > spaceHeight + 0.000001 || elevation > 20) return null
+  const top = itemElevation(item) + item.h
+  const elevation = top - h
+  if (elevation < -0.000001 || top > spaceHeight + 0.000001 || elevation > 20) return null
   return { ...item, w: roundM(size.w), d: roundM(size.d), h, elevation: Math.max(0, elevation) }
 }
 
