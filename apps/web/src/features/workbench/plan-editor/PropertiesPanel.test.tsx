@@ -147,3 +147,100 @@ it('sets an existing partition to the current layer height in its own undo step'
   fireEvent.click(undo)
   expect(height.value).toBe('2400')
 })
+
+it('灯箱净空居中按完整布局计算并沿用撤回和数值输入', () => {
+  const item: LayoutItem = {
+    id: 'lightbox',
+    assetId: 'asset-90000003',
+    name: '灯箱',
+    function: 'signage',
+    cx: 3,
+    cz: -0.04,
+    w: 1.7,
+    d: 0.08,
+    h: 0.98,
+    mount: 'embedded',
+    elevation: 1.42,
+    rotation: 0,
+    locked: false,
+    placeholder: false,
+  }
+  const cabinet: LayoutItem = {
+    ...item,
+    id: 'cabinet',
+    assetId: null,
+    name: '配件柜',
+    function: 'accessory_cabinet',
+    cx: 1,
+    cz: 0.25,
+    w: 2,
+    d: 0.5,
+    h: 2.4,
+    mount: 'floor',
+  }
+  function Editor() {
+    const [state, dispatch] = useReducer(
+      editorReducer,
+      initialEditorState({
+        schemaVersion: 3,
+        items: [item, cabinet],
+        fixtures: [],
+        planning: null,
+      }),
+    )
+    return (
+      <>
+        <button type="button" onClick={() => dispatch({ type: 'undo' })}>
+          撤回居中
+        </button>
+        <PropertiesPanel
+          selected={state.layout.items[0]!}
+          layout={state.layout}
+          space={space}
+          assetMap={new Map()}
+          dispatch={dispatch}
+          onRotate={vi.fn()}
+        />
+      </>
+    )
+  }
+  render(<Editor />)
+  const x = screen.getByRole<HTMLInputElement>('spinbutton', { name: '水平位置' })
+  const z = screen.getByRole<HTMLInputElement>('spinbutton', { name: '垂直位置' })
+  const height = screen.getByRole<HTMLInputElement>('spinbutton', { name: '离地高度（内嵌）' })
+  expect(x.value).toBe('3000')
+  fireEvent.click(screen.getByRole('button', { name: '净空居中' }))
+  // This fixture is 8m wide: cabinet ends at 2m, the clear interval is [2,8].
+  expect(x.value).toBe('5000')
+  expect(z.value).toBe('-40')
+  expect(height.value).toBe('1420')
+  fireEvent.click(screen.getByRole('button', { name: '撤回居中' }))
+  expect(x.value).toBe('3000')
+})
+
+it('广告机悬空时禁用居中并解释原因，电子水牌不显示入口', () => {
+  const item: LayoutItem = {
+    id: 'ad',
+    assetId: null,
+    name: '75寸广告机',
+    function: 'screen',
+    cx: 3,
+    cz: 2,
+    w: 1.7,
+    d: 0.08,
+    h: 0.98,
+    mount: 'ceiling',
+    elevation: 1.42,
+    rotation: 0,
+    locked: false,
+    placeholder: false,
+  }
+  const props = { space, assetMap: new Map(), dispatch: vi.fn(), onRotate: vi.fn() }
+  const view = render(<PropertiesPanel selected={item} {...props} />)
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: '净空居中' }).disabled).toBe(true)
+  expect(screen.getByText('先将模型吸附到墙面或隔板，再进行净空居中')).toBeDefined()
+  view.rerender(
+    <PropertiesPanel selected={{ ...item, name: '电子水牌', mount: 'floor' }} {...props} />,
+  )
+  expect(screen.queryByRole('button', { name: '净空居中' })).toBeNull()
+})
