@@ -203,7 +203,6 @@ export type EditorAction =
       width: number
       height: number
       space: Space
-      at?: { cx: number; cz: number; elevation?: number } | undefined
       group?: string | undefined
     }
   | { type: 'redo' }
@@ -727,29 +726,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         action.id,
         (item) => {
           if (item.locked || !isWallArt(item)) return item
-          const resized = resizeWallArt(item, action.width, action.height)
-          const at = action.at
-          const next = at
-            ? {
-                ...resized,
-                cx: roundM(at.cx),
-                cz: roundM(at.cz),
-                ...(at.elevation !== undefined
-                  ? { elevation: roundM(Math.max(0, at.elevation)) }
-                  : {}),
-              }
-            : resized
-          if (itemMount(item) === 'ceiling') return next
-          const placed = displayPanelSnap(
-            next,
-            next.cx,
-            next.cz,
-            action.space,
-            '+Z',
-            state.layout.fixtures,
-            state.layout.items,
-          )
-          return placed ? { ...next, ...placed } : next
+          // Resizing keeps the existing installation and top midpoint. Snapping again here
+          // would slide the centre or reset a custom/low-wall height.
+          return resizeWallArt(item, action.width, action.height)
         },
         action.group ?? null,
       )

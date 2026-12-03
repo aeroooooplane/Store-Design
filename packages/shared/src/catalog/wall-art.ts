@@ -62,44 +62,42 @@ export function wallArtSize(item: Pick<LayoutItem, 'w' | 'd' | 'h' | 'rotation'>
 
 const dimension = (value: number) => roundM(Math.max(0.001, Math.min(50, value)))
 
+/** 调整尺寸时固定上边沿中点；不能为满足新高度而把基点上移。 */
 export function resizeWallArt(item: LayoutItem, width: number, height: number): LayoutItem {
   if (!isWallArt(item) || !Number.isFinite(width) || !Number.isFinite(height)) return item
   const q = nearestQuarter(item.rotation)
   const swap = q === 90 || q === 270
   const { d } = wallArtSize(item)
+  const h = dimension(height)
+  const top = roundM((item.elevation ?? 0) + item.h)
+  const elevation = roundM(top - h)
+  if (elevation < 0 || elevation > 20) return item
   const next = {
     ...item,
     w: swap ? d : dimension(width),
     d: swap ? dimension(width) : d,
-    h: dimension(height),
+    h,
+    elevation,
   }
   delete next.scale
   return next
 }
 
-/** 平面端点拖动：只改宽度，对端保持原位。 */
+/** 平面端点拖动：围绕上边沿中点对称改变宽度。 */
 export function wallArtFromEnd(item: LayoutItem, end: -1 | 1, pointer: Point) {
-  const size = wallArtSize(item)
   const [ux, uz] = turnPoint(1, 0, item.rotation)
-  const anchor: Point = [item.cx - (ux * end * size.w) / 2, item.cz - (uz * end * size.w) / 2]
-  const w = dimension(((pointer[0] - anchor[0]) * ux + (pointer[1] - anchor[1]) * uz) * end)
-  return {
-    w,
-    h: item.h,
-    cx: roundM(anchor[0] + (ux * end * w) / 2),
-    cz: roundM(anchor[1] + (uz * end * w) / 2),
-  }
+  const w = dimension(2 * ((pointer[0] - item.cx) * ux + (pointer[1] - item.cz) * uz) * end)
+  return { w, h: item.h, cx: item.cx, cz: item.cz }
 }
 
-/** 三维角点拖动：宽高分别跟随指针，对角保持原位。 */
+/** 三维下角点拖动：宽度向两边展开，高度从固定上沿向下变化。 */
 export function wallArtFromCorner(
   item: LayoutItem,
   corner: { x: -1 | 1; y: -1 | 1 },
   pointer: { plan: Point; y: number },
 ) {
   const placed = wallArtFromEnd(item, corner.x, pointer.plan)
-  const bottom = item.elevation ?? 0
-  const anchorY = corner.y > 0 ? bottom : bottom + item.h
-  const h = dimension((pointer.y - anchorY) * corner.y)
-  return { ...placed, h, elevation: roundM(Math.max(0, corner.y > 0 ? anchorY : anchorY - h)) }
+  const top = roundM((item.elevation ?? 0) + item.h)
+  const h = corner.y > 0 ? item.h : Math.min(top, dimension(top - pointer.y))
+  return { ...placed, h, elevation: roundM(top - h) }
 }

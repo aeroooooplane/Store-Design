@@ -678,7 +678,8 @@ export class WhiteScene {
       const selected = item.id === selectedId
       // The selected LOGO shows grips on the corners of its front: drag one to resize.
       if (selected && model && this.handlers?.onResize && !item.locked) {
-        for (const { at } of frontCorners(item, model)) {
+        for (const { at, corner } of frontCorners(item, model)) {
+          if (isWallArt(item) && corner.y > 0) continue
           const grip = new THREE.Mesh(
             new THREE.BoxGeometry(GRIP_M, GRIP_M, GRIP_M),
             new THREE.MeshBasicMaterial({ color: '#111111', depthTest: false }),
@@ -1162,6 +1163,7 @@ export class WhiteScene {
     for (const placed of this.items.values()) {
       if (!placed.model || placed.item.locked) continue
       for (const { corner, at } of frontCorners(placed.item, placed.model)) {
+        if (isWallArt(placed.item) && corner.y > 0) continue
         const p = new THREE.Vector3(...at).project(this.camera)
         if (p.z > 1) continue
         const x = ((p.x + 1) / 2) * rect.width + rect.left
