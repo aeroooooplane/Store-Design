@@ -6,7 +6,6 @@ import {
   advertisingScreenName,
   isWallArt,
   isDisplayPanel,
-  wallArtSize,
   itemElevation,
   itemMount,
   mmToM,
@@ -28,7 +27,7 @@ import { ItemFunctionIcon } from '../../../components/StoreIcons.tsx'
 import { wallClearanceCenter } from './wall-clearance.ts'
 import { CommitInput } from '../../../components/CommitInput.tsx'
 import { ModelArtworkEditor } from '../model-artwork/ModelArtworkEditor.tsx'
-import { LightboxFields } from '../lightbox/LightboxFields.tsx'
+import { LightboxProperties } from '../lightbox/LightboxProperties.tsx'
 
 interface PropertiesPanelProps {
   layout?: Layout | undefined
@@ -148,45 +147,6 @@ function FixtureFields({
   )
 }
 
-function WallArtFields({
-  item,
-  space,
-  dispatch,
-}: {
-  item: LayoutItem
-  space: Space
-  dispatch: Dispatch<EditorAction>
-}) {
-  const size = wallArtSize(item)
-  return (
-    <>
-      {(['w', 'h'] as const).map((key) => (
-        <label className="field-row" key={`${item.id}:${key}`}>
-          {key === 'w' ? '画面宽度（mm）' : '画面高度（mm）'}
-          <CommitInput
-            min={1}
-            max={50000}
-            step={1}
-            value={mToMm(size[key])}
-            onCommit={(next) => {
-              const value = Number(next)
-              if (value < 1 || value > 50000) return
-              dispatch({
-                type: 'resizeWallArt',
-                id: item.id,
-                width: key === 'w' ? mmToM(value) : size.w,
-                height: key === 'h' ? mmToM(value) : size.h,
-                space,
-              })
-            }}
-          />
-        </label>
-      ))}
-      <p className="hint">宽高可分别调整；平面拖动两端改宽，三维拖动角点改宽高。</p>
-    </>
-  )
-}
-
 /** The selected prop: size, position and rotation, or how to edit when nothing is selected. */
 export function PropertiesPanel({
   layout,
@@ -239,6 +199,20 @@ export function PropertiesPanel({
           rotationPreview={fixtureRotationPreview}
         />
       </div>
+    )
+  if (selected && isWallArt(selected))
+    return (
+      <LightboxProperties
+        key={selected.id}
+        item={selected}
+        asset={asset}
+        layout={layout}
+        projectId={projectId}
+        market={market}
+        space={space}
+        dispatch={dispatch}
+        onRotate={onRotate}
+      />
     )
   return (
     <div className="wb-card properties" aria-label="选中道具">
@@ -295,9 +269,6 @@ export function PropertiesPanel({
               </p>
             </div>
           )}
-          {isWallArt(selected) && market === 'domestic' && (
-            <LightboxFields item={selected} space={space} dispatch={dispatch} />
-          )}
           {projectId && supportsModelArtwork(selected) && (
             <ModelArtworkEditor
               key={selected.id}
@@ -348,9 +319,6 @@ export function PropertiesPanel({
               {selected.placeholder ? '（占位）' : ''}
             </output>
           </div>
-          {resizable && isWallArt(selected) && (
-            <WallArtFields item={selected} space={space} dispatch={dispatch} />
-          )}
           {isCustomLogo(selected) && (
             <label className="field-row">
               LOGO文字

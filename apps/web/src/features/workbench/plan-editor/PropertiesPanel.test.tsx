@@ -2,7 +2,7 @@ import { useReducer } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { editorReducer, initialEditorState } from '../editor-state.ts'
 import type { Fixture, LayoutItem, Space } from '@store/shared'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { PropertiesPanel } from './PropertiesPanel.tsx'
 
 const space: Space = {
@@ -19,6 +19,15 @@ const space: Space = {
   obstacles: [],
   calibration: null,
 }
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open')
+  }
+})
 
 afterEach(cleanup)
 
@@ -205,6 +214,7 @@ it('灯箱净空居中按完整布局计算并沿用撤回和数值输入', () =
     )
   }
   render(<Editor />)
+  fireEvent.click(screen.getByRole('button', { name: '位置' }))
   const x = screen.getByRole<HTMLInputElement>('spinbutton', { name: '水平位置' })
   const z = screen.getByRole<HTMLInputElement>('spinbutton', { name: '垂直位置' })
   const height = screen.getByRole<HTMLInputElement>('spinbutton', { name: '离地高度（内嵌）' })

@@ -11,10 +11,12 @@ export function ModelArtworkEditor({
   item,
   projectId,
   dispatch,
+  onBusyChange,
 }: {
   item: LayoutItem
   projectId: string
   dispatch: Dispatch<EditorAction>
+  onBusyChange?: ((busy: boolean) => void) | undefined
 }) {
   const input = useRef<HTMLInputElement>(null)
   const alive = useRef(true)
@@ -39,6 +41,7 @@ export function ModelArtworkEditor({
     const file = files[0]!
     inFlight.current = true
     setBusy(true)
+    onBusyChange?.(true)
     setError('')
     try {
       const blob = await prepareArtworkFile(file)
@@ -51,7 +54,10 @@ export function ModelArtworkEditor({
       if (alive.current) setError(caught instanceof Error ? caught.message : '上传失败，请重试')
     } finally {
       inFlight.current = false
-      if (alive.current) setBusy(false)
+      if (alive.current) {
+        setBusy(false)
+        onBusyChange?.(false)
+      }
     }
   }
 
