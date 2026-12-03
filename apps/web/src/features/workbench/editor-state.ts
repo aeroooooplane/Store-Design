@@ -32,6 +32,7 @@ import {
   normalizeRotation,
   supportsModelArtwork,
   ModelArtworkSchema,
+  LightboxProductSchema,
   rotatedFootprint,
   snapFixturePosition,
   snapFixtureRect,
@@ -47,6 +48,8 @@ import type {
   Layout,
   LayoutItem,
   ModelArtwork,
+  LightboxProduct,
+  Market,
   Point,
   Polygon,
   Rect,
@@ -156,7 +159,14 @@ export type EditorAction =
       group?: null
     }
   /** A wall or ceiling piece added with `space` goes onto the nearest wall at a default height. */
-  | { type: 'add'; asset: Asset; cx: number; cz: number; space?: Space | undefined }
+  | {
+      type: 'add'
+      asset: Asset
+      cx: number
+      cz: number
+      space?: Space | undefined
+      market?: Market
+    }
   | { type: 'placeFurniture'; item: LayoutItem; space: Space; asset?: Asset | undefined }
   /** 贴墙 ⇄ 内嵌 from the properties panel: the piece moves onto or into the nearest wall. */
   | {
@@ -170,6 +180,7 @@ export type EditorAction =
   | { type: 'elevate'; id: string; elevation: number }
   | { type: 'setLogoText'; id: string; text: string }
   | { type: 'setArtwork'; id: string; artwork: ModelArtwork | null }
+  | { type: 'setLightboxProduct'; id: string; product: LightboxProduct | null }
   | { type: 'centerOnWall'; id: string; space: Space; front: FrontAxis | null }
   /**
    * A LOGO resized uniformly (属性面板“宽度”, or dragged by an end or a corner: then `at` is
@@ -499,7 +510,13 @@ function limitDrag<T extends ModelPosition>(
   return { ...position, ...(within(end) ? end : start) }
 }
 
-export function catalogItem(layout: Layout, asset: Asset, cx: number, cz: number): LayoutItem {
+export function catalogItem(
+  layout: Layout,
+  asset: Asset,
+  cx: number,
+  cz: number,
+  market: Market = 'domestic',
+): LayoutItem {
   const size = rotatedFootprint(asset, 0)
   return {
     id: nextItemId(layout, asset.function),
@@ -515,6 +532,9 @@ export function catalogItem(layout: Layout, asset: Asset, cx: number, cz: number
     // Without a web model the item is a true-size placeholder (see assetFitProblem).
     placeholder: !asset.placeable,
     locked: false,
+    ...(isWallArt({ assetId: asset.id }) && market === 'domestic'
+      ? { lightboxProduct: 'luna' as const }
+      : {}),
     ...(isCustomLogo({ assetId: asset.id }) ? { logoText: DEFAULT_LOGO_TEXT } : {}),
   }
 }
@@ -753,6 +773,24 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         },
         null,
       )
+    case 'setLightboxProduct':
+      return changeItem(
+        state,
+        action.id,
+        (item) => {
+          if (item.locked || !isWallArt(item)) return item
+          const parsed =
+            action.product === null ? null : LightboxProductSchema.safeParse(action.product)
+          if (parsed && !parsed.success) return item
+          const product = parsed?.success ? parsed.data : undefined
+          if (item.lightboxProduct === product && !item.artwork) return item
+          const next = { ...item, artwork: null }
+          if (product) next.lightboxProduct = product
+          else delete next.lightboxProduct
+          return next
+        },
+        null,
+      )
     case 'setArtwork':
       return changeItem(
         state,
@@ -921,7 +959,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         action.group === null ? null : `fixture:${action.id}`,
       )
     case 'add': {
-      const item = catalogItem(state.layout, action.asset, action.cx, action.cz)
+      const item = catalogItem(state.layout, action.asset, action.cx, action.cz, action.market)
       const space = action.space
       let added = item
       if (space && isDisplayPanel(item)) {

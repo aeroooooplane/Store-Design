@@ -20,7 +20,7 @@ import {
   MAX_LOGO_CHARACTERS,
   supportsModelArtwork,
 } from '@store/shared'
-import type { Asset, Fixture, Installation, Layout, LayoutItem, Space } from '@store/shared'
+import type { Asset, Fixture, Installation, Layout, LayoutItem, Market, Space } from '@store/shared'
 import type { EditorAction } from '../editor-state.ts'
 import { screenOrientationChange } from '../editor-state.ts'
 import { RotateCcwSquare, RotateCwSquare, Trash2 } from 'lucide-react'
@@ -28,10 +28,12 @@ import { ItemFunctionIcon } from '../../../components/StoreIcons.tsx'
 import { wallClearanceCenter } from './wall-clearance.ts'
 import { CommitInput } from '../../../components/CommitInput.tsx'
 import { ModelArtworkEditor } from '../model-artwork/ModelArtworkEditor.tsx'
+import { LightboxFields } from '../lightbox/LightboxFields.tsx'
 
 interface PropertiesPanelProps {
   layout?: Layout | undefined
   projectId?: string | undefined
+  market?: Market | undefined
   selected: LayoutItem | null
   /** The selected 空心隔板, when a partition rather than a prop is selected. */
   fixture?: Fixture | null | undefined
@@ -189,6 +191,7 @@ function WallArtFields({
 export function PropertiesPanel({
   layout,
   projectId,
+  market = 'domestic',
   selected,
   fixture,
   fixtureRotationPreview,
@@ -291,6 +294,9 @@ export function PropertiesPanel({
                     ' mm），高度和朝向不变。'}
               </p>
             </div>
+          )}
+          {isWallArt(selected) && market === 'domestic' && (
+            <LightboxFields item={selected} space={space} dispatch={dispatch} />
           )}
           {projectId && supportsModelArtwork(selected) && (
             <ModelArtworkEditor

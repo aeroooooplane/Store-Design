@@ -116,6 +116,9 @@ UI #145：圆点径向历史图已完成实现与验收（专项 21 项、全仓
 
 ## 3. 进行中的工作（开工前登记，完成后删除该行）
 
+> 2026-12-03，Codex 灯箱新品模板，分支 `codex/lightbox-product-templates-20261203`，工作树 `D:/Store-Design-worktrees/lightbox-product-templates-20261203`。认领 PropertiesPanel.tsx、PlanEditor.tsx（市场接线）、editor-state.ts、white-scene.ts、wall-picture.ts、共享layout.ts/index.ts及API生成文件；新增轻量模板模块与测试。仅国内，默认Luna，保留旧方案和自定义上传，无迁移、依赖或共享资源写入。实现及独立Edge WebGL十五组验收完成，全量1152项测试、lint、类型、格式及前端构建通过，待PR与CI；占用保持到合并。说明见[国内灯箱产品模板](lightbox-product-templates.md)。
+
+
 
 
 
