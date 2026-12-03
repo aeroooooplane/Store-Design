@@ -1620,7 +1620,7 @@ details.space-info-card {
 }
 .model-jump {
   display: grid;
-  grid-template-columns: repeat(6, minmax(max-content, 1fr));
+  grid-template-columns: repeat(5, minmax(max-content, 1fr));
   gap: 1px;
   margin: 8px -6px 6px;
 }
