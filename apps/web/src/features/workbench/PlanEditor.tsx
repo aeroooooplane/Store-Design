@@ -382,6 +382,10 @@ export function PlanEditor({
   function pasteFurniture(item: LayoutItem) {
     const copy = { ...item, locked: false }
     const asset = item.assetId ? assetMap.get(item.assetId) : undefined
+    if (needsWallPlacement(copy, asset)) {
+      preparePlacement(copy)
+      return
+    }
     const nearby = nearbyFurniture(state.layout, space, copy, asset)
     if (nearby) {
       dispatch({ type: 'placeFurniture', item: nearby, space, asset })
