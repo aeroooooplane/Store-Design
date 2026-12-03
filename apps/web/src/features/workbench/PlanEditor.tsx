@@ -355,7 +355,7 @@ export function PlanEditor({
   }
 
   function addAsset(asset: Asset) {
-    preparePlacement(catalogItem(state.layout, asset, 0, 0))
+    preparePlacement(catalogItem(state.layout, asset, 0, 0, market))
   }
 
   const placementAsset = placement?.item.assetId ? assetMap.get(placement.item.assetId) : undefined
@@ -726,6 +726,7 @@ export function PlanEditor({
             <PropertiesPanel
               layout={state.layout}
               projectId={projectId}
+              market={market}
               selected={selected}
               fixture={selectedFixture}
               fixtureRotationPreview={fixturePreview?.turning ? fixturePreview.rotation : undefined}

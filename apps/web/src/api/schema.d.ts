@@ -1051,6 +1051,8 @@ export interface paths {
                                              */
                                             fit: "contain" | "cover";
                                         } | null;
+                                        /** @enum {string} */
+                                        lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -1133,6 +1135,8 @@ export interface paths {
                                              */
                                             fit: "contain" | "cover";
                                         } | null;
+                                        /** @enum {string} */
+                                        lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -1208,6 +1212,8 @@ export interface paths {
                                              */
                                             fit: "contain" | "cover";
                                         } | null;
+                                        /** @enum {string} */
+                                        lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -1708,6 +1714,8 @@ export interface paths {
                                      */
                                     fit?: "contain" | "cover";
                                 } | null;
+                                /** @enum {string} */
+                                lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                             }[];
                             /** @default null */
                             planning?: {
@@ -2061,6 +2069,8 @@ export interface paths {
                                              */
                                             fit: "contain" | "cover";
                                         } | null;
+                                        /** @enum {string} */
+                                        lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -2489,6 +2499,8 @@ export interface paths {
                                          */
                                         fit: "contain" | "cover";
                                     } | null;
+                                    /** @enum {string} */
+                                    lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                                 }[];
                                 /** @default null */
                                 planning: {
@@ -2906,6 +2918,8 @@ export interface paths {
                                          */
                                         fit: "contain" | "cover";
                                     } | null;
+                                    /** @enum {string} */
+                                    lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                                 }[];
                                 /** @default null */
                                 planning: {
@@ -3821,6 +3835,8 @@ export interface paths {
                                              */
                                             fit: "contain" | "cover";
                                         } | null;
+                                        /** @enum {string} */
+                                        lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -4247,6 +4263,8 @@ export interface paths {
                                          */
                                         fit: "contain" | "cover";
                                     } | null;
+                                    /** @enum {string} */
+                                    lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                                 }[];
                                 /** @default null */
                                 planning: {
@@ -4668,6 +4686,8 @@ export interface paths {
                                          */
                                         fit: "contain" | "cover";
                                     } | null;
+                                    /** @enum {string} */
+                                    lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                                 }[];
                                 /** @default null */
                                 planning: {
@@ -4830,6 +4850,8 @@ export interface paths {
                                              */
                                             fit: "contain" | "cover";
                                         } | null;
+                                        /** @enum {string} */
+                                        lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -5013,6 +5035,8 @@ export interface paths {
                                          */
                                         fit: "contain" | "cover";
                                     } | null;
+                                    /** @enum {string} */
+                                    lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                                 }[];
                                 /** @default null */
                                 planning: {
@@ -5175,6 +5199,8 @@ export interface paths {
                                      */
                                     fit?: "contain" | "cover";
                                 } | null;
+                                /** @enum {string} */
+                                lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                             }[];
                             /** @default null */
                             planning?: {
@@ -5263,6 +5289,8 @@ export interface paths {
                                              */
                                             fit: "contain" | "cover";
                                         } | null;
+                                        /** @enum {string} */
+                                        lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -7710,6 +7738,8 @@ export interface paths {
                                              */
                                             fit: "contain" | "cover";
                                         } | null;
+                                        /** @enum {string} */
+                                        lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -8083,6 +8113,8 @@ export interface paths {
                                      */
                                     fit?: "contain" | "cover";
                                 } | null;
+                                /** @enum {string} */
+                                lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                             }[];
                             /** @default null */
                             planning?: {
@@ -10132,6 +10164,8 @@ export interface paths {
                                      */
                                     fit?: "contain" | "cover";
                                 } | null;
+                                /** @enum {string} */
+                                lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                             }[];
                             /** @default null */
                             planning?: {
@@ -10478,6 +10512,8 @@ export interface paths {
                                              */
                                             fit: "contain" | "cover";
                                         } | null;
+                                        /** @enum {string} */
+                                        lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
                                     }[];
                                     /** @default null */
                                     planning: {

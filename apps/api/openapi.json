@@ -3196,6 +3196,16 @@
                                               "type": "null"
                                             }
                                           ]
+                                        },
+                                        "lightboxProduct": {
+                                          "type": "string",
+                                          "enum": [
+                                            "luna",
+                                            "ap3",
+                                            "x6",
+                                            "ag",
+                                            "go-ultra"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -3666,6 +3676,16 @@
                                             "type": "null"
                                           }
                                         ]
+                                      },
+                                      "lightboxProduct": {
+                                        "type": "string",
+                                        "enum": [
+                                          "luna",
+                                          "ap3",
+                                          "x6",
+                                          "ag",
+                                          "go-ultra"
+                                        ]
                                       }
                                     },
                                     "required": [
@@ -4067,6 +4087,16 @@
                                         {
                                           "type": "null"
                                         }
+                                      ]
+                                    },
+                                    "lightboxProduct": {
+                                      "type": "string",
+                                      "enum": [
+                                        "luna",
+                                        "ap3",
+                                        "x6",
+                                        "ag",
+                                        "go-ultra"
                                       ]
                                     }
                                   },
@@ -6024,6 +6054,16 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "lightboxProduct": {
+                              "type": "string",
+                              "enum": [
+                                "luna",
+                                "ap3",
+                                "x6",
+                                "ag",
+                                "go-ultra"
+                              ]
                             }
                           },
                           "required": [
@@ -7712,6 +7752,16 @@
                                           {
                                             "type": "null"
                                           }
+                                        ]
+                                      },
+                                      "lightboxProduct": {
+                                        "type": "string",
+                                        "enum": [
+                                          "luna",
+                                          "ap3",
+                                          "x6",
+                                          "ag",
+                                          "go-ultra"
                                         ]
                                       }
                                     },
@@ -9570,6 +9620,16 @@
                                         "type": "null"
                                       }
                                     ]
+                                  },
+                                  "lightboxProduct": {
+                                    "type": "string",
+                                    "enum": [
+                                      "luna",
+                                      "ap3",
+                                      "x6",
+                                      "ag",
+                                      "go-ultra"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -11396,6 +11456,16 @@
                                       {
                                         "type": "null"
                                       }
+                                    ]
+                                  },
+                                  "lightboxProduct": {
+                                    "type": "string",
+                                    "enum": [
+                                      "luna",
+                                      "ap3",
+                                      "x6",
+                                      "ag",
+                                      "go-ultra"
                                     ]
                                   }
                                 },
@@ -15479,6 +15549,16 @@
                                             "type": "null"
                                           }
                                         ]
+                                      },
+                                      "lightboxProduct": {
+                                        "type": "string",
+                                        "enum": [
+                                          "luna",
+                                          "ap3",
+                                          "x6",
+                                          "ag",
+                                          "go-ultra"
+                                        ]
                                       }
                                     },
                                     "required": [
@@ -17336,6 +17416,16 @@
                                         "type": "null"
                                       }
                                     ]
+                                  },
+                                  "lightboxProduct": {
+                                    "type": "string",
+                                    "enum": [
+                                      "luna",
+                                      "ap3",
+                                      "x6",
+                                      "ag",
+                                      "go-ultra"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -19144,6 +19234,16 @@
                                         "type": "null"
                                       }
                                     ]
+                                  },
+                                  "lightboxProduct": {
+                                    "type": "string",
+                                    "enum": [
+                                      "luna",
+                                      "ap3",
+                                      "x6",
+                                      "ag",
+                                      "go-ultra"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -19703,6 +19803,16 @@
                                         {
                                           "type": "null"
                                         }
+                                      ]
+                                    },
+                                    "lightboxProduct": {
+                                      "type": "string",
+                                      "enum": [
+                                        "luna",
+                                        "ap3",
+                                        "x6",
+                                        "ag",
+                                        "go-ultra"
                                       ]
                                     }
                                   },
@@ -20300,6 +20410,16 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "lightboxProduct": {
+                                "type": "string",
+                                "enum": [
+                                  "luna",
+                                  "ap3",
+                                  "x6",
+                                  "ag",
+                                  "go-ultra"
+                                ]
                               }
                             },
                             "required": [
@@ -20867,6 +20987,16 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "lightboxProduct": {
+                              "type": "string",
+                              "enum": [
+                                "luna",
+                                "ap3",
+                                "x6",
+                                "ag",
+                                "go-ultra"
+                              ]
                             }
                           },
                           "required": [
@@ -21286,6 +21416,16 @@
                                       {
                                         "type": "null"
                                       }
+                                    ]
+                                  },
+                                  "lightboxProduct": {
+                                    "type": "string",
+                                    "enum": [
+                                      "luna",
+                                      "ap3",
+                                      "x6",
+                                      "ag",
+                                      "go-ultra"
                                     ]
                                   }
                                 },
@@ -29311,6 +29451,16 @@
                                           "type": "null"
                                         }
                                       ]
+                                    },
+                                    "lightboxProduct": {
+                                      "type": "string",
+                                      "enum": [
+                                        "luna",
+                                        "ap3",
+                                        "x6",
+                                        "ag",
+                                        "go-ultra"
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -30935,6 +31085,16 @@
                                 {
                                   "type": "null"
                                 }
+                              ]
+                            },
+                            "lightboxProduct": {
+                              "type": "string",
+                              "enum": [
+                                "luna",
+                                "ap3",
+                                "x6",
+                                "ag",
+                                "go-ultra"
                               ]
                             }
                           },
@@ -37876,6 +38036,16 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "lightboxProduct": {
+                              "type": "string",
+                              "enum": [
+                                "luna",
+                                "ap3",
+                                "x6",
+                                "ag",
+                                "go-ultra"
+                              ]
                             }
                           },
                           "required": [
@@ -39539,6 +39709,16 @@
                                           {
                                             "type": "null"
                                           }
+                                        ]
+                                      },
+                                      "lightboxProduct": {
+                                        "type": "string",
+                                        "enum": [
+                                          "luna",
+                                          "ap3",
+                                          "x6",
+                                          "ag",
+                                          "go-ultra"
                                         ]
                                       }
                                     },

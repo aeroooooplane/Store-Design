@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { facingAfter, nearestQuarter } from '@store/shared'
-import type { FrontAxis, LayoutItem, ModelArtwork } from '@store/shared'
+import type { FrontAxis, LayoutItem, ModelArtwork, LightboxProduct } from '@store/shared'
 import { modelArtworkFace } from './model-artwork.ts'
+import { acquireLightboxTexture } from './lightbox-texture.ts'
 import { loadSource } from './model-cache.ts'
 import { cropScreenArtwork, screenArtwork } from './screen-artwork.ts'
 
@@ -77,6 +78,7 @@ export function wallPicture(
   screenModelUrl: string | null = null,
   portrait = false,
   customArtwork?: ModelArtwork | null,
+  lightboxProduct?: LightboxProduct | null,
 ) {
   const [fx, fz] = facingAfter(
     front && front !== 'any' ? front : '+Z',
@@ -94,12 +96,19 @@ export function wallPicture(
       depth: depth / 2,
     })
   }
-  const material = new THREE.MeshBasicMaterial({ color: '#5b6068', side: THREE.FrontSide })
+  const held = lightboxProduct ? acquireLightboxTexture(lightboxProduct, across, item.h) : null
+  let disposed = false
+  const material = new THREE.MeshBasicMaterial({
+    color: '#5b6068',
+    side: THREE.FrontSide,
+    toneMapped: !lightboxProduct,
+  })
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(across, item.h), material)
   plane.position.set(fx * (depth / 2 + IN_FRONT_M), item.h / 2, fz * (depth / 2 + IN_FRONT_M))
   plane.rotation.y = Math.atan2(fx, fz)
   plane.userData['wallPicture'] = true
   const loadPicture = async () => {
+    if (held) return held.ready
     if (screenModelUrl) {
       const source = await loadSource(screenModelUrl).catch(() => null)
       const artwork = source && screenArtwork(source.scene, front)
@@ -115,13 +124,22 @@ export function wallPicture(
   }
   const loaded = loadPicture()
     .then((texture) => {
-      if (!texture) return
+      if (!texture || disposed) return
       material.map = texture
       material.color.set('#ffffff')
       material.needsUpdate = true
     })
-    .catch(() => undefined)
-  return { plane, loaded, dispose: () => {} }
+    .catch((error: unknown) => {
+      if (lightboxProduct) throw error
+    })
+  return {
+    plane,
+    loaded,
+    dispose: () => {
+      disposed = true
+      held?.release()
+    },
+  }
 }
 
 /**

@@ -9,6 +9,7 @@ import {
 } from '../catalog/wall-art.ts'
 import { advertisingScreenName, portraitScreenFootprint } from '../catalog/advertising-screen.ts'
 import { ModelArtworkSchema } from '../catalog/model-artwork.ts'
+import { LightboxProductSchema } from '../catalog/lightbox.ts'
 import {
   CustomLogoTextSchema,
   customLogoSize,
@@ -96,6 +97,8 @@ export const LayoutItemSchema = z.object({
   logoText: CustomLogoTextSchema.optional(),
   /** Instance-specific screen/lightbox picture; null restores the catalogue picture. */
   artwork: ModelArtworkSchema.nullable().optional(),
+  /** Domestic product template; absent keeps legacy catalogue artwork. Uploads take precedence. */
+  lightboxProduct: LightboxProductSchema.optional(),
 })
 
 export const RelaxationSchema = z.object({
