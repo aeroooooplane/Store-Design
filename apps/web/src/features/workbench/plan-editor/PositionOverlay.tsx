@@ -23,9 +23,18 @@ export function PositionOverlay({
     const outside = (e: PointerEvent) => {
       if (e.target instanceof Node && !zone?.contains(e.target)) setOpen(false)
     }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setOpen(false)
+        requestAnimationFrame(() => button.current?.focus({ preventScroll: true }))
+      }
+    }
+    document.addEventListener('keydown', escape)
     document.addEventListener('pointerdown', outside)
     return () => {
       cancelAnimationFrame(frame)
+      document.removeEventListener('keydown', escape)
       document.removeEventListener('pointerdown', outside)
     }
   }, [open])
