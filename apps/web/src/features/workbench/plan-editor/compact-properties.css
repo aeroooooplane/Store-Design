@@ -1,0 +1,155 @@
+.compact-properties .cp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.compact-properties .cp-row > label {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  white-space: nowrap;
+}
+.compact-properties .cp-value {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding-right: 8px;
+  height: 34px;
+  min-width: 0;
+}
+.compact-properties .cp-value input {
+  border: 0;
+  min-width: 0;
+  width: 100%;
+  background: transparent;
+  box-shadow: none;
+}
+.compact-properties .cp-value > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.compact-properties .cp-pair,
+.compact-properties .cp-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.compact-properties .cp-top {
+  grid-template-columns: minmax(0, 1fr) 104px;
+  gap: 8px;
+  margin-top: 8px;
+}
+.compact-properties button {
+  min-width: 0;
+  justify-content: center;
+  height: 34px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+}
+.cp-tools {
+  display: flex;
+  gap: 4px;
+}
+.compact-properties .cp-tools button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+.compact-properties button[aria-pressed='true'],
+.compact-properties .cp-custom {
+  background: var(--accent-soft);
+  border-color: var(--brand);
+}
+.cp-zone {
+  position: relative;
+}
+.cp-position {
+  width: 104px !important;
+}
+.cp-position-panel {
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  visibility: hidden;
+  clip-path: inset(calc(100% - 34px) 0 0 calc(100% - 104px) round 8px);
+  transition:
+    clip-path 0.18s ease,
+    visibility 0s 0.18s;
+  pointer-events: none;
+}
+.cp-position-panel.is-open {
+  visibility: visible;
+  clip-path: inset(0 round 8px);
+  transition: clip-path 0.18s ease;
+  pointer-events: auto;
+}
+.cp-position-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cp-position-panel header button {
+  padding: 0;
+  width: 30px;
+  height: 30px;
+}
+.cp-position-panel .cp-row {
+  grid-template-columns: 1fr;
+}
+.cp-position-panel .cp-row > label {
+  grid-template-columns: 56px 1fr;
+}
+.cp-position-panel .field-row {
+  margin: 0;
+}
+.compact-properties .cp-zone:has(.cp-position-panel.is-open) > :not(.cp-position-panel) {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp-position-panel {
+    transition: none;
+  }
+}
+
+.compact-properties {
+  position: relative;
+}
+.compact-properties .cp-zone {
+  position: static;
+}
+.compact-properties .cp-position-panel {
+  inset: 50px 12px 12px;
+}
+.lightbox-properties {
+  --lightbox-action-width: 104px;
+}
+.lightbox-properties .cp-position-panel {
+  inset: 0;
+}
+.lightbox-properties .cp-tools button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+
+.compact-properties .cp-row:has(> label:only-child) {
+  grid-template-columns: 1fr;
+}
+.compact-properties .cp-row > label {
+  grid-template-columns: 56px minmax(0, 1fr);
+}

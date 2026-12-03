@@ -241,7 +241,7 @@ describe('Workbench', () => {
     expect(fireEvent.keyDown(position, { key: 'c', ctrlKey: true })).toBe(true)
     expect(screen.queryByText(/已复制「中岛桌」/)).toBeNull()
     expect(fireEvent.keyDown(canvas, { key: 'c', ctrlKey: true })).toBe(false)
-    expect(screen.getByText(/已复制「中岛桌」/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: '复制同款' })).toBeTruthy()
     expect(count()).toBe(1)
     expect(fireEvent.keyDown(position, { key: 'v', ctrlKey: true })).toBe(true)
     expect(count()).toBe(1)
@@ -261,6 +261,42 @@ describe('Workbench', () => {
         90, 0, 0,
       ])
     })
+  })
+
+  it('墙面灯箱图标与复制快捷键均等待选择安装面', async () => {
+    const box: LayoutItem = {
+      ...table,
+      id: 'wall-box',
+      function: 'signage',
+      name: '灯箱',
+      mount: 'wall',
+      elevation: 1.4,
+      cx: 3,
+      cz: 0.04,
+      w: 1.7,
+      d: 0.08,
+      h: 0.98,
+    }
+    server = fakeApi([designNode(S1, null), designNode(P1, S1, { layout: layout([box]) })], null)
+    const { container } = renderWorkbench(`?node=${P1}`)
+    await screen.findByRole('button', { name: '撤回' })
+    fireEvent.click(screen.getByRole('button', { name: '平面' }))
+    fireEvent.pointerDown(container.querySelector('.view-main [data-item-id="wall-box"]')!)
+    const count = () => container.querySelectorAll('.view-main .plan-item').length
+    const canvas = screen.getByLabelText(/平面画布/)
+    for (const trigger of [
+      () => fireEvent.click(screen.getByRole('button', { name: '复制同款' })),
+      () => fireEvent.keyDown(canvas, { key: 'd', ctrlKey: true }),
+      () => {
+        fireEvent.keyDown(canvas, { key: 'c', ctrlKey: true })
+        fireEvent.keyDown(canvas, { key: 'v', ctrlKey: true })
+      },
+    ]) {
+      trigger()
+      expect(screen.getByRole('button', { name: '取消放置' })).toBeTruthy()
+      expect(count()).toBe(1)
+      fireEvent.click(screen.getByRole('button', { name: '取消放置' }))
+    }
   })
 
   it('starts with a blank space canvas and opens placement on confirmation', async () => {

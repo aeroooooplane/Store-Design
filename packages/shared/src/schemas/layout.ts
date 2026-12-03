@@ -293,8 +293,11 @@ export function assetFitProblem(
   const scale = item.scale ?? 1
   if (isCustomLogo(item)) {
     const expected = customLogoSize(item.logoText ?? DEFAULT_LOGO_TEXT, scale, item.rotation)
+    const size = wallArtSize(item)
+    const expectedDepth = wallArtSize({ ...expected, rotation: item.rotation }).d
     return item.function === 'signage' &&
-      (['w', 'd', 'h'] as const).every((k) => Math.abs(item[k] - expected[k]) <= EPSILON_M)
+      [size.w, size.h].every((n) => Number.isFinite(n) && n >= 0.001 && n <= 50) &&
+      Math.abs(size.d - expectedDepth) <= EPSILON_M
       ? null
       : 'size'
   }

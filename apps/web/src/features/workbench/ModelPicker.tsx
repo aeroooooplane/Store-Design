@@ -109,6 +109,7 @@ export function pickableSections(
         (a) =>
           canSelectCatalogAsset(a) &&
           !LEGACY_PORTRAIT_SCREENS.has(a.id) &&
+          (!advertisingScreenName(a.id) || a.id === 'asset-11479197') &&
           a.id !== 'asset-28034994' &&
           PLACEABLE_CATEGORIES.has(a.category) &&
           match(a) &&

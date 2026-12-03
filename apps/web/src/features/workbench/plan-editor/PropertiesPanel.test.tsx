@@ -98,6 +98,7 @@ it('applies partition height before outside pointer actions and preserves a clea
     type: 'updateFixture',
     id: 'partition',
     patch: { h: 2.5 },
+    group: null,
   })
   const length = screen.getByRole<HTMLInputElement>('spinbutton', { name: '长度' })
   fireEvent.change(length, { target: { value: '' } })
@@ -141,7 +142,7 @@ it('sets an existing partition to the current layer height in its own undo step'
 
   render(<Editor />)
   const height = screen.getByRole<HTMLInputElement>('spinbutton', { name: '高度' })
-  const setFullHeight = screen.getByRole('button', { name: '设为通高' })
+  const setFullHeight = screen.getByRole('button', { name: '通高' })
   const undo = screen.getByRole('button', { name: '撤回' })
   expect(height.value).toBe('2400')
   height.focus()
@@ -214,10 +215,10 @@ it('灯箱净空居中按完整布局计算并沿用撤回和数值输入', () =
     )
   }
   render(<Editor />)
-  fireEvent.click(screen.getByRole('button', { name: '位置' }))
+  fireEvent.click(screen.getByRole('button', { name: '平面位置' }))
   const x = screen.getByRole<HTMLInputElement>('spinbutton', { name: '水平位置' })
   const z = screen.getByRole<HTMLInputElement>('spinbutton', { name: '垂直位置' })
-  const height = screen.getByRole<HTMLInputElement>('spinbutton', { name: '离地高度（内嵌）' })
+  const height = screen.getByRole<HTMLInputElement>('spinbutton', { name: '离地高度（mm）' })
   expect(x.value).toBe('3000')
   fireEvent.click(screen.getByRole('button', { name: '净空居中' }))
   // This fixture is 8m wide: cabinet ends at 2m, the clear interval is [2,8].
@@ -248,7 +249,9 @@ it('广告机悬空时禁用居中并解释原因，电子水牌不显示入口'
   const props = { space, assetMap: new Map(), dispatch: vi.fn(), onRotate: vi.fn() }
   const view = render(<PropertiesPanel selected={item} {...props} />)
   expect(screen.getByRole<HTMLButtonElement>('button', { name: '净空居中' }).disabled).toBe(true)
-  expect(screen.getByText('先将模型吸附到墙面或隔板，再进行净空居中')).toBeDefined()
+  expect(screen.getByRole('button', { name: '净空居中' }).getAttribute('title')).toContain(
+    '先将模型吸附',
+  )
   view.rerender(
     <PropertiesPanel selected={{ ...item, name: '电子水牌', mount: 'floor' }} {...props} />,
   )

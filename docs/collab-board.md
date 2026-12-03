@@ -123,6 +123,9 @@ UI #145：圆点径向历史图已完成实现与验收（专项 21 项、全仓
 
 ## 3. 进行中的工作（开工前登记，完成后删除该行）
 
+> 2026-12-03 紧凑道具详情，codex/compact-props-20261203，认领 PropertiesPanel、ModelPicker、LightboxProperties、editor-state与属性组件。#333合并后接手，无迁移、依赖或资源写入。
+
+
 > 2026-12-03，Codex 灯箱顶中锚点，分支 `codex/lightbox-top-center-anchor-20261203`，工作树 `D:/Store-Design-worktrees/lightbox-top-center-anchor-20261203`。认领 packages/shared/src/catalog/wall-art.ts及测试、editor-state.ts及wall-art-editor测试、PlanEditor.tsx和plan-editor/usePlanDrag.ts（移除旧缩放位置入参）、lightbox/LightboxProperties和LightboxFields及对应测试、viewer3d/white-scene.ts（灯箱尺寸拖动句柄）和wall-art.test.ts（回归夹具补足离地高度）。统一数值/常规尺寸/方向及拖动的上边沿中点基准，保留PR332上传与精简卡片；无迁移、依赖、API契约或共享资源写入。
 
 
