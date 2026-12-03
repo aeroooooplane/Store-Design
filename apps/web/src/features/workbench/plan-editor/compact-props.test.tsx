@@ -58,7 +58,7 @@ it('LOGO默认锁定，复制与删除均为标题小按钮', () => {
   )
   fireEvent.click(screen.getByRole('button', { name: '平面位置' }))
   expect(screen.getByRole('group', { name: '平面位置' })).toBeDefined()
-  fireEvent.keyDown(screen.getByRole('group', { name: '平面位置' }), { key: 'Escape' })
+  fireEvent.keyDown(screen.getByRole('button', { name: '平面位置' }), { key: 'Escape' })
   expect(screen.queryByRole('group', { name: '平面位置' })).toBeNull()
 })
 it('隔板按长短边命名，无平面位置入口并支持矮墙', () => {

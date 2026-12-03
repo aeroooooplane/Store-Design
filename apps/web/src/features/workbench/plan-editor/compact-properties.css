@@ -153,3 +153,30 @@
 .compact-properties .cp-row > label {
   grid-template-columns: 56px minmax(0, 1fr);
 }
+
+.lightbox-properties .cp-position-panel header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lightbox-properties .cp-position-panel header strong {
+  white-space: nowrap;
+  flex: 1;
+}
+.lightbox-properties .cp-position-panel header button {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  flex: none;
+  padding: 0;
+}
+.lightbox-properties
+  .lightbox-controls:has(.cp-position-panel.is-open)
+  > .lightbox-row:not(:has(.cp-position-panel)) {
+  visibility: hidden;
+}
+.lightbox-properties .lightbox-row:has(.cp-position-panel.is-open) > .lightbox-field {
+  visibility: hidden;
+}
