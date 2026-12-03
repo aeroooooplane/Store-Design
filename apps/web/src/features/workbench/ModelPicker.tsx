@@ -21,10 +21,10 @@ const OTHER_THUMBNAILS: Record<string, string> = {
 }
 
 /**
- * The picker lists one section per prop category, in this order (用户 2026-11-18). The jump
+ * The picker lists ten sections in the user's order (2026-12-03). The jump
  * icons above the list follow the same order. Function 'signage' is shown as two categories:
- * 灯箱 (the name says so) and 标识 (LOGO plates etc.); function 'storage' is shown as 储物边柜.
- * 环境设施 (fire boxes, spotlights) are not placed by hand.
+ * 灯箱 (the name says so) and 标识 (LOGO plates etc.). Side cabinets share 配件柜;
+ * display stands share 中岛桌. 环境设施 (fire boxes, spotlights) are not placed by hand.
  */
 const section = (
   key: string,
@@ -38,13 +38,21 @@ const SECTIONS: {
   label: string
   match: (a: Asset) => boolean
 }[] = [
-  section('island_table', 'island_table', '中岛桌'),
+  section(
+    'island_table',
+    'island_table',
+    '中岛桌',
+    (a) => a.function === 'island_table' || a.function === 'display_stand',
+  ),
   section('unboxing_table', 'unboxing_table', '开箱桌'),
   section('cashier', 'cashier', '收银'),
-  section('accessory_cabinet', 'accessory_cabinet', '配件柜'),
-  section('side_cabinet', 'side_cabinet', '配件边柜'),
-  section('storage', 'storage', '储物边柜'),
-  section('display_stand', 'display_stand', '展示台'),
+  section(
+    'accessory_cabinet',
+    'accessory_cabinet',
+    '配件柜',
+    (a) => a.function === 'accessory_cabinet' || a.function === 'side_cabinet',
+  ),
+  section('storage', 'storage', '储物柜'),
   section('seating', 'seating', '坐凳'),
   section('screen', 'screen', '屏幕'),
   section(
@@ -104,7 +112,9 @@ export function pickableSections(
           a.id !== 'asset-28034994' &&
           PLACEABLE_CATEGORIES.has(a.category) &&
           match(a) &&
-          (si !== 'SI2.0' || key !== 'accessory_cabinet' || SI2_ACCESSORY_ORDER.includes(a.id)) &&
+          (si !== 'SI2.0' ||
+            a.function !== 'accessory_cabinet' ||
+            SI2_ACCESSORY_ORDER.includes(a.id)) &&
           (key !== 'signage' || Boolean(SIGNAGE_OPTIONS[a.id])) &&
           (a.category !== '软装道具' ||
             a.siFamily === si ||
@@ -122,7 +132,14 @@ export function pickableSections(
         key === 'signage'
           ? SIGNAGE_ORDER.indexOf(a.id) - SIGNAGE_ORDER.indexOf(b.id)
           : si === 'SI2.0' && key === 'accessory_cabinet'
-            ? SI2_ACCESSORY_ORDER.indexOf(a.id) - SI2_ACCESSORY_ORDER.indexOf(b.id)
+            ? (a.function === 'side_cabinet'
+                ? SI2_ACCESSORY_ORDER.length
+                : SI2_ACCESSORY_ORDER.indexOf(a.id)) -
+                (b.function === 'side_cabinet'
+                  ? SI2_ACCESSORY_ORDER.length
+                  : SI2_ACCESSORY_ORDER.indexOf(b.id)) ||
+              a.name.localeCompare(b.name, 'zh') ||
+              a.id.localeCompare(b.id)
             : key === 'seating'
               ? seatingOrder(a.id, si) - seatingOrder(b.id, si) ||
                 a.name.localeCompare(b.name, 'zh') ||

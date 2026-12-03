@@ -94,31 +94,41 @@ it('shows one advertising machine per size with no separate portrait entry', () 
 afterEach(cleanup)
 
 describe('pickableSections', () => {
-  it.each(['domestic', 'overseas'] as const)('在 SI2.0 / %s 仅保留指定四款配件柜', (market) => {
-    const cabinets = [
-      ['asset-34327615', '1.2米配件柜'],
-      ['asset-24482600', '1.2米配件柜(AVBU)'],
-      ['asset-36890994', '2.4米配件柜(场景)'],
-      ['asset-6799167', '2.4米配件柜(场景)'],
-      ['asset-36887885', '2.4米配件柜(AVBU)'],
-      ['asset-36929122', '2.4米配件柜(AVBU+影石Insta360)'],
-      ['asset-15903179', '3.6米配件柜'],
-      ['asset-36857093', '3.6米配件柜(AVBU)'],
-    ].map(([id, name]) =>
-      asset(id!, name!, '软装道具', { function: 'accessory_cabinet', siFamily: 'SI2.0' }),
-    )
-    const before = structuredClone(cabinets)
-    const section = pickableSections(cabinets, 'SI2.0', market).find(
-      (s) => s.key === 'accessory_cabinet',
-    )
-    expect(section?.assets.map(({ id, name }) => [id, name])).toEqual([
-      ['asset-34327615', '1.2米配件柜'],
-      ['asset-36890994', '2.4米配件柜（场景）'],
-      ['asset-36887885', '2.4米配件柜（AVBU）'],
-      ['asset-15903179', '3.6米配件柜'],
-    ])
-    expect(cabinets).toEqual(before)
-  })
+  it.each(['domestic', 'overseas'] as const)(
+    '在 SI2.0 / %s 合并配件边柜并保留指定四款配件柜',
+    (market) => {
+      const cabinets = [
+        ['asset-34327615', '1.2米配件柜'],
+        ['asset-24482600', '1.2米配件柜(AVBU)'],
+        ['asset-36890994', '2.4米配件柜(场景)'],
+        ['asset-6799167', '2.4米配件柜(场景)'],
+        ['asset-36887885', '2.4米配件柜(AVBU)'],
+        ['asset-36929122', '2.4米配件柜(AVBU+影石Insta360)'],
+        ['asset-15903179', '3.6米配件柜'],
+        ['asset-36857093', '3.6米配件柜(AVBU)'],
+      ].map(([id, name]) =>
+        asset(id!, name!, '软装道具', { function: 'accessory_cabinet', siFamily: 'SI2.0' }),
+      )
+      const side = asset('asset-28192911', '1.8米配件边柜', '软装道具', {
+        function: 'side_cabinet',
+        siFamily: 'SI2.0',
+      })
+      cabinets.unshift(side)
+      const before = structuredClone(cabinets)
+      const section = pickableSections(cabinets, 'SI2.0', market).find(
+        (s) => s.key === 'accessory_cabinet',
+      )
+      expect(section?.assets.map(({ id, name }) => [id, name])).toEqual([
+        ['asset-34327615', '1.2米配件柜'],
+        ['asset-36890994', '2.4米配件柜（场景）'],
+        ['asset-36887885', '2.4米配件柜（AVBU）'],
+        ['asset-15903179', '3.6米配件柜'],
+        ['asset-28192911', '1.8米配件边柜（无托盘）'],
+      ])
+      expect(section?.assets.at(-1)?.function).toBe('side_cabinet')
+      expect(cabinets).toEqual(before)
+    },
+  )
 
   it('两版SI都隐藏中岛陈列柜组合，保留其他中岛桌和SI1.0配件柜', () => {
     const combo = asset('asset-28034994', '中岛陈列柜组合', '非标陈列', {
@@ -403,11 +413,20 @@ describe('ModelPicker', () => {
 
   it('uses the names from 模型选用表, hides retired models and tells twins apart', () => {
     const named = [
-      asset('asset-11', '产品展示台', '非标陈列', { name: '0.6米产品展示台', variant: 'X5' }),
-      asset('asset-12', '产品展示台', '非标陈列', { name: '0.6米产品展示台', variant: '空台' }),
+      asset('asset-11', '产品展示台', '非标陈列', {
+        name: '0.6米产品展示台',
+        variant: 'X5',
+        function: 'display_stand',
+      }),
+      asset('asset-12', '产品展示台', '非标陈列', {
+        name: '0.6米产品展示台',
+        variant: '空台',
+        function: 'display_stand',
+      }),
       asset('asset-13', '广告机', '非标陈列', { name: '75寸横屏广告机', retired: true }),
     ]
-    render(<ModelPicker assets={named} siStyle="SI1.0" onPick={vi.fn()} />)
+    const onPick = vi.fn()
+    render(<ModelPicker assets={named} siStyle="SI1.0" onPick={onPick} />)
 
     const twins = screen.getAllByRole('button', { name: '添加 0.6米产品展示台' })
     expect(twins.map((b) => within(b).getByText(/mm/).textContent)).toEqual([
@@ -415,6 +434,13 @@ describe('ModelPicker', () => {
       '空台 · 1800 × 1000 × 900 mm',
     ])
     expect(screen.queryByText('75寸横屏广告机')).toBeNull()
+    const group = screen.getByRole('heading', { name: /^中岛桌/ }).parentElement!
+    expect(within(group).getAllByRole('button')).toHaveLength(2)
+    fireEvent.change(screen.getByLabelText('搜索模型'), { target: { value: '展示台' } })
+    expect(within(group).getAllByRole('button')).toHaveLength(2)
+    fireEvent.click(twins[0]!)
+    expect(onPick).toHaveBeenCalledWith(named[0])
+    expect(named[0]?.function).toBe('display_stand')
     expect(pickableSections(named, 'SI1.0')[0]?.assets.map((a) => a.id)).toEqual([
       'asset-11',
       'asset-12',
@@ -432,9 +458,7 @@ describe('ModelPicker', () => {
       '开箱桌',
       '收银',
       '配件柜',
-      '配件边柜',
-      '储物边柜',
-      '展示台',
+      '储物柜',
       '坐凳',
       '屏幕',
       '灯箱',
@@ -447,12 +471,12 @@ describe('ModelPicker', () => {
         .getAllByRole('button')
         .map((b) => b.textContent),
     ).toEqual(order)
-    // The sections that have models appear in that same order (储物边柜 sits before 坐凳).
+    // The sections that have models appear in that same order (储物柜 sits before 坐凳).
     const headings = [...document.querySelectorAll('.model-section h5')].map((h) =>
       h.textContent?.replace(/\d+$/, ''),
     )
     expect(headings).toEqual(order.filter((label) => headings.includes(label)))
-    expect(headings.indexOf('储物边柜')).toBeLessThan(headings.indexOf('坐凳'))
+    expect(headings.indexOf('储物柜')).toBeLessThan(headings.indexOf('坐凳'))
   })
 
   it('keeps the clicked icon lit while the list scrolls, even where it cannot reach the top', () => {
