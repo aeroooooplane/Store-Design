@@ -50,6 +50,7 @@ export function LightboxProperties({
   const [presetsOpen, setPresetsOpen] = useState(false)
   const [dialog, setDialog] = useState<'upload' | 'position' | null>(null)
   const [error, setError] = useState('')
+  const [uploadBusy, setUploadBusy] = useState(false)
   const parameters = useRef<HTMLDivElement>(null)
   const presets = useRef<HTMLDivElement>(null)
   const presetButton = useRef<HTMLButtonElement>(null)
@@ -317,8 +318,13 @@ export function LightboxProperties({
         </p>
       )}
       {dialog === 'upload' && projectId && (
-        <LightboxDialog title="自定义灯箱画面" onClose={() => setDialog(null)}>
-          <ModelArtworkEditor item={item} projectId={projectId} dispatch={dispatch} />
+        <LightboxDialog title="自定义灯箱画面" busy={uploadBusy} onClose={() => setDialog(null)}>
+          <ModelArtworkEditor
+            item={item}
+            projectId={projectId}
+            dispatch={dispatch}
+            onBusyChange={setUploadBusy}
+          />
         </LightboxDialog>
       )}
       {dialog === 'position' && (

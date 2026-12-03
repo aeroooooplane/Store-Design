@@ -146,3 +146,43 @@ it('锁定灯箱时禁用尺寸、产品、上传和旋转操作', () => {
     screen.getByRole<HTMLInputElement>('spinbutton', { name: '画面宽度（mm）' }).disabled,
   ).toBe(true)
 })
+
+it('上传过程中不能关闭窗口，成功或失败后恢复关闭', async () => {
+  render(<Harness />)
+  fireEvent.click(screen.getByRole('button', { name: '自定义' }))
+  let resolveUpload!: (value: unknown) => void
+  upload.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        resolveUpload = resolve
+      }),
+  )
+  const dialog = screen.getByRole('dialog')
+  fireEvent.drop(within(dialog).getByLabelText('画面上传区，可粘贴图片或拖入文件'), {
+    dataTransfer: { files: [new File(['x'], '慢速.png')] },
+  })
+  await waitFor(() => expect(upload).toHaveBeenCalled())
+  const close = within(dialog).getByRole<HTMLButtonElement>('button', { name: '关闭窗口' })
+  expect(close.disabled).toBe(true)
+  fireEvent.click(close)
+  fireEvent.click(dialog)
+  expect(fireEvent(dialog, new Event('cancel', { cancelable: true }))).toBe(false)
+  expect(screen.getByRole('dialog')).toBe(dialog)
+  resolveUpload({
+    fileId: '00000000-0000-4000-8000-000000000002',
+    name: '慢速画面',
+    width: 800,
+    height: 1200,
+    fit: 'contain',
+  })
+  await waitFor(() => expect(state().artwork?.name).toBe('慢速画面'))
+  expect(close.disabled).toBe(false)
+  upload.mockRejectedValue(new Error('网络中断'))
+  fireEvent.drop(within(dialog).getByLabelText('画面上传区，可粘贴图片或拖入文件'), {
+    dataTransfer: { files: [new File(['x'], '失败.png')] },
+  })
+  expect(await screen.findByRole('alert')).toBeTruthy()
+  expect(close.disabled).toBe(false)
+  fireEvent.click(close)
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
