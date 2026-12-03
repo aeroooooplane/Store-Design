@@ -1,3 +1,5 @@
+import { PositionOverlay } from '../plan-editor/PositionOverlay.tsx'
+import '../plan-editor/compact-properties.css'
 import { useEffect, useRef, useState } from 'react'
 import type { Dispatch, ReactNode } from 'react'
 import {
@@ -6,9 +8,10 @@ import {
   RotateCcwSquare,
   RotateCwSquare,
   Trash2,
+  Copy,
   X,
 } from 'lucide-react'
-import { itemElevation, itemMount, mToMm, mmToM, roundM, wallArtSize } from '@store/shared'
+import { itemElevation, mToMm, mmToM, roundM, wallArtSize } from '@store/shared'
 import type { Asset, Layout, LayoutItem, Market, Space } from '@store/shared'
 import { ItemFunctionIcon } from '../../../components/StoreIcons.tsx'
 import { CommitInput } from '../../../components/CommitInput.tsx'
@@ -35,6 +38,7 @@ export function LightboxProperties({
   space,
   dispatch,
   onRotate,
+  onDuplicate,
 }: {
   item: LayoutItem
   asset: Asset | undefined
@@ -43,13 +47,14 @@ export function LightboxProperties({
   market: Market
   space: Space
   dispatch: Dispatch<EditorAction>
+  onDuplicate?: (() => void) | undefined
   onRotate: (by: 90 | -90) => void
 }) {
   const size = wallArtSize(item)
   const top = roundM(itemElevation(item) + item.h)
   const [lockedRatio, setLockedRatio] = useState(false)
   const [presetsOpen, setPresetsOpen] = useState(false)
-  const [dialog, setDialog] = useState<'upload' | 'position' | null>(null)
+  const [dialog, setDialog] = useState<'upload' | null>(null)
   const [error, setError] = useState('')
   const [uploadBusy, setUploadBusy] = useState(false)
   const parameters = useRef<HTMLDivElement>(null)
@@ -139,17 +144,29 @@ export function LightboxProperties({
           <ItemFunctionIcon fn={item.function} name={item.name} size={18} />
           {item.name}
         </h3>
-        <LightboxHint text="删除当前灯箱（Delete）">
+        <div className="cp-tools">
           <button
             type="button"
             className="icon-button"
-            aria-label="删除道具"
-            disabled={item.locked}
-            onClick={() => dispatch({ type: 'remove', id: item.id })}
+            aria-label="复制同款"
+            title="复制同款（Ctrl+D）"
+            disabled={item.locked || !onDuplicate}
+            onClick={onDuplicate}
           >
-            <Trash2 size={16} />
+            <Copy size={16} />
           </button>
-        </LightboxHint>
+          <LightboxHint text="删除当前灯箱（Delete）">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="删除道具"
+              disabled={item.locked}
+              onClick={() => dispatch({ type: 'remove', id: item.id })}
+            >
+              <Trash2 size={16} />
+            </button>
+          </LightboxHint>
+        </div>
       </div>
       <LightboxFields
         item={item}
@@ -267,6 +284,56 @@ export function LightboxProperties({
               </LightboxHint>
             </div>,
           )}
+          {field(
+            '离地',
+            '离地高度（mm）',
+            mToMm(itemElevation(item)),
+            'mm',
+            (next) => {
+              const n = Number(next)
+              if (Number.isFinite(n) && n >= 0)
+                dispatch({ type: 'elevate', id: item.id, elevation: mmToM(n) })
+            },
+            <PositionOverlay disabled={item.locked}>
+              {' '}
+              <label className="field-row">
+                水平位置
+                <CommitInput
+                  disabled={item.locked}
+                  step={10}
+                  value={mToMm(item.cx)}
+                  onCommit={(next) =>
+                    dispatch({
+                      type: 'move',
+                      id: item.id,
+                      cx: mmToM(Number(next)),
+                      cz: item.cz,
+                      snapTo: space,
+                      front: asset?.front ?? null,
+                    })
+                  }
+                />
+              </label>
+              <label className="field-row">
+                垂直位置
+                <CommitInput
+                  disabled={item.locked}
+                  step={10}
+                  value={mToMm(item.cz)}
+                  onCommit={(next) =>
+                    dispatch({
+                      type: 'move',
+                      id: item.id,
+                      cx: item.cx,
+                      cz: mmToM(Number(next)),
+                      snapTo: space,
+                      front: asset?.front ?? null,
+                    })
+                  }
+                />
+              </label>
+            </PositionOverlay>,
+          )}
         </div>
         <div
           className={`lightbox-presets${presetsOpen ? ' is-open' : ''}`}
@@ -307,16 +374,6 @@ export function LightboxProperties({
           })}
         </div>
       </div>
-      <div className="lightbox-footer">
-        <output>
-          {mToMm(size.w)} × {mToMm(size.h)} mm
-        </output>
-        <LightboxHint text="调整离地高度、水平及垂直位置，查看安装状态。">
-          <button type="button" onClick={() => setDialog('position')}>
-            位置
-          </button>
-        </LightboxHint>
-      </div>
       {error && (
         <p role="alert" className="error inline">
           {error}
@@ -330,69 +387,6 @@ export function LightboxProperties({
             dispatch={dispatch}
             onBusyChange={setUploadBusy}
           />
-        </LightboxDialog>
-      )}
-      {dialog === 'position' && (
-        <LightboxDialog title="灯箱位置" onClose={() => setDialog(null)}>
-          <div className="field-row">
-            安装状态
-            <output>
-              {itemMount(item) === 'embedded'
-                ? '内嵌'
-                : itemMount(item) === 'wall'
-                  ? '贴墙'
-                  : '悬空外置'}
-            </output>
-          </div>
-          <label className="field-row">
-            离地高度（{itemMount(item) === 'embedded' ? '内嵌' : '墙面'}）
-            <CommitInput
-              disabled={item.locked}
-              step={10}
-              min={0}
-              value={mToMm(itemElevation(item))}
-              onCommit={(next) =>
-                dispatch({ type: 'elevate', id: item.id, elevation: mmToM(Number(next)) })
-              }
-            />
-          </label>
-          <label className="field-row">
-            水平位置
-            <CommitInput
-              disabled={item.locked}
-              step={10}
-              value={mToMm(item.cx)}
-              onCommit={(next) =>
-                dispatch({
-                  type: 'move',
-                  id: item.id,
-                  cx: mmToM(Number(next)),
-                  cz: item.cz,
-                  snapTo: space,
-                  front: asset?.front ?? null,
-                })
-              }
-            />
-          </label>
-          <label className="field-row">
-            垂直位置
-            <CommitInput
-              disabled={item.locked}
-              step={10}
-              value={mToMm(item.cz)}
-              onCommit={(next) =>
-                dispatch({
-                  type: 'move',
-                  id: item.id,
-                  cx: item.cx,
-                  cz: mmToM(Number(next)),
-                  snapTo: space,
-                  front: asset?.front ?? null,
-                })
-              }
-            />
-          </label>
-          <p className="hint">单位 mm。吸附到低于 1.6 米的墙时自动居中；可手动调整离地高度。</p>
         </LightboxDialog>
       )}
     </div>

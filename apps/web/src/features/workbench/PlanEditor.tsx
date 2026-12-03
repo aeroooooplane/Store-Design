@@ -14,7 +14,6 @@ import {
   checkAssetFit,
   WALL_ART_ID,
   fitBodyFootprints,
-  itemMount,
   mToMm,
   snapRotation,
   spaceAncestor,
@@ -391,8 +390,7 @@ export function PlanEditor({
   }
 
   const furnitureKeysActive = canEditModels && !placement && !drawingFixture
-  const selection =
-    furnitureKeysActive && selected && itemMount(selected) === 'floor' ? selected : null
+  const selection = furnitureKeysActive && selected && !selected.locked ? selected : null
   const duplicateFurniture = selection ? () => pasteFurniture(selection) : undefined
   useEditorShortcuts(dispatch, {
     copy: selection ? () => setCopiedFurniture({ ...selection }) : undefined,

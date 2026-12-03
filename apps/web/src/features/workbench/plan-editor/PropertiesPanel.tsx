@@ -1,3 +1,4 @@
+import { CompactProperties } from './CompactProperties.tsx'
 import { useId } from 'react'
 import type { Dispatch, ReactNode } from 'react'
 import {
@@ -189,6 +190,26 @@ export function PropertiesPanel({
     (asset.installation === 'wall' || asset.installation === 'embedded')
   // LOGO may be resized uniformly (10-15): the width is typed, depth and height follow.
   const resizable = selected?.function === 'signage' && !selected.locked
+  if ((selected && !isWallArt(selected)) || (!selected && fixture))
+    return (
+      <CompactProperties
+        key={selected?.id ?? fixture?.id}
+        {...{
+          layout,
+          projectId,
+          market,
+          selected,
+          fixture,
+          fixtureRotationPreview,
+          assetMap,
+          space,
+          dispatch,
+          onRotate,
+          onDuplicate,
+          copiedFurnitureName,
+        }}
+      />
+    )
   if (!selected && fixture)
     return (
       <div className="wb-card properties" aria-label="选中道具">
@@ -212,6 +233,7 @@ export function PropertiesPanel({
         space={space}
         dispatch={dispatch}
         onRotate={onRotate}
+        onDuplicate={onDuplicate}
       />
     )
   return (

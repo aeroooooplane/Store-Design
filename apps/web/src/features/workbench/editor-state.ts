@@ -25,7 +25,6 @@ import {
   scaleItem,
   isCustomLogo,
   customLogoAsset,
-  customLogoSize,
   changeLogoText,
   DEFAULT_LOGO_TEXT,
   nextFixtureId,
@@ -104,6 +103,16 @@ export interface EditorState {
 }
 
 export type EditorAction =
+  | { type: 'setScreenSize'; id: string; asset: Asset; spaceHeight: number }
+  | {
+      type: 'resizeLogo'
+      id: string
+      width: number | undefined
+      height: number | undefined
+      locked: boolean
+      asset: Asset
+      space: Space
+    }
   | { type: 'load'; layout: Layout }
   | { type: 'select'; id: string | null }
   /**
@@ -653,12 +662,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         (item) => {
           if (item.locked) return item
           const rotation = (((item.rotation + (action.by ?? 90)) % 360) + 360) % 360
-          if (isCustomLogo(item))
-            return {
-              ...item,
-              rotation,
-              ...customLogoSize(item.logoText ?? DEFAULT_LOGO_TEXT, item.scale ?? 1, rotation),
-            }
+          if (isCustomLogo(item)) return turnItem(item, rotation)
           const native = isWallArt(item)
             ? rotatedFootprint({ footprint: wallArtSize(item) }, rotation)
             : action.asset
@@ -709,6 +713,62 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
                 action.space,
                 state.layout.fixtures,
               ),
+        null,
+      )
+    case 'setScreenSize':
+      return changeItem(
+        state,
+        action.id,
+        (item) => {
+          if (
+            item.locked ||
+            !advertisingScreenName(item.assetId) ||
+            !advertisingScreenName(action.asset.id)
+          )
+            return item
+          const oldAsset = state.layout.items.find((i) => i.id === item.id)
+          if (!oldAsset || item.assetId === action.asset.id) return item
+          const portrait = wallArtSize(item).h > wallArtSize(item).w
+          const native = rotatedFootprint(action.asset, item.rotation)
+          const size = portrait ? portraitScreenFootprint(native, item.rotation) : native
+          const top = itemElevation(item) + item.h
+          const elevation = top - size.h
+          if (elevation < 0 || top > action.spaceHeight) return item
+          return {
+            ...item,
+            assetId: action.asset.id,
+            name: advertisingScreenName(action.asset.id)!,
+            w: roundM(size.w),
+            d: roundM(size.d),
+            h: roundM(size.h),
+            elevation: roundM(elevation),
+          }
+        },
+        null,
+      )
+    case 'resizeLogo':
+      return changeItem(
+        state,
+        action.id,
+        (item) => {
+          if (item.locked || item.function !== 'signage') return item
+          const size = wallArtSize(item)
+          const width =
+            action.width ??
+            (action.locked && action.height ? (action.height * size.w) / size.h : size.w)
+          const height =
+            action.height ??
+            (action.locked && action.width ? (action.width * size.h) / size.w : size.h)
+          if (![width, height].every((n) => Number.isFinite(n) && n >= 0.001 && n <= 50))
+            return item
+          const swapped = Math.round(item.rotation / 90) % 2 !== 0
+          return {
+            ...item,
+            w: roundM(swapped ? size.d : width),
+            d: roundM(swapped ? width : size.d),
+            h: roundM(height),
+          }
+        },
         null,
       )
     case 'setScreenOrientation':

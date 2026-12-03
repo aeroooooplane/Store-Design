@@ -77,7 +77,7 @@ it('allows the current Leica wall combinations under SI1.0 signage', () => {
   ).toEqual([{ ...leica, name: '徕卡墙组合 1200' }])
 })
 
-it('shows one advertising machine per size with no separate portrait entry', () => {
+it('广告机列表仅提供默认75寸入口，其他尺寸由详情卡选择', () => {
   const screens = [
     asset('asset-11479197', '75寸横屏广告机', '信息化物料', { function: 'screen' }),
     asset('asset-2595839', '75寸竖屏广告机', '信息化物料', { function: 'screen' }),
@@ -88,7 +88,7 @@ it('shows one advertising machine per size with no separate portrait entry', () 
     pickableSections(screens, 'SI1.0').flatMap((section) =>
       section.assets.map((item) => item.name),
     ),
-  ).toEqual(['65寸广告机', '75寸广告机'])
+  ).toEqual(['75寸广告机'])
 })
 
 afterEach(cleanup)

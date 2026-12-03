@@ -241,7 +241,7 @@ describe('Workbench', () => {
     expect(fireEvent.keyDown(position, { key: 'c', ctrlKey: true })).toBe(true)
     expect(screen.queryByText(/已复制「中岛桌」/)).toBeNull()
     expect(fireEvent.keyDown(canvas, { key: 'c', ctrlKey: true })).toBe(false)
-    expect(screen.getByText(/已复制「中岛桌」/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: '复制同款' })).toBeTruthy()
     expect(count()).toBe(1)
     expect(fireEvent.keyDown(position, { key: 'v', ctrlKey: true })).toBe(true)
     expect(count()).toBe(1)
