@@ -3,8 +3,8 @@ import {
   LIGHTBOX_PRODUCTS,
   LIGHTBOX_LABELS,
   itemElevation,
-  lightboxOrientation,
   roundM,
+  lightboxOrientation,
   wallArtSize,
 } from '@store/shared'
 import type { LayoutItem, LightboxProduct, Market, Space } from '@store/shared'
@@ -28,6 +28,7 @@ export function LightboxFields({
 }) {
   const size = wallArtSize(item)
   const orientation = lightboxOrientation(size.w, size.h)
+  const top = roundM(itemElevation(item) + item.h)
   function turn(next: 'landscape' | 'portrait') {
     if (next === orientation) return
     dispatch({
@@ -36,11 +37,6 @@ export function LightboxFields({
       width: size.h,
       height: size.w,
       space,
-      at: {
-        cx: item.cx,
-        cz: item.cz,
-        elevation: roundM(Math.max(0, itemElevation(item) + item.h - size.w)),
-      },
     })
   }
   return (
@@ -86,7 +82,9 @@ export function LightboxFields({
                 ? '宽高相等按横版处理'
                 : next !== orientation && size.w > space.height
                   ? '切换后高度超过空间层高'
-                  : '宽度大于或等于高度为横版；切换方向互换宽高，保持顶边高度。'
+                  : next !== orientation && size.w > top
+                    ? '切换后会低于地面，请先调整离地高度'
+                    : '宽度大于或等于高度为横版；切换方向互换宽高，保持上边沿中点。'
             return (
               <LightboxHint key={next} text={reason}>
                 <button
@@ -94,7 +92,8 @@ export function LightboxFields({
                   aria-pressed={orientation === next}
                   disabled={
                     item.locked ||
-                    (next !== orientation && (size.w === size.h || size.w > space.height))
+                    (next !== orientation &&
+                      (size.w === size.h || size.w > space.height || size.w > top))
                   }
                   onClick={() => turn(next)}
                 >

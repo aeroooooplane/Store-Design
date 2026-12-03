@@ -8,7 +8,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { itemElevation, itemMount, mToMm, mmToM, wallArtSize } from '@store/shared'
+import { itemElevation, itemMount, mToMm, mmToM, roundM, wallArtSize } from '@store/shared'
 import type { Asset, Layout, LayoutItem, Market, Space } from '@store/shared'
 import { ItemFunctionIcon } from '../../../components/StoreIcons.tsx'
 import { CommitInput } from '../../../components/CommitInput.tsx'
@@ -46,6 +46,7 @@ export function LightboxProperties({
   onRotate: (by: 90 | -90) => void
 }) {
   const size = wallArtSize(item)
+  const top = roundM(itemElevation(item) + item.h)
   const [lockedRatio, setLockedRatio] = useState(false)
   const [presetsOpen, setPresetsOpen] = useState(false)
   const [dialog, setDialog] = useState<'upload' | 'position' | null>(null)
@@ -89,6 +90,10 @@ export function LightboxProperties({
   function resize(width: number, height: number) {
     if (![width, height].every((n) => Number.isFinite(n) && n >= 0.001 && n <= 50)) {
       setError('宽高需在 1–50000 mm 内')
+      return
+    }
+    if (height > top + 0.000001) {
+      setError(`上边沿中点固定，高度不能超过 ${mToMm(top)} mm；请先调整离地高度`)
       return
     }
     setError('')
@@ -289,7 +294,7 @@ export function LightboxProperties({
                 key={w}
                 data-preset
                 type="button"
-                disabled={item.locked}
+                disabled={item.locked || mmToM(height) > top}
                 aria-pressed={mToMm(size.w) === width && mToMm(size.h) === height}
                 onClick={() => {
                   resize(mmToM(width), mmToM(height))

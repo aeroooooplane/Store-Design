@@ -286,7 +286,6 @@ export function usePlanDrag(
           id: start.id,
           width: placed.w,
           height: placed.h,
-          at: placed,
           space,
           group,
         })

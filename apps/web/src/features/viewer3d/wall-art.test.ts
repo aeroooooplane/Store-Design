@@ -17,6 +17,7 @@ it.each([0, 90, 180, 270, 33])('画片在%s度只旋转一次，保持实际宽�
       w: rotation === 90 || rotation === 270 ? 0.001 : 1.5,
       d: rotation === 90 || rotation === 270 ? 1.5 : 0.001,
       h: 0.85,
+      elevation: 1,
       rotation,
       placeholder: false,
       locked: false,

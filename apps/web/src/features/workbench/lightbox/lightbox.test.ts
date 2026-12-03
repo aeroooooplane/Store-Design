@@ -51,7 +51,14 @@ it('产品切换独立、可撤回重做并保留上传恢复语义', () => {
   expect(LayoutSchema.parse(JSON.parse(JSON.stringify(reset.layout)))).toEqual(reset.layout)
 })
 it('旋转后的宽高修改仍按画面尺寸判断，保存产品选择', () => {
-  const a = { ...catalogItem(layout(), wallArtAsset(), 2, 2), rotation: 90, w: 0.08, d: 1.7 }
+  const a = {
+    ...catalogItem(layout(), wallArtAsset(), 2, 2),
+    rotation: 90,
+    w: 0.08,
+    d: 1.7,
+    mount: 'wall' as const,
+    elevation: 1.42,
+  }
   const state = initialEditorState({ ...layout(), items: [a] })
   const changed = editorReducer(state, {
     type: 'resizeWallArt',
