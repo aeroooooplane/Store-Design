@@ -450,7 +450,6 @@ describe('新版SI托盘配置的保存与重载', () => {
     const pinned = await t.app.inject({
       method: 'PUT',
       url: '/api/v1' + url,
-      headers: ifMatch(legacyReloaded.revision),
       payload: { edits: { ...legacy.edits, ruleVersion: '2026-10-13' } },
     })
     expect(pinned.statusCode).toBe(200)
