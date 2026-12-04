@@ -113,3 +113,29 @@ it('广告机换规格保留顶边中点、画面及横竖方向，越过地面�
     }).layout.items[0]!.assetId,
   ).toBe(a.id)
 })
+
+it('标准标识的平面位置收进离地右侧并保留位置编辑', () => {
+  const standard = { ...asset, id: 'asset-standard-logo', name: '影石标识' }
+  const item = { ...logo, assetId: standard.id, name: standard.name }
+  const dispatch = vi.fn()
+  render(
+    <PropertiesPanel
+      selected={item}
+      assetMap={new Map([[standard.id, standard]])}
+      space={space}
+      dispatch={dispatch}
+      onRotate={vi.fn()}
+    />,
+  )
+  expect(screen.queryByRole('spinbutton', { name: '水平位置' })).toBeNull()
+  expect(screen.queryByRole('spinbutton', { name: '垂直位置' })).toBeNull()
+  const button = screen.getByRole('button', { name: '平面位置' })
+  expect(button.closest('.cp-row')?.textContent).toContain('离地')
+  fireEvent.click(button)
+  const x = screen.getByRole('spinbutton', { name: '水平位置' })
+  fireEvent.change(x, { target: { value: '2800' } })
+  fireEvent.blur(x)
+  expect(dispatch).toHaveBeenLastCalledWith({ type: 'move', id: item.id, cx: 2.8, cz: item.cz })
+  fireEvent.keyDown(screen.getByRole('group', { name: '平面位置' }), { key: 'Escape' })
+  expect(screen.queryByRole('spinbutton', { name: '水平位置' })).toBeNull()
+})

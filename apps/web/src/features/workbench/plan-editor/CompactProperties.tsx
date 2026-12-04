@@ -52,6 +52,7 @@ export function CompactProperties(p: ComponentProps<typeof PropertiesPanel>) {
       : assetMap.get(item.assetId ?? '')
     : undefined
   const screen = asset && advertisingScreenName(asset.id)
+  const compactPosition = item?.function === 'signage' || Boolean(screen)
   const field = (
     label: string,
     value: number,
@@ -203,7 +204,10 @@ export function CompactProperties(p: ComponentProps<typeof PropertiesPanel>) {
       })
   }
   return (
-    <div className="wb-card properties compact-properties" aria-label="选中道具">
+    <div
+      className={`wb-card properties compact-properties${!logo && item.function === 'signage' ? ' standard-signage' : ''}`}
+      aria-label="选中道具"
+    >
       <div className="properties-head">
         <h3 className="with-cat">
           <ItemFunctionIcon fn={item.function} name={item.name} size={18} />
@@ -404,7 +408,7 @@ export function CompactProperties(p: ComponentProps<typeof PropertiesPanel>) {
               ))}
             </div>
           )}
-        {!logo && !screen && (
+        {!compactPosition && (
           <>
             {field('水平位置', mToMm(item.cx), (v) => move('cx', v))}
             {field('垂直位置', mToMm(item.cz), (v) => move('cz', v))}
@@ -424,9 +428,9 @@ export function CompactProperties(p: ComponentProps<typeof PropertiesPanel>) {
               (v) => {
                 if (v >= 0) dispatch({ type: 'elevate', id: item.id, elevation: mmToM(v) })
               },
-              logo || screen ? position : null,
+              compactPosition ? position : null,
             )
-          : logo || screen
+          : compactPosition
             ? position
             : null}
       </div>
