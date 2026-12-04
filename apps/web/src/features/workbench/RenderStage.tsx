@@ -1,3 +1,4 @@
+import { innerPictureEdition } from '@store/shared'
 import { Suspense, lazy, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useIsMutating, useQueryClient } from '@tanstack/react-query'
@@ -113,7 +114,7 @@ export function RenderStage({
   const planRef = useRef<SVGSVGElement>(null)
   const displayPlanRef = useRef<SVGSVGElement>(null)
   const display = useNodeDisplay(node.id)
-  const displayRules = useDisplayRules()
+  const displayRules = useDisplayRules(display.data?.ruleVersion ?? undefined)
   const hasDisplay = (display.data?.tables.length ?? 0) > 0
   const [withDisplay, setWithDisplay] = useState(true)
   const deliveries = useDeliveries(node.id)
@@ -267,6 +268,11 @@ export function RenderStage({
             photos: displayRules.data.photos,
             si: siStyle,
             end: data.edits.landscapeEnd,
+            innerVersion: innerPictureEdition(
+              displayRules.data.rules,
+              siStyle,
+              data.edits.moduleScheme,
+            ),
           })
     return { ...(await exportDisplayPlan()), views, tables3d }
   }

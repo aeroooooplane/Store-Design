@@ -1,5 +1,6 @@
 import { buildDisplayPresentation } from '../../../../api/src/modules/displays/deck-template.ts'
 import type { DeckImage, DeckMark } from '../../../../api/src/modules/displays/deck-template.ts'
+import { innerPictureEdition } from '@store/shared'
 import type {
   DisplayEdits,
   DisplayRulesView,
@@ -64,14 +65,7 @@ export async function exportDisplaySlides(input: SlideInput) {
       .filter((slot) => !slot.unit)
       .map((slot) => table.label + '桌 ' + slot.slot + ' 待分配'),
   ])
-  const version =
-    input.si === 'SI2.0' &&
-    input.moduleScheme === 'draft-2026' &&
-    input.rules.rules.seatModules.some(
-      (table) => table.si === input.si && table.scheme === input.moduleScheme,
-    )
-      ? '2026'
-      : 'legacy'
+  const version = innerPictureEdition(input.rules.rules, input.si, input.moduleScheme)
   const modules = new Set(
     input.tables.flatMap((table) => (table.kind === 'island' ? table.modules : [])),
   )
@@ -84,9 +78,13 @@ export async function exportDisplaySlides(input: SlideInput) {
     }),
   )
   const innerTrays = {
-    title: version === '2026' ? '2026版内嵌托盘' : '既有内嵌托盘方案',
+    title: version !== 'legacy' ? '2026版内嵌托盘' : '既有内嵌托盘方案',
     source:
-      version === '2026' ? '内嵌托盘配件展示方案（2026版确认稿）' : '既有指引 · 2026-10-13资源',
+      version === '2026-11-05'
+        ? '内嵌托盘配件展示方案（11月5日版）'
+        : version === '2026'
+          ? '内嵌托盘配件展示方案（2026版确认稿）'
+          : '既有指引 · 2026-10-13资源',
     images: Object.fromEntries(
       pictures.flatMap((picture) => (picture.status === 'fulfilled' ? [picture.value] : [])),
     ),

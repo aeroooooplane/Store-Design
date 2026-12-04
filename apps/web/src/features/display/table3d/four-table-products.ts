@@ -18,6 +18,8 @@ const selections = [
   'AG Pac Neo',
   'GO Ultra HK',
   'GO 3S 复古',
+  'AP3 玩拍',
+  'AP3 玩拍/大师',
   'AP2 大师',
   'AP2 街拍',
 ] as const
@@ -381,7 +383,9 @@ export function buildAdditionalProduct(
       break
     case 'AP2 大师':
     case 'AP2 街拍':
-      aceKit(p, kind === 'AP2 大师')
+    case 'AP3 玩拍':
+    case 'AP3 玩拍/大师':
+      aceKit(p, kind === 'AP2 大师' || kind === 'AP3 玩拍/大师')
       break
   }
   parent.add(assembly)

@@ -3,7 +3,7 @@ import { apiHref } from '../../../api/deployment.ts'
 import type { TableShape } from './layout.ts'
 
 type Strip = NonNullable<TableShape['strip']>
-export type InnerVersion = 'legacy' | '2026'
+export type InnerVersion = 'legacy' | '2026' | '2026-11-05'
 
 // 指引第三节总装图及 A/C/D 单件图，毫米。桌体索引中的 strip 仅用于确定中心与长轴。
 const FRAME = { length: 680, width: 135, height: 30, clearLength: 670, clearWidth: 125 }

@@ -39,6 +39,7 @@ import {
   storeDisplayFiles,
   tableShots,
 } from './common.ts'
+import { currentDisplayRules, savedRuleVersion } from './importer.ts'
 import { detectTables } from './detect.ts'
 import { loadInnerTrayImages } from './inner-trays.ts'
 
@@ -54,6 +55,12 @@ async function requireTask(db: Database, id: string): Promise<TaskRow> {
     .from(displayTasks)
     .where(and(eq(displayTasks.id, id), isNull(displayTasks.deletedAt)))
   if (!row) throw notFound('展陈任务')
+  const state = DisplayTaskStateSchema.parse(row.state)
+  if (!state.edits.ruleVersion) {
+    const version = await savedRuleVersion(db, row.updatedAt, row.exports[0]?.ruleVersion)
+    if (version)
+      return { ...row, state: { ...state, edits: { ...state.edits, ruleVersion: version } } }
+  }
   return row
 }
 
@@ -122,11 +129,15 @@ export async function createTask(
   input: DisplayTaskCreate,
 ): Promise<DisplayTask> {
   authorize(ctx.actor, 'display:write')
+  const { ruleVersion, ...fields } = input
+  const selected = ruleVersion ? await requireRules(db, ruleVersion) : await currentDisplayRules(db)
   const [row] = await db
     .insert(displayTasks)
     .values({
-      ...input,
-      state: DisplayTaskStateSchema.parse({ edits: emptyDisplayEdits(input.siStyle) }),
+      ...fields,
+      state: DisplayTaskStateSchema.parse({
+        edits: { ...emptyDisplayEdits(input.siStyle), ruleVersion: selected?.version },
+      }),
     })
     .returning()
   if (!row) throw new Error('Display task insert returned no row')
@@ -166,7 +177,18 @@ export async function updateTask(
 ): Promise<DisplayTask> {
   authorize(ctx.actor, 'display:write')
   const row = await requireTask(db, id)
-  return toTask(db, await save(db, row, revision, input))
+  if (input.state?.edits.ruleVersion) await requireRules(db, input.state.edits.ruleVersion)
+  const state = input.state ?? DisplayTaskStateSchema.parse(row.state)
+  // An editor opened before date selection existed does not send this field.
+  const ruleVersion =
+    state.edits.ruleVersion ?? DisplayTaskStateSchema.parse(row.state).edits.ruleVersion
+  return toTask(
+    db,
+    await save(db, row, revision, {
+      ...input,
+      state: { ...state, edits: { ...state.edits, ruleVersion } },
+    }),
+  )
 }
 
 export async function deleteTask(db: Database, ctx: RequestContext, id: string): Promise<void> {
@@ -265,7 +287,8 @@ export async function detect(
   if (!row.planFileId || !row.planWidth || !row.planHeight) {
     throw new AppError('INVALID_STATE', '请先上传平面图')
   }
-  const rules = (await requireRules(db)).rules
+  const rules = (await requireRules(db, DisplayTaskStateSchema.parse(row.state).edits.ruleVersion))
+    .rules
   const plan = {
     data: await readPicture(db, roots, row.planFileId),
     width: row.planWidth,
@@ -314,7 +337,7 @@ export async function exportTask(
   if (!state.tables.some((t) => t.kind === 'island') && !state.tables.length) {
     throw new AppError('INVALID_STATE', '平面图上还没有中岛桌或边桌，请先识别或手动添加')
   }
-  const ruleSet = await requireRules(db)
+  const ruleSet = await requireRules(db, state.edits.ruleVersion)
   const rules = ruleSet.rules
   const tables = planTaskTables(rules, {
     market: row.market,

@@ -18,7 +18,7 @@ import { registerStoredFile, writeStorageFile } from '../../lib/stored-files.ts'
 import { buildDisplayChecklist } from './checklist.ts'
 import { buildDisplayDeck, deckImage } from './deck.ts'
 import type { DeckImage, DisplayDeckInput } from './deck.ts'
-import { currentDisplayRules } from './importer.ts'
+import { currentDisplayRules, displayRuleVersions } from './importer.ts'
 import { DISPLAY_RESOURCE_DIR } from './workbook.ts'
 
 const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
@@ -27,18 +27,20 @@ const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const KEEP_EXPORTS = 10
 
 /** The rules in force, or a clear message that `pnpm display:import` has not run. */
-export async function requireRules(db: Database) {
-  const row = await currentDisplayRules(db)
+export async function requireRules(db: Database, version?: string) {
+  const row = await currentDisplayRules(db, version)
+  if (!row && version) throw new AppError('NOT_FOUND', `没有找到展陈版本 ${version}`)
   if (!row) {
     throw new AppError('INVALID_STATE', '还没有导入展陈规则，请先运行 pnpm display:import')
   }
   return row
 }
 
-export async function rulesView(db: Database): Promise<DisplayRulesView> {
-  const row = await requireRules(db)
+export async function rulesView(db: Database, version?: string): Promise<DisplayRulesView> {
+  const row = await requireRules(db, version)
   return {
     version: row.version,
+    versions: await displayRuleVersions(db),
     importedAt: row.importedAt.toISOString(),
     rules: row.rules,
     photos: row.rules.photos.flatMap((p) =>

@@ -29,7 +29,14 @@ function productGraphic(unit: string | null, ctx: TableViewContext) {
   const photo = unit === 'GO 3S 复古' || (ctx.si === 'SI2.0' && unit === 'Toast')
   const render =
     ctx.si === 'SI1.0'
-      ? ['hero-X5', 'scene-X5', 'scene-GO Ultra', 'scene-GO Ultra HK', 'GO Ultra HK'].includes(unit)
+      ? [
+          'Toast',
+          'hero-X5',
+          'scene-X5',
+          'scene-GO Ultra',
+          'scene-GO Ultra HK',
+          'GO Ultra HK',
+        ].includes(unit)
       : ['scene-Luna Ultra', 'scene-X6', 'scene-X6-opt'].includes(unit)
   if (!photo && !render) return
   const source = unit === 'scene-X6-opt' ? 'scene-X6' : unit
@@ -129,6 +136,7 @@ export function snapshotTable(
       table,
       end: ctx.end,
       contents: slotContents(table, ctx),
+      ...(ctx.innerVersion ? { innerVersion: ctx.innerVersion } : {}),
       names: options.names,
       body: await bodyFor(table, ctx.si),
     })

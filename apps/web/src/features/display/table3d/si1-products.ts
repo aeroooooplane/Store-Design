@@ -11,6 +11,10 @@ const shared = {
   'X5+X4 Air': 'double',
   AP1: 'ace',
   AP2: 'ace',
+  AP3: 'ace',
+  'AP3 创作者': 'ace',
+  'AP3 玩拍': 'AP3 玩拍',
+  'AP3 玩拍/大师': 'AP3 玩拍/大师',
   'AP2 街拍': 'AP2 街拍',
   'AP2 大师': 'AP2 大师',
   'GO Ultra': 'go-ultra',
@@ -35,6 +39,7 @@ const dedicated = [
   'GO Ultra-v1',
   'GO Ultra HK',
   'Snap',
+  'Toast',
   'scene-X5',
   'scene-GO Ultra',
   'scene-GO Ultra HK',
@@ -87,6 +92,45 @@ function printedDisc(
     face.material.map = texture
     face.material.color.set(0xffffff)
   }
+}
+
+// SI1 Toast, December guide render: mounted landscape sample, freestanding portrait
+// sample and tether on the left insert. The price card occupies the right insert.
+function toast(p: Parts, graphic: HTMLImageElement | null) {
+  p.box(0.096, 0.139, 0.003, -0.086, 0.078, -0.05, silver, 0.002)
+  p.box(0.051, 0.004, 0.035, 0.017, 0.01, -0.006, ivory, 0.002)
+  p.box(0.014, 0.012, 0.01, 0.017, 0.017, -0.012, ivory)
+  p.box(0.079, 0.003, 0.041, -0.096, 0.01, 0.03, ivory, 0.004)
+  p.box(0.06, 0.001, 0.005, -0.096, 0.012, 0.03, silver, 0.002)
+  const tether = p.part(new THREE.TorusGeometry(0.008, 0.0015, 8, 32), ivory, -0.041, 0.01, 0.032)
+  tether.rotation.x = Math.PI / 2
+  function screen(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    crop: readonly [number, number, number, number],
+  ) {
+    p.box(w, h, 0.008, x, y, z, ivory, 0.003)
+    const face = p.part(
+      new THREE.PlaneGeometry(w * 0.84, h * 0.81),
+      graphic ? 0xffffff : glass,
+      x,
+      y,
+      z + 0.0041,
+    )
+    if (graphic) {
+      const texture = new THREE.Texture(graphic)
+      texture.colorSpace = THREE.SRGBColorSpace
+      texture.repeat.set(crop[2] / 1280, crop[3] / 706)
+      texture.offset.set(crop[0] / 1280, 1 - (crop[1] + crop[3]) / 706)
+      texture.needsUpdate = true
+      face.material.map = texture
+    }
+  }
+  screen(-0.086, 0.099, -0.043, 0.067, 0.044, [490, 221, 140, 92])
+  screen(0.017, 0.058, -0.012, 0.049, 0.073, [777, 301, 89, 143])
 }
 
 function goShelf(p: Parts, unit: Unit) {
@@ -233,6 +277,8 @@ export function makeSi1Tray(
     assembly.scale.setScalar(scale)
     assembly.position.set(scene ? 0 : -0.043, 0.006, 0)
     group.add(assembly)
+  } else if (unit === 'Toast') {
+    toast(p, graphic)
   } else if (unit === 'GO 3S 复古') {
     const retro = new THREE.Group()
     retro.scale.setScalar(0.00084)

@@ -8,13 +8,12 @@ describe('SI2.0 产品托盘', () => {
     for (const unit of ['X5', 'X6', 'X4 Air']) expect(productTray('SI2.0', unit)).toBe('single')
     expect(productTray('SI2.0', 'X5+X4 Air')).toBe('double')
     expect(productTray('SI2.0', 'scene-X6')).toBe('scene')
-    expect(productTray('SI2.0', 'AP2')).toBe('ace')
+    for (const unit of ['AP2', 'AP3', 'AP3 创作者']) expect(productTray('SI2.0', unit)).toBe('ace')
     expect(productTray('SI2.0', 'Mic Pro')).toBe('mic-pro')
     expect(productTray('SI2.0', 'GO Ultra')).toBe('go-ultra')
     expect(productTray('SI2.0', 'scene-X6-opt')).toBe('scene-optimized')
     expect(productTray('SI2.0', 'AP1')).toBe('ace')
     for (const unit of [null, '未知款']) expect(productTray('SI2.0', unit)).toBeUndefined()
-    expect(productTray('SI1.0', 'Toast')).toBeUndefined()
   })
   it.each([
     ['portrait', 'L1', 'left', -1, 0],
@@ -59,6 +58,8 @@ it.each([
   'GO 3S 复古',
   'AP2 大师',
   'AP2 街拍',
+  'AP3 玩拍',
+  'AP3 玩拍/大师',
 ] as const)('将四桌选款 %s 装到一个可旋转的实体托盘', (unit) => {
   expect(productTray('SI2.0', unit)).toBe(unit)
   const group = new Group()
@@ -96,6 +97,10 @@ describe('SI1.0 产品托盘', () => {
     'AP1',
     'AP2 街拍',
     'AP2 大师',
+    'AP3',
+    'AP3 创作者',
+    'AP3 玩拍',
+    'AP3 玩拍/大师',
     'GO3S',
     'GO 3S 复古',
     'GO Ultra-v1',
@@ -105,6 +110,7 @@ describe('SI1.0 产品托盘', () => {
     'Link2',
     'Mic Pro',
     'Snap',
+    'Toast',
   ]
   it.each(units)('%s 在关闭图片时仍生成可拾取且位于底座范围内的实体', (unit) => {
     const selection = productTray('SI1.0', unit)
@@ -116,7 +122,7 @@ describe('SI1.0 产品托盘', () => {
     expect(Math.max(bounds.max.z, -bounds.min.z)).toBeLessThanOrEqual(depth / 2 + 0.001)
   })
   it('未选位和未登记的版本保留原有回退', () => {
-    for (const id of [null, 'Toast', 'scene-X6-opt', '未知'])
+    for (const id of [null, 'scene-X6-opt', '未知'])
       expect(productTray('SI1.0', id)).toBeUndefined()
     expect(productTray('SI2.0', 'hero-X5')).toBeUndefined()
   })

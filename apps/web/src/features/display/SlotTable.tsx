@@ -3,6 +3,7 @@ import { ArrowDown } from 'lucide-react'
 import {
   DISPLAY_ORIENTATION_LABELS,
   displayChoices,
+  innerPictureEdition,
   summarizeDisplay,
   summarizeDisplayModules,
 } from '@store/shared'
@@ -70,12 +71,7 @@ export function SlotTable({
       photos,
       si,
       end,
-      innerVersion:
-        si === 'SI2.0' &&
-        edits.moduleScheme === 'draft-2026' &&
-        rules.seatModules.some((m) => m.si === si && m.scheme === edits.moduleScheme)
-          ? '2026'
-          : 'legacy',
+      innerVersion: innerPictureEdition(rules, si, edits.moduleScheme),
     }),
     [rules, photos, si, end, edits.moduleScheme],
   )
