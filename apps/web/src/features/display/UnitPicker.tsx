@@ -1,3 +1,4 @@
+import { trayName } from './tray-name.ts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { DisplayRules, DisplayRulesView, SiStyle } from '@store/shared'
 import { displayChoices } from '@store/shared'
@@ -81,6 +82,7 @@ export function UnitPicker({
     {
       id: null,
       label: '待定',
+      shortName: '待定',
       specification: '',
       status: '',
       source: '',
@@ -89,12 +91,18 @@ export function UnitPicker({
     ...displayChoices(rules, si).map((u) => ({
       id: u.id,
       label: u.label,
+      shortName: trayName(u.id, u.label),
       specification: u.specification,
       status: u.status,
       source: u.source,
       url: photoOf(photos, u.id, si)?.url ?? null,
     })),
   ]
+  const visibleChoices = choices.filter((c) =>
+    `${c.shortName} ${c.label} ${c.specification}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  )
   return (
     <div
       ref={box}
@@ -125,38 +133,31 @@ export function UnitPicker({
         />
       )}
       <div className="unit-picker-grid">
-        {choices
-          .filter((c) =>
-            `${c.label} ${c.specification}`.toLowerCase().includes(search.toLowerCase()),
-          )
-          .map((c) => (
-            <button
-              key={c.id ?? ''}
-              type="button"
-              aria-label={c.label}
-              aria-pressed={c.id === target.current}
-              title={[c.label, c.specification, c.status, c.source].filter(Boolean).join(' · ')}
-              onClick={() => onPick(c.id)}
-            >
-              <span className="unit-picker-photo">
-                {c.url ? (
-                  <img src={c.url} alt="" loading="lazy" />
-                ) : (
-                  <span>{c.id ? '暂无图片' : '—'}</span>
-                )}
-              </span>
-              <span className="unit-picker-name">{c.label}</span>
-              {!contained && c.specification && (
-                <span className="unit-picker-spec">{c.specification}</span>
+        {visibleChoices.map((c) => (
+          <button
+            key={c.id ?? ''}
+            type="button"
+            aria-label={c.shortName}
+            aria-pressed={c.id === target.current}
+            title={[c.label, c.specification, c.status, c.source].filter(Boolean).join(' · ')}
+            onClick={() => onPick(c.id)}
+          >
+            <span className="unit-picker-photo">
+              {c.url ? (
+                <img src={c.url} alt="" loading="lazy" />
+              ) : (
+                <span>{c.id ? '暂无图片' : '—'}</span>
               )}
-              {!contained && c.status && <span className="unit-picker-status">{c.status}</span>}
-            </button>
-          ))}
+            </span>
+            <span className="unit-picker-name">{c.shortName}</span>
+            {!contained && c.specification && (
+              <span className="unit-picker-spec">{c.specification}</span>
+            )}
+            {!contained && c.status && <span className="unit-picker-status">{c.status}</span>}
+          </button>
+        ))}
       </div>
-      {contained &&
-        !choices.some((c) =>
-          `${c.label} ${c.specification}`.toLowerCase().includes(search.toLowerCase()),
-        ) && <p className="notice">没有匹配产品。</p>}
+      {contained && visibleChoices.length === 0 && <p className="notice">没有匹配产品。</p>}
     </div>
   )
 }

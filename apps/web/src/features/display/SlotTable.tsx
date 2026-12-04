@@ -8,6 +8,7 @@ import {
   summarizeDisplayModules,
 } from '@store/shared'
 import { photoOf } from './photos.ts'
+import { trayName } from './tray-name.ts'
 import { UnitPicker } from './UnitPicker.tsx'
 import type { PickerTarget } from './UnitPicker.tsx'
 import { Table3DCard } from './table3d/Table3DCard.tsx'
@@ -106,7 +107,7 @@ export function SlotTable({
     const edited = edits.slots[t.sourceId]?.[code] !== undefined
     const photo = photoOf(photos, s.unit, si)
     const product = s.unit ? (labelOf.get(s.unit) ?? s.unit) : '待定'
-    const name = compact ? product : (s.unit && choices.get(s.unit)?.specification) || product
+    const name = trayName(s.unit, product)
     const specification = s.unit && choices.get(s.unit)?.specification
     const detail =
       specification && specification !== product ? `${specification} · ${product}` : product

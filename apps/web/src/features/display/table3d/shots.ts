@@ -10,6 +10,7 @@ import type {
 } from '@store/shared'
 import { productTray } from './product-tray.ts'
 import type { InnerVersion } from './inner-trays.ts'
+import { trayName } from '../tray-name.ts'
 import { photoOf } from '../photos.ts'
 import { bodyFor } from './bodies.ts'
 import { buildTableScene, pictureRect, slotPoints, stripRect } from './scene.ts'
@@ -45,8 +46,14 @@ function productGraphic(unit: string | null, ctx: TableViewContext) {
   )?.url
 }
 
-export function slotContents(table: DisplayTable, ctx: TableViewContext): SlotContent[] {
-  const labelOf = new Map(ctx.rules.units.map((u) => [u.id, u.label]))
+export function slotContents(
+  table: DisplayTable,
+  ctx: TableViewContext,
+  names: 'preview' | 'full',
+): SlotContent[] {
+  const labelOf = new Map(
+    ctx.rules.units.map((u) => [u.id, names === 'preview' ? trayName(u.id, u.label) : u.label]),
+  )
   return table.slots.map((s) => ({
     slot: s.slot,
     hero: s.hero,
@@ -74,7 +81,7 @@ export const viewKey = (table: DisplayTable, ctx: TableViewContext, names: boole
     ctx.end,
     ctx.innerVersion,
     names,
-    slotContents(table, ctx),
+    slotContents(table, ctx, 'preview'),
   ])
 
 export interface TableSnapshot {
@@ -135,7 +142,7 @@ export function snapshotTable(
     const built = await buildTableScene({
       table,
       end: ctx.end,
-      contents: slotContents(table, ctx),
+      contents: slotContents(table, ctx, 'full'),
       ...(ctx.innerVersion ? { innerVersion: ctx.innerVersion } : {}),
       names: options.names,
       body: await bodyFor(table, ctx.si),

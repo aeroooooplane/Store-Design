@@ -148,7 +148,7 @@ export function Table3DCard({ table, ctx, onSlotClick, showText, showImages }: T
         buildTableScene({
           table,
           end: ctx.end,
-          contents: slotContents(table, ctx),
+          contents: slotContents(table, ctx, 'preview'),
           names: showText,
           showImages,
           hideSlotText: !showText,
