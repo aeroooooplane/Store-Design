@@ -180,3 +180,11 @@
 .lightbox-properties .lightbox-row:has(.cp-position-panel.is-open) > .lightbox-field {
   visibility: hidden;
 }
+
+.compact-properties.standard-signage .cp-position-panel {
+  inset: 0;
+  border-radius: 14px;
+}
+.compact-properties.standard-signage .cp-position-panel .cp-row {
+  margin-top: 0;
+}
