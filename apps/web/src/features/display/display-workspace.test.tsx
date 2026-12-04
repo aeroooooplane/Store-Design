@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { DisplayTaskStateSchema, planTaskTables } from '@store/shared'
-import type { DisplayRules } from '@store/shared'
+import type { DisplayRules, DisplayRulesView } from '@store/shared'
 import { DisplayCanvas } from './DisplayCanvas.tsx'
 import { SlotTable } from './SlotTable.tsx'
+import { DisplaySettings } from './DisplaySettings.tsx'
+import { PptViewsSelect } from './PptViewsSelect.tsx'
 import { MarkedPicture } from './MarkedPicture.tsx'
 
 vi.mock('./table3d/Table3DCard.tsx', () => ({
@@ -202,3 +204,58 @@ it('满铺默认不变，可查看完整效果图访问边缘编号，切换不�
   expect(document.querySelector('.marked-picture-cover')).toBeTruthy()
   expect(onPick).not.toHaveBeenCalled()
 })
+
+it('导出页型短名称仍映射既有值', () => {
+  const change = vi.fn()
+  render(<PptViewsSelect value="both" onChange={change} />)
+  const select = screen.getByRole('combobox', { name: '导出' })
+  expect(
+    within(select)
+      .getAllByRole('option')
+      .map((option) => [option.textContent, option.getAttribute('value')]),
+  ).toEqual([
+    ['平面+三维', 'both'],
+    ['三维', '3d'],
+    ['平面', 'plan'],
+  ])
+  fireEvent.change(select, { target: { value: 'plan' } })
+  expect(change).toHaveBeenCalledWith('plan')
+  fireEvent.change(select, { target: { value: '3d' } })
+  expect(change).toHaveBeenLastCalledWith('3d')
+})
+
+it.each(['landscape', 'portrait'] as const)(
+  '旧自动方向显示实际 %s，手动切换保留其余编辑',
+  (inferred) => {
+    const edits = DisplayTaskStateSchema.parse({}).edits
+    const change = vi.fn()
+    render(
+      <DisplaySettings
+        view={
+          { version: rules.version, rules, photos: [], versions: [] } as unknown as DisplayRulesView
+        }
+        edits={edits}
+        inferredOrientation={inferred}
+        onChange={change}
+        onVersion={() => {}}
+      />,
+    )
+    const group = screen.getByRole('group', { name: '统一陈列方向' })
+    expect(within(group).queryByRole('button', { name: '自动' })).toBeNull()
+    expect(
+      within(group)
+        .getByRole('button', { name: inferred === 'portrait' ? '竖版' : '横版' })
+        .getAttribute('aria-pressed'),
+    ).toBe('true')
+    expect(screen.queryByRole('group', { name: '统一横版端头' }) !== null).toBe(
+      inferred === 'landscape',
+    )
+    fireEvent.click(
+      within(group).getByRole('button', { name: inferred === 'portrait' ? '横版' : '竖版' }),
+    )
+    expect(change).toHaveBeenCalledWith({
+      ...edits,
+      orientation: inferred === 'portrait' ? 'landscape' : 'portrait',
+    })
+  },
+)

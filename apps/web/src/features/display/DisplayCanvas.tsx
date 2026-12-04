@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowLeftRight, Maximize } from 'lucide-react'
+import { Maximize } from 'lucide-react'
 import { DisplayPictureFit } from './display-picture-fit.ts'
 
 /** Both views stay mounted; swapping changes only their slots, never table selection. */
@@ -89,15 +89,6 @@ export function DisplayCanvas({
             {whole ? '满铺显示' : '完整图'}
           </button>
         )}
-        <button
-          type="button"
-          className="display-swap with-icon"
-          onClick={() => setPreferred(main === 'plan' ? 'picture' : 'plan')}
-          title="交换主视图与缩略图"
-        >
-          <ArrowLeftRight size={14} aria-hidden="true" />
-          {main === 'plan' ? '效果图' : '平面图'}
-        </button>
       </div>
     </section>
   )
