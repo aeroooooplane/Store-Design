@@ -22,6 +22,7 @@ const STATUS_TABS: { value: ProjectListParams['status']; label: string }[] = [
 
 export function ProjectListPage() {
   const [status, setStatus] = useState<ProjectListParams['status']>('active')
+  const [deleteId, setDeleteId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const q = useDeferredValue(search)
@@ -56,6 +57,7 @@ export function ProjectListPage() {
               type="button"
               aria-pressed={status === tab.value}
               onClick={() => {
+                setDeleteId(null)
                 setStatus(tab.value)
                 setPage(1)
               }}
@@ -96,6 +98,7 @@ export function ProjectListPage() {
           placeholder="按名称搜索"
           value={search}
           onChange={(e) => {
+            setDeleteId(null)
             setSearch(e.target.value)
             setPage(1)
           }}
@@ -175,24 +178,43 @@ export function ProjectListPage() {
                             导出
                           </a>
                         )}
-                        <button
-                          type="button"
-                          className="icon-button"
-                          aria-label="移入回收站"
-                          title="移入回收站"
-                          disabled={setDeleted.isPending}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                `确定把「${project.name}」移入回收站吗？之后可在“回收站”中恢复。`,
-                              )
-                            ) {
-                              setDeleted.mutate({ project, deleted: true })
-                            }
-                          }}
-                        >
-                          <Trash2 size={16} aria-hidden="true" />
-                        </button>
+                        {deleteId === project.id ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={setDeleted.isPending}
+                              onClick={() =>
+                                setDeleted.mutate(
+                                  { project, deleted: true },
+                                  { onSuccess: () => setDeleteId(null) },
+                                )
+                              }
+                            >
+                              {setDeleted.isPending ? '正在删除…' : '确认删除'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={setDeleted.isPending}
+                              onClick={() => setDeleteId(null)}
+                            >
+                              取消
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            className="icon-button"
+                            aria-label="移入回收站"
+                            title="移入回收站"
+                            disabled={setDeleted.isPending}
+                            onClick={() => {
+                              setDeleted.reset()
+                              setDeleteId(project.id)
+                            }}
+                          >
+                            <Trash2 size={16} aria-hidden="true" />
+                          </button>
+                        )}
                       </>
                     ) : (
                       <button
@@ -215,13 +237,27 @@ export function ProjectListPage() {
 
       {pages > 1 ? (
         <nav className="pager" aria-label="分页">
-          <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => {
+              setDeleteId(null)
+              setPage(page - 1)
+            }}
+          >
             上一页
           </button>
           <span>
             第 {page} / {pages} 页，共 {total} 个
           </span>
-          <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>
+          <button
+            type="button"
+            disabled={page >= pages}
+            onClick={() => {
+              setDeleteId(null)
+              setPage(page + 1)
+            }}
+          >
             下一页
           </button>
         </nav>
