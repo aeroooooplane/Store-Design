@@ -23,6 +23,7 @@ export function DisplayTasksPage() {
   const create = useCreateDisplayTask()
   const remove = useDeleteDisplayTask()
   const navigate = useNavigate()
+  const [deleteId, setDeleteId] = useState<string | null>(null)
   const [form, setForm] = useState<DisplayTaskCreate>({
     name: '',
     market: 'domestic',
@@ -94,7 +95,7 @@ export function DisplayTasksPage() {
           新建展陈方案
         </button>
       </form>
-      <ErrorMessage error={create.error ?? remove.error ?? tasks.error} />
+      <ErrorMessage error={create.error ?? tasks.error} />
       <p className="hint">
         上传门店图纸（或平面图与效果图）生成展陈方案，不需要先建项目。系统内项目的展陈方案在其渲染阶段的“展陈”页签生成。
       </p>
@@ -123,17 +124,39 @@ export function DisplayTasksPage() {
                 <td>{t.tables} 张</td>
                 <td>{formatDateTime(t.updatedAt)}</td>
                 <td className="actions">
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label={`删除 ${t.name}`}
-                    title="删除"
-                    onClick={() => {
-                      if (window.confirm(`删除展陈方案“${t.name}”？`)) remove.mutate(t.id)
-                    }}
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
+                  {deleteId === t.id ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={remove.isPending}
+                        onClick={() => remove.mutate(t.id, { onSuccess: () => setDeleteId(null) })}
+                      >
+                        {remove.isPending ? '正在删除…' : '确认删除'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={remove.isPending}
+                        onClick={() => setDeleteId(null)}
+                      >
+                        取消
+                      </button>
+                      <ErrorMessage error={remove.error} />
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label={`删除 ${t.name}`}
+                      title="删除"
+                      disabled={remove.isPending}
+                      onClick={() => {
+                        remove.reset()
+                        setDeleteId(t.id)
+                      }}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
