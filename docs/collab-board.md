@@ -138,6 +138,8 @@ UI #145：圆点径向历史图已完成实现与验收（专项 21 项、全仓
 
 ## 3. 进行中的工作（开工前登记，完成后删除该行）
 
+> 2026-12-04 Codex UI：`codex/display-picker-thumbnail-20261204`，精简 UnitPicker 顶部与说明、缩略图隐藏桌号。范围 UnitPicker.tsx、display-workspace.css、相关测试与说明；已报备并合流托盘短名主线；1245 项全仓、20 项专项、六宽度与矮窗口浏览器通过，待 PR/CI。无迁移、接口、规则、资源或依赖变更。
+
 > 展陈工作区UI，codex/display-workspace-20261204：DisplayTaskPage、DisplayPanel、SlotTable/UnitPicker、独立display工作区组件样式、RenderStage条件右栏和相关测试。主窗口已确认无占用冲突，项目仅展陈模式切右栏，不新增顶栏。无接口、规则、资源、依赖或迁移变更。
 
 > 2026-12-04，Codex 海外英文灯箱，分支 `codex/lightbox-overseas-20261204`，工作树 `D:/Store-Design-worktrees/lightbox-overseas-20261204`。认领 lightbox模块/英文素材及测试、editor-state.ts（海外新建默认）、white-scene.ts、wall-picture.ts、lightbox-texture.ts（按市场传递与缓存）、shared/catalog/lightbox.ts（按市场名称）。保留旧方案、自定义上传及#333锚点，无API字段/生成文件/迁移/依赖或共享资源写入。用户已确认AP3采用原产品图+英文品牌/产品名，不放宣传语；其余四款读取官方英文PDF。

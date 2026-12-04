@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { DisplayTaskStateSchema, planTaskTables } from '@store/shared'
 import type { DisplayRules, DisplayRulesView } from '@store/shared'
 import { DisplayCanvas } from './DisplayCanvas.tsx'
+import { UnitPicker } from './UnitPicker.tsx'
 import { SlotTable } from './SlotTable.tsx'
 import { DisplaySettings } from './DisplaySettings.tsx'
 import { PptViewsSelect } from './PptViewsSelect.tsx'
@@ -63,11 +64,11 @@ it('直接点击小图交换主次，保留图片挂载；点击编号只选桌'
   )
   render(<DisplayCanvas title="门店" hasPicture plan={plan} picture={<p>效果内容</p>} />)
   const node = screen.getByText('平面内容')
-  fireEvent.click(screen.getByRole('button', { name: '编号A' }))
-  expect(selected).toHaveBeenCalledOnce()
   expect(document.querySelector('.display-primary')?.textContent).toBe('效果内容')
   fireEvent.click(screen.getByRole('button', { name: '点击小图切换到平面图' }))
   expect(document.querySelector('.display-primary')?.contains(node)).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: '编号A' }))
+  expect(selected).toHaveBeenCalledOnce()
   fireEvent.click(screen.getByRole('button', { name: '点击小图切换到效果图' }))
   expect(screen.getByText('平面内容')).toBe(node)
 })
@@ -259,3 +260,52 @@ it.each(['landscape', 'portrait'] as const)(
     })
   },
 )
+
+it('紧凑选款的搜索与图标关闭同组，关闭后恢复原托盘焦点', () => {
+  function Harness() {
+    const [open, setOpen] = useState(false)
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          更换托盘
+        </button>
+        {open && (
+          <UnitPicker
+            contained
+            rules={{
+              ...rules,
+              units: [
+                ...rules.units,
+                { id: 'Flow2', label: 'Flow 2 & Pro 展示组合', products: [], tray: 't' },
+              ],
+            }}
+            photos={[]}
+            si="SI1.0"
+            target={{ title: 'A桌 T1', slot: 'T1', current: 'a', at: { x: 0, y: 0 } }}
+            onPick={() => setOpen(false)}
+            onClose={() => setOpen(false)}
+          />
+        )}
+      </>
+    )
+  }
+  render(<Harness />)
+  const trigger = screen.getByRole('button', { name: '更换托盘' })
+  trigger.focus()
+  fireEvent.click(trigger)
+  const search = screen.getByRole('searchbox', { name: '搜索陈列产品' })
+  expect(document.activeElement).toBe(search)
+  fireEvent.change(search, { target: { value: '新品' } })
+  expect(screen.getByRole('button', { name: '新品' })).toBeTruthy()
+  for (const value of ['Flow2/Pro', '展示组合']) {
+    fireEvent.change(search, { target: { value } })
+    expect(screen.getByRole('button', { name: 'Flow2/Pro' }).getAttribute('title')).toContain(
+      'Flow 2 & Pro 展示组合',
+    )
+  }
+  const close = screen.getByRole('button', { name: '关闭产品选择' })
+  expect(close.parentElement).toBe(search.parentElement)
+  fireEvent.click(close)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(document.activeElement).toBe(trigger)
+})

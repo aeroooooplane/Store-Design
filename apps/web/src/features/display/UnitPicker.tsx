@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { trayName } from './tray-name.ts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { DisplayRules, DisplayRulesView, SiStyle } from '@store/shared'
@@ -111,26 +112,40 @@ export function UnitPicker({
       aria-label={`${target.title} 选择陈列内容`}
       style={contained ? undefined : { left: place.left, top: place.top }}
     >
-      <header>
-        <strong>{target.title}</strong>
-        {!contained && <span className="hint">选择陈列内容</span>}
-        <button type="button" className="link-button" onClick={onClose}>
-          关闭
-        </button>
-      </header>
-      <p className="hint unit-picker-count" hidden={contained}>
-        {si} · {choices.length - 1} 个陈列选项 ·{' '}
-        {(rules.catalog ?? []).filter((c) => c.si === si).length || choices.length - 1}{' '}
-        个来源规格；每次选择占 1 个托盘位
-      </p>
-      {contained && (
-        <input
-          type="search"
-          aria-label="搜索陈列产品"
-          placeholder="搜索产品"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+      {contained ? (
+        <div className="unit-picker-search">
+          <input
+            type="search"
+            aria-label="搜索陈列产品"
+            placeholder="搜索产品"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="关闭产品选择"
+            title="关闭"
+            onClick={onClose}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+        <>
+          <header>
+            <strong>{target.title}</strong>
+            <span className="hint">选择陈列内容</span>
+            <button type="button" className="link-button" onClick={onClose}>
+              关闭
+            </button>
+          </header>
+          <p className="hint unit-picker-count">
+            {si} · {choices.length - 1} 个陈列选项 ·{' '}
+            {(rules.catalog ?? []).filter((c) => c.si === si).length || choices.length - 1}{' '}
+            个来源规格；每次选择占 1 个托盘位
+          </p>
+        </>
       )}
       <div className="unit-picker-grid">
         {visibleChoices.map((c) => (
@@ -139,7 +154,9 @@ export function UnitPicker({
             type="button"
             aria-label={c.shortName}
             aria-pressed={c.id === target.current}
-            title={[c.label, c.specification, c.status, c.source].filter(Boolean).join(' · ')}
+            title={[...new Set([c.shortName, c.label, c.specification, c.status, c.source])]
+              .filter(Boolean)
+              .join(' · ')}
             onClick={() => onPick(c.id)}
           >
             <span className="unit-picker-photo">
@@ -149,7 +166,7 @@ export function UnitPicker({
                 <span>{c.id ? '暂无图片' : '—'}</span>
               )}
             </span>
-            <span className="unit-picker-name">{c.shortName}</span>
+            {!contained && <span className="unit-picker-name">{c.shortName}</span>}
             {!contained && c.specification && (
               <span className="unit-picker-spec">{c.specification}</span>
             )}
