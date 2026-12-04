@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { DisplayPictureFit } from './display-picture-fit.ts'
 
 export interface PictureMark {
   id: string
@@ -20,6 +21,7 @@ interface MarkedPictureProps {
   onSelect?: ((id: string) => void) | undefined
   /** A click on the picture away from the labels (e.g. to place a new table). */
   onPick?: ((x: number, y: number) => void) | undefined
+  fit?: 'cover' | 'contain'
   className?: string
 }
 
@@ -38,8 +40,41 @@ export function MarkedPicture({
   onSelect,
   onPick,
   className,
+  fit: requestedFit,
 }: MarkedPictureProps) {
+  const viewportFit = useContext(DisplayPictureFit)
+  const fit = requestedFit === 'cover' ? viewportFit : requestedFit
   const box = useRef<HTMLDivElement>(null)
+  const viewport = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ width: 0, height: 0 })
+  const [natural, setNatural] = useState({ width: 0, height: 0 })
+  useEffect(() => {
+    if (!fit || !viewport.current) return
+    const el = viewport.current
+    const resize = () => setSize({ width: el.clientWidth, height: el.clientHeight })
+    const observer = new ResizeObserver(resize)
+    observer.observe(el)
+    resize()
+    return () => observer.disconnect()
+  }, [fit])
+  const scale =
+    natural.width && natural.height && size.width && size.height
+      ? (fit === 'cover' ? Math.max : Math.min)(
+          Math.max(1, size.width - (fit === 'contain' ? 36 : 0)) / natural.width,
+          Math.max(1, size.height - (fit === 'contain' ? 36 : 0)) / natural.height,
+        )
+      : 0
+  const pictureStyle =
+    fit && scale
+      ? {
+          position: 'absolute' as const,
+          width: natural.width * scale,
+          height: natural.height * scale,
+          left: (size.width - natural.width * scale) / 2,
+          top: (size.height - natural.height * scale) / 2,
+        }
+      : undefined
+
   const [dragging, setDragging] = useState<string | null>(null)
 
   const at = (event: { clientX: number; clientY: number }) => {
@@ -51,10 +86,11 @@ export function MarkedPicture({
     }
   }
 
-  return (
+  const picture = (
     <div
       ref={box}
-      className={`marked-picture${className ? ` ${className}` : ''}`}
+      style={pictureStyle}
+      className={`${fit ? 'marked-picture-content' : 'marked-picture'}${className ? ` ${className}` : ''}`}
       onPointerMove={(event) => {
         if (!dragging || !onMove) return
         const p = at(event)
@@ -69,7 +105,14 @@ export function MarkedPicture({
         if (p && onPick) onPick(p.x, p.y)
       }}
     >
-      <img src={src} alt={alt} draggable={false} />
+      <img
+        src={src}
+        alt={alt}
+        draggable={false}
+        onLoad={(e) =>
+          setNatural({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })
+        }
+      />
       {marks.map((m) => (
         <button
           key={m.id}
@@ -77,6 +120,8 @@ export function MarkedPicture({
           className={`picture-mark${m.tone === 'side' ? ' side' : ''}${m.id === selectedId ? ' selected' : ''}`}
           style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%` }}
           aria-label={m.label}
+          aria-pressed={m.id === selectedId}
+          onClick={() => onSelect?.(m.id)}
           title={onMove ? `${m.label}：拖动到桌子上` : m.label}
           onPointerDown={(event) => {
             event.preventDefault()
@@ -97,5 +142,12 @@ export function MarkedPicture({
         </button>
       ))}
     </div>
+  )
+  return fit ? (
+    <div ref={viewport} className={`marked-picture marked-picture-fit marked-picture-${fit}`}>
+      {picture}
+    </div>
+  ) : (
+    picture
   )
 }

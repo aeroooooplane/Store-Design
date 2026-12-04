@@ -14,6 +14,7 @@ export interface PickerTarget {
 
 interface UnitPickerProps {
   target: PickerTarget
+  contained?: boolean
   rules: DisplayRules
   photos: DisplayRulesView['photos']
   si: SiStyle
@@ -25,36 +26,56 @@ interface UnitPickerProps {
  * Chooses what a slot holds: every display unit with its tray picture and name (and 待定).
  * Opens next to the click, closes on a choice, Esc or a click elsewhere.
  */
-export function UnitPicker({ target, rules, photos, si, onPick, onClose }: UnitPickerProps) {
+export function UnitPicker({
+  target,
+  rules,
+  photos,
+  si,
+  onPick,
+  onClose,
+  contained = false,
+}: UnitPickerProps) {
   const box = useRef<HTMLDivElement>(null)
+  const closeRef = useRef(onClose)
+  const [search, setSearch] = useState('')
+  useEffect(() => {
+    closeRef.current = onClose
+  })
   const [place, setPlace] = useState({ left: target.at.x, top: target.at.y })
 
   // Keep the panel inside the window.
   useLayoutEffect(() => {
     const el = box.current
-    if (!el) return
+    if (!el || contained) return
     const { width, height } = el.getBoundingClientRect()
     setPlace({
       left: Math.max(8, Math.min(target.at.x, window.innerWidth - width - 8)),
       top: Math.max(8, Math.min(target.at.y, window.innerHeight - height - 8)),
     })
-  }, [target.at.x, target.at.y])
+  }, [target.at.x, target.at.y, contained])
 
   useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        closeRef.current()
+      }
     }
     const onDown = (event: PointerEvent) => {
-      if (box.current && !box.current.contains(event.target as Node)) onClose()
+      if (box.current && !box.current.contains(event.target as Node)) closeRef.current()
     }
     window.addEventListener('keydown', onKey)
     window.addEventListener('pointerdown', onDown, true)
-    box.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus()
+    box.current
+      ?.querySelector<HTMLElement>(contained ? 'input' : '[aria-pressed="true"]')
+      ?.focus({ preventScroll: true })
     return () => {
+      if (previous?.isConnected) previous.focus({ preventScroll: true })
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('pointerdown', onDown, true)
     }
-  }, [onClose])
+  }, [contained])
 
   const choices = [
     {
@@ -77,45 +98,65 @@ export function UnitPicker({ target, rules, photos, si, onPick, onClose }: UnitP
   return (
     <div
       ref={box}
-      className="unit-picker"
+      className={`unit-picker${contained ? ' unit-picker-contained' : ''}`}
       role="dialog"
       aria-label={`${target.title} 选择陈列内容`}
-      style={{ left: place.left, top: place.top }}
+      style={contained ? undefined : { left: place.left, top: place.top }}
     >
       <header>
         <strong>{target.title}</strong>
-        <span className="hint">选择陈列内容</span>
+        {!contained && <span className="hint">选择陈列内容</span>}
         <button type="button" className="link-button" onClick={onClose}>
           关闭
         </button>
       </header>
-      <p className="hint unit-picker-count">
+      <p className="hint unit-picker-count" hidden={contained}>
         {si} · {choices.length - 1} 个陈列选项 ·{' '}
         {(rules.catalog ?? []).filter((c) => c.si === si).length || choices.length - 1}{' '}
         个来源规格；每次选择占 1 个托盘位
       </p>
+      {contained && (
+        <input
+          type="search"
+          aria-label="搜索陈列产品"
+          placeholder="搜索产品"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      )}
       <div className="unit-picker-grid">
-        {choices.map((c) => (
-          <button
-            key={c.id ?? ''}
-            type="button"
-            aria-pressed={c.id === target.current}
-            title={c.source}
-            onClick={() => onPick(c.id)}
-          >
-            <span className="unit-picker-photo">
-              {c.url ? (
-                <img src={c.url} alt="" loading="lazy" />
-              ) : (
-                <span>{c.id ? '暂无图片' : '—'}</span>
+        {choices
+          .filter((c) =>
+            `${c.label} ${c.specification}`.toLowerCase().includes(search.toLowerCase()),
+          )
+          .map((c) => (
+            <button
+              key={c.id ?? ''}
+              type="button"
+              aria-label={c.label}
+              aria-pressed={c.id === target.current}
+              title={[c.label, c.specification, c.status, c.source].filter(Boolean).join(' · ')}
+              onClick={() => onPick(c.id)}
+            >
+              <span className="unit-picker-photo">
+                {c.url ? (
+                  <img src={c.url} alt="" loading="lazy" />
+                ) : (
+                  <span>{c.id ? '暂无图片' : '—'}</span>
+                )}
+              </span>
+              <span className="unit-picker-name">{c.label}</span>
+              {!contained && c.specification && (
+                <span className="unit-picker-spec">{c.specification}</span>
               )}
-            </span>
-            <span className="unit-picker-name">{c.label}</span>
-            {c.specification && <span className="unit-picker-spec">{c.specification}</span>}
-            {c.status && <span className="unit-picker-status">{c.status}</span>}
-          </button>
-        ))}
+              {!contained && c.status && <span className="unit-picker-status">{c.status}</span>}
+            </button>
+          ))}
       </div>
+      {contained &&
+        !choices.some((c) =>
+          `${c.label} ${c.specification}`.toLowerCase().includes(search.toLowerCase()),
+        ) && <p className="notice">没有匹配产品。</p>}
     </div>
   )
 }

@@ -116,6 +116,8 @@ export function RenderStage({
   const display = useNodeDisplay(node.id)
   const displayRules = useDisplayRules(display.data?.ruleVersion ?? undefined)
   const hasDisplay = (display.data?.tables.length ?? 0) > 0
+  const [displaySelected, setDisplaySelected] = useState<string | null>(null)
+  const [displayView, setDisplayView] = useState<string | null>(null)
   const [withDisplay, setWithDisplay] = useState(true)
   const deliveries = useDeliveries(node.id)
   const createDelivery = useCreateDelivery(node.id)
@@ -500,6 +502,10 @@ export function RenderStage({
                 layout={layout}
                 assets={assets}
                 exportPlan={exportDisplayPlan}
+                region="canvas"
+                selectedId={displaySelected}
+                onSelect={setDisplaySelected}
+                cameraId={displayView ?? selected?.id}
               />
             )}
             {show === 'image' && (
@@ -582,135 +588,151 @@ export function RenderStage({
         </section>
       }
       right={
-        <>
-          <div className="wb-card render-controls">
-            <StagePanel
-              title="渲染阶段"
-              status={
-                progress ? (
-                  <span className="tag render-status" role="status">
-                    正在渲染 {progress.done}/{progress.total}
+        show === 'display' ? (
+          <DisplayPanel
+            project={project}
+            node={node}
+            space={space}
+            layout={layout}
+            assets={assets}
+            exportPlan={exportDisplayPlan}
+            region="sidebar"
+            selectedId={displaySelected}
+            onSelect={setDisplaySelected}
+            cameraId={displayView ?? selected?.id}
+            onCameraId={setDisplayView}
+          />
+        ) : (
+          <>
+            <div className="wb-card render-controls">
+              <StagePanel
+                title="渲染阶段"
+                status={
+                  progress ? (
+                    <span className="tag render-status" role="status">
+                      正在渲染 {progress.done}/{progress.total}
+                    </span>
+                  ) : stale.length ? (
+                    <span className="tag render-status warning">{stale.length} 张过期</span>
+                  ) : deliverable ? (
+                    <span className="tag render-status complete">已就绪</span>
+                  ) : null
+                }
+                first={[
+                  {
+                    label: '重新渲染',
+                    title: '按当前模型与视角重新渲染全部材质图',
+                    onClick: () => void render(all),
+                    disabled:
+                      busy ||
+                      delivering ||
+                      !!selectedDraft?.gesture ||
+                      !!backgroundEditor.uploading.size ||
+                      !viewerReady ||
+                      !all.length,
+                    primary: !deliverable,
+                  },
+                  {
+                    label: '下载图片',
+                    title: '下载当前（未过期）的全部渲染图（ZIP）',
+                    onClick: () => window.location.assign(renderArchiveUrl(node.id)),
+                    disabled: current <= 0 || !!backgroundEditor.pending || busy,
+                  },
+                ]}
+                hint={
+                  <>
+                    已渲染 {Math.max(current, 0)}/{all.length} 张：每个视角一张材质图（
+                    {RENDER_SIZE.width}×{RENDER_SIZE.height}
+                    ），与三维查看同一场景。渲染节点保存了确认时的布局，不能直接编辑；如需修改，请回到来源方案。
+                  </>
+                }
+              />
+              {progress && (
+                <div className="render-progress">
+                  <progress aria-label="渲染进度" value={progress.done} max={progress.total} />
+                  <p className="hint">正在生成材质图，请保持页面打开。</p>
+                </div>
+              )}
+              <ErrorMessage error={error ?? cameras.error ?? renders.error} />
+            </div>
+            <section className="wb-card delivery-options" aria-label="生成交付">
+              <h3>
+                <FileArchive size={16} aria-hidden="true" />
+                生成交付
+              </h3>
+              <p className="hint">每次生成均包含以下文件，并保存到服务器归档目录。</p>
+              <ul className="delivery-included" aria-label="必含文件">
+                <li>
+                  <Check size={14} aria-hidden="true" />
+                  完整版 PDF<span>完整方案与物料明细</span>
+                </li>
+                <li>
+                  <Check size={14} aria-hidden="true" />
+                  展示版 PDF<span>用于方案展示</span>
+                </li>
+                <li>
+                  <Check size={14} aria-hidden="true" />
+                  交付目录 ZIP<span>一次下载整套文件</span>
+                </li>
+              </ul>
+              {hasDisplay ? (
+                <label className="delivery-ppt-option">
+                  <input
+                    type="checkbox"
+                    checked={withDisplay}
+                    disabled={delivering}
+                    onChange={(event) => setWithDisplay(event.target.checked)}
+                  />
+                  <span>
+                    同时生成展陈方案 PPT
+                    <small>{display.data?.tables.length} 张桌 · 页型沿用“展陈”中的设置</small>
                   </span>
-                ) : stale.length ? (
-                  <span className="tag render-status warning">{stale.length} 张过期</span>
-                ) : deliverable ? (
-                  <span className="tag render-status complete">已就绪</span>
-                ) : null
-              }
-              first={[
-                {
-                  label: '重新渲染',
-                  title: '按当前模型与视角重新渲染全部材质图',
-                  onClick: () => void render(all),
-                  disabled:
-                    busy ||
-                    delivering ||
-                    !!selectedDraft?.gesture ||
-                    !!backgroundEditor.uploading.size ||
-                    !viewerReady ||
-                    !all.length,
-                  primary: !deliverable,
-                },
-                {
-                  label: '下载图片',
-                  title: '下载当前（未过期）的全部渲染图（ZIP）',
-                  onClick: () => window.location.assign(renderArchiveUrl(node.id)),
-                  disabled: current <= 0 || !!backgroundEditor.pending || busy,
-                },
-              ]}
-              hint={
-                <>
-                  已渲染 {Math.max(current, 0)}/{all.length} 张：每个视角一张材质图（
-                  {RENDER_SIZE.width}×{RENDER_SIZE.height}
-                  ），与三维查看同一场景。渲染节点保存了确认时的布局，不能直接编辑；如需修改，请回到来源方案。
-                </>
-              }
-            />
-            {progress && (
-              <div className="render-progress">
-                <progress aria-label="渲染进度" value={progress.done} max={progress.total} />
-                <p className="hint">正在生成材质图，请保持页面打开。</p>
-              </div>
-            )}
-            <ErrorMessage error={error ?? cameras.error ?? renders.error} />
-          </div>
-          <section className="wb-card delivery-options" aria-label="生成交付">
-            <h3>
-              <FileArchive size={16} aria-hidden="true" />
-              生成交付
-            </h3>
-            <p className="hint">每次生成均包含以下文件，并保存到服务器归档目录。</p>
-            <ul className="delivery-included" aria-label="必含文件">
-              <li>
-                <Check size={14} aria-hidden="true" />
-                完整版 PDF<span>完整方案与物料明细</span>
-              </li>
-              <li>
-                <Check size={14} aria-hidden="true" />
-                展示版 PDF<span>用于方案展示</span>
-              </li>
-              <li>
-                <Check size={14} aria-hidden="true" />
-                交付目录 ZIP<span>一次下载整套文件</span>
-              </li>
-            </ul>
-            {hasDisplay ? (
-              <label className="delivery-ppt-option">
-                <input
-                  type="checkbox"
-                  checked={withDisplay}
-                  disabled={delivering}
-                  onChange={(event) => setWithDisplay(event.target.checked)}
-                />
-                <span>
-                  同时生成展陈方案 PPT
-                  <small>{display.data?.tables.length} 张桌 · 页型沿用“展陈”中的设置</small>
-                </span>
-              </label>
-            ) : (
-              <p className="hint">如需展陈方案 PPT，请先在“展陈”页签配置桌面。</p>
-            )}
-            <button
-              type="button"
-              className="primary delivery-generate"
-              onClick={() => void deliver()}
-              disabled={
-                busy ||
-                delivering ||
-                !!selectedDraft?.gesture ||
-                !!backgroundEditor.uploading.size ||
-                !deliverable
-              }
-              aria-describedby="delivery-availability"
-            >
-              {delivering ? '正在生成交付文件…' : '生成交付文件'}
-            </button>
-            <p className="hint" id="delivery-availability">
-              {delivering
-                ? '文件生成中，请等待完成后下载。'
-                : deliverable
-                  ? '已就绪，可生成双 PDF 与交付目录 ZIP。'
-                  : '请先渲染全部视角，缺失或过期的图需重新渲染。'}
-            </p>
-            {delivering && (
-              <div className="delivery-progress" role="status">
-                <span
-                  className="delivery-progress-track"
-                  role="progressbar"
-                  aria-label="交付文件生成进度"
-                  aria-valuetext="正在整理交付文件"
-                />
-                <strong>正在整理交付文件</strong>
-                <span>
-                  生成 PDF{hasDisplay && withDisplay ? '、展陈 PPT' : ''} 与
-                  ZIP，完成后可在下方下载。请保持页面打开。
-                </span>
-              </div>
-            )}
-            <ErrorMessage error={deliveryError ?? createDelivery.error} />
-          </section>
-          <DeliveryList deliveries={deliveries.data ?? []} error={deliveries.error} />
-        </>
+                </label>
+              ) : (
+                <p className="hint">如需展陈方案 PPT，请先在“展陈”页签配置桌面。</p>
+              )}
+              <button
+                type="button"
+                className="primary delivery-generate"
+                onClick={() => void deliver()}
+                disabled={
+                  busy ||
+                  delivering ||
+                  !!selectedDraft?.gesture ||
+                  !!backgroundEditor.uploading.size ||
+                  !deliverable
+                }
+                aria-describedby="delivery-availability"
+              >
+                {delivering ? '正在生成交付文件…' : '生成交付文件'}
+              </button>
+              <p className="hint" id="delivery-availability">
+                {delivering
+                  ? '文件生成中，请等待完成后下载。'
+                  : deliverable
+                    ? '已就绪，可生成双 PDF 与交付目录 ZIP。'
+                    : '请先渲染全部视角，缺失或过期的图需重新渲染。'}
+              </p>
+              {delivering && (
+                <div className="delivery-progress" role="status">
+                  <span
+                    className="delivery-progress-track"
+                    role="progressbar"
+                    aria-label="交付文件生成进度"
+                    aria-valuetext="正在整理交付文件"
+                  />
+                  <strong>正在整理交付文件</strong>
+                  <span>
+                    生成 PDF{hasDisplay && withDisplay ? '、展陈 PPT' : ''} 与
+                    ZIP，完成后可在下方下载。请保持页面打开。
+                  </span>
+                </div>
+              )}
+              <ErrorMessage error={deliveryError ?? createDelivery.error} />
+            </section>
+            <DeliveryList deliveries={deliveries.data ?? []} error={deliveries.error} />
+          </>
+        )
       }
     />
   )
