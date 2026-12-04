@@ -31,6 +31,7 @@ import { fileUrl } from '../../lib/file-url.ts'
 import { resolveStoredFile } from '../../lib/storage.ts'
 import type { StorageRoots } from '../../lib/storage.ts'
 import { catalogAssets } from '../assets/service.ts'
+import { savedRuleVersion } from './importer.ts'
 import { loadInnerTrayImages } from './inner-trays.ts'
 import { requireActiveProject, resolveSpace } from '../nodes/service.ts'
 import { newestImages, renderContext } from '../renders/service.ts'
@@ -82,10 +83,13 @@ async function compute(db: Database, nodeId: string): Promise<Computed> {
   if (!project) throw notFound('项目')
   const space = await resolveSpace(db, node.id)
   const catalog = await catalogAssets(db)
-  const ruleSet = await requireRules(db)
   const [saved] = await db.select().from(nodeDisplays).where(eq(nodeDisplays.nodeId, node.id))
   const edits: DisplayEdits = saved?.edits ?? emptyDisplayEdits()
 
+  const version =
+    edits.ruleVersion ??
+    (await savedRuleVersion(db, saved?.updatedAt ?? node.createdAt, saved?.exports[0]?.ruleVersion))
+  const ruleSet = await requireRules(db, version)
   const layout = node.layout as Layout
   const heights = new Map<string, number>()
   const inputs = layout.items.flatMap((item): DisplayTableInput[] => {
@@ -164,7 +168,7 @@ async function compute(db: Database, nodeId: string): Promise<Computed> {
     display: {
       nodeId: node.id,
       revision: saved?.revision ?? 0,
-      edits,
+      edits: { ...edits, ruleVersion: ruleSet.version },
       tables,
       views: views.map((v) => ({
         cameraId: v.view.id,
@@ -206,6 +210,7 @@ export async function updateNodeDisplay(
       revision: saved?.revision ?? 0,
     })
   }
+  if (edits.ruleVersion) await requireRules(db, edits.ruleVersion)
   if (saved) {
     await db
       .update(nodeDisplays)
@@ -247,7 +252,7 @@ export async function nodeDisplayFiles(
   if (!display.tables.length) {
     throw new AppError('INVALID_STATE', '这个方案里没有中岛桌或带托盘的边桌，无法生成展陈方案')
   }
-  const ruleSet = await requireRules(db)
+  const ruleSet = await requireRules(db, display.ruleVersion ?? undefined)
   const [vx, vz, vw, vh] = request.planViewBox
   const planMarks = Object.fromEntries(
     display.tables.map((t) => [t.label, { x: (t.plan.cx - vx) / vw, y: (t.plan.cz - vz) / vh }]),

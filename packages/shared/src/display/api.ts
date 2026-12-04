@@ -20,6 +20,7 @@ const SlotIdSchema = z.string().trim().min(1).max(8)
  * table on an uploaded plan) so that renumbering does not move an edit to another table.
  */
 export const DisplayEditsSchema = z.object({
+  ruleVersion: z.iso.date().optional(),
   /** null: from the table nearest the entrance. */
   orientation: DisplayOrientationSchema.nullable().default(null),
   landscapeEnd: z.enum(['left', 'right']).default('left'),
@@ -51,6 +52,7 @@ export type DisplayExport = z.infer<typeof DisplayExportSchema>
 /** The rules in force for the browser, with the tray photos as file links. */
 export const DisplayRulesViewSchema = z.object({
   version: z.string(),
+  versions: z.array(z.iso.date()).optional(),
   importedAt: z.iso.datetime({ offset: true }),
   rules: DisplayRulesSchema,
   photos: z.array(
@@ -139,6 +141,7 @@ export type DisplayTaskList = z.infer<typeof DisplayTaskListSchema>
 
 export const DisplayTaskCreateSchema = z.strictObject({
   name: NameSchema,
+  ruleVersion: z.iso.date().optional(),
   market: MarketSchema.default('domestic'),
   siStyle: SiStyleSchema.default('SI2.0'),
 })

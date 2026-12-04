@@ -11817,10 +11817,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 现行展陈规则（含托盘照片链接） */
+        /** 按更新日期读取展陈规则，省略日期时读取现行版 */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    version?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -11835,6 +11837,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             version: string;
+                            versions?: string[];
                             /** Format: date-time */
                             importedAt: string;
                             rules: {
@@ -12127,7 +12130,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    version: "2026" | "legacy";
+                    version: "2026" | "legacy" | "2026-11-05";
                     id: string;
                 };
                 cookie?: never;
@@ -12302,6 +12305,8 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
+                        /** Format: date */
+                        ruleVersion?: string;
                         /**
                          * @default domestic
                          * @enum {string}
@@ -12377,6 +12382,8 @@ export interface paths {
                                  *     }
                                  */
                                 edits: {
+                                    /** Format: date */
+                                    ruleVersion?: string;
                                     /** @default null */
                                     orientation: ("portrait" | "landscape") | null;
                                     /**
@@ -12631,6 +12638,8 @@ export interface paths {
                                  *     }
                                  */
                                 edits: {
+                                    /** Format: date */
+                                    ruleVersion?: string;
                                     /** @default null */
                                     orientation: ("portrait" | "landscape") | null;
                                     /**
@@ -12925,6 +12934,8 @@ export interface paths {
                              *     }
                              */
                             edits?: {
+                                /** Format: date */
+                                ruleVersion?: string;
                                 /** @default null */
                                 orientation?: ("portrait" | "landscape") | null;
                                 /**
@@ -13086,6 +13097,8 @@ export interface paths {
                                  *     }
                                  */
                                 edits: {
+                                    /** Format: date */
+                                    ruleVersion?: string;
                                     /** @default null */
                                     orientation: ("portrait" | "landscape") | null;
                                     /**
@@ -13349,6 +13362,8 @@ export interface paths {
                                  *     }
                                  */
                                 edits: {
+                                    /** Format: date */
+                                    ruleVersion?: string;
                                     /** @default null */
                                     orientation: ("portrait" | "landscape") | null;
                                     /**
@@ -13660,6 +13675,8 @@ export interface paths {
                                  *     }
                                  */
                                 edits: {
+                                    /** Format: date */
+                                    ruleVersion?: string;
                                     /** @default null */
                                     orientation: ("portrait" | "landscape") | null;
                                     /**
@@ -14038,6 +14055,8 @@ export interface paths {
                             nodeId: string;
                             revision: number;
                             edits: {
+                                /** Format: date */
+                                ruleVersion?: string;
                                 /** @default null */
                                 orientation: ("portrait" | "landscape") | null;
                                 /**
@@ -14192,6 +14211,8 @@ export interface paths {
                 content: {
                     "application/json": {
                         edits: {
+                            /** Format: date */
+                            ruleVersion?: string;
                             /** @default null */
                             orientation?: ("portrait" | "landscape") | null;
                             /**
@@ -14227,6 +14248,8 @@ export interface paths {
                             nodeId: string;
                             revision: number;
                             edits: {
+                                /** Format: date */
+                                ruleVersion?: string;
                                 /** @default null */
                                 orientation: ("portrait" | "landscape") | null;
                                 /**

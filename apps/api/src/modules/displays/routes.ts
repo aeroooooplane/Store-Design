@@ -57,11 +57,12 @@ export const displayRoutes: FastifyPluginAsyncZod<{
     {
       schema: {
         tags: ['displays'],
-        summary: '现行展陈规则（含托盘照片链接）',
+        summary: '按更新日期读取展陈规则，省略日期时读取现行版',
+        querystring: z.object({ version: z.iso.date().optional() }),
         response: { 200: DisplayRulesViewSchema, ...errors },
       },
     },
-    () => rulesView(db),
+    (request) => rulesView(db, request.query.version),
   )
 
   app.get(
@@ -82,7 +83,10 @@ export const displayRoutes: FastifyPluginAsyncZod<{
       schema: {
         tags: ['displays'],
         summary: '读取指定方案的内嵌托盘配图',
-        params: z.object({ version: z.enum(['legacy', '2026']), id: z.string().max(60) }),
+        params: z.object({
+          version: z.enum(['legacy', '2026', '2026-11-05']),
+          id: z.string().max(60),
+        }),
         produces: ['image/png'],
         response: { 200: z.unknown().describe('PNG 配图'), ...errors },
       },

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { desc } from 'drizzle-orm'
+import { desc, eq, lte } from 'drizzle-orm'
 import { schema } from '@store/database'
 import type { Database } from '@store/database'
 import { checkRules, diffRules } from '@store/shared'
@@ -23,13 +23,34 @@ export interface DisplayImportReport {
 }
 
 /** The rule set in force: the newest import. */
-export async function currentDisplayRules(db: Database) {
+export async function currentDisplayRules(db: Database, version?: string) {
   const [row] = await db
     .select()
     .from(displayRuleSets)
-    .orderBy(desc(displayRuleSets.importedAt))
+    .where(version ? eq(displayRuleSets.version, version) : undefined)
+    .orderBy(desc(displayRuleSets.importedAt), desc(displayRuleSets.id))
     .limit(1)
   return row ?? null
+}
+
+/** Date in force when an older plan without an explicit selection was last saved. */
+export async function savedRuleVersion(db: Database, savedAt: Date, exported?: string) {
+  if (exported) return exported
+  const [row] = await db
+    .select({ version: displayRuleSets.version })
+    .from(displayRuleSets)
+    .where(lte(displayRuleSets.importedAt, savedAt))
+    .orderBy(desc(displayRuleSets.importedAt), desc(displayRuleSets.id))
+    .limit(1)
+  return row?.version
+}
+
+export async function displayRuleVersions(db: Database) {
+  const rows = await db
+    .selectDistinct({ version: displayRuleSets.version })
+    .from(displayRuleSets)
+    .orderBy(desc(displayRuleSets.version))
+  return rows.map((row) => row.version)
 }
 
 /**

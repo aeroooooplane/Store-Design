@@ -1,3 +1,4 @@
+import { innerPictureEdition } from '@store/shared'
 import { AppError } from '../../lib/app-error.ts'
 import { readFile } from 'node:fs/promises'
 import type { DisplayEdits, DisplayRules, DisplayTable, SiStyle } from '@store/shared'
@@ -9,6 +10,22 @@ import { DISPLAY_RESOURCE_DIR } from './workbook.ts'
 
 // Exact module pictures cropped from the archived guide; identifiers are never used as paths.
 const MODULES = {
+  '2026-11-05': new Set([
+    'A2',
+    'A3',
+    'A4',
+    'A7',
+    'A8',
+    'C1',
+    'C4',
+    'D4',
+    'D7',
+    'D9',
+    'D11',
+    'D12',
+    'D13',
+    'D16',
+  ]),
   legacy: new Set([
     'A1',
     'A2',
@@ -65,7 +82,7 @@ export async function innerTrayPicture(
   const { file } = await resolveStoredFile(
     roots,
     'resource',
-    `${DISPLAY_RESOURCE_DIR}/配件模块/${folder}/${version}-${id}.png`,
+    `${DISPLAY_RESOURCE_DIR}/配件模块/${folder}/${version === '2026-11-05' ? '2026' : version}-${id}.png`,
   )
   return readFile(file)
 }
@@ -78,16 +95,15 @@ export async function loadInnerTrayImages(
   scheme: DisplayEdits['moduleScheme'],
   tables: DisplayTable[],
 ): Promise<InnerTrayImages> {
-  const version =
-    si === 'SI2.0' &&
-    scheme === 'draft-2026' &&
-    rules.seatModules.some((row) => row.si === si && row.scheme === scheme)
-      ? '2026'
-      : 'legacy'
+  const version = innerPictureEdition(rules, si, scheme)
   const result: InnerTrayImages = {
-    title: version === '2026' ? '2026版内嵌托盘' : '既有内嵌托盘方案',
+    title: version !== 'legacy' ? '2026版内嵌托盘' : '既有内嵌托盘方案',
     source:
-      version === '2026' ? '内嵌托盘配件展示方案（2026版确认稿）' : '既有指引 · 2026-10-13资源',
+      version === '2026-11-05'
+        ? '内嵌托盘配件展示方案（11月5日版）'
+        : version === '2026'
+          ? '内嵌托盘配件展示方案（2026版确认稿）'
+          : '既有指引 · 2026-10-13资源',
     ...(version === '2026'
       ? { sourceUrl: 'https://arashivision.feishu.cn/wiki/IDFTw6owmikmqckqxb6cBjUlnXe' }
       : {}),

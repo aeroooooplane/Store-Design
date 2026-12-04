@@ -1,3 +1,4 @@
+import { innerPictureEdition } from '@store/shared'
 import { useCallback, useMemo, useState } from 'react'
 import { DISPLAY_ORIENTATION_LABELS } from '@store/shared'
 import type {
@@ -9,6 +10,7 @@ import type {
   Project,
   Space,
 } from '@store/shared'
+import { DisplayVersionSelect } from './DisplayVersionSelect.tsx'
 import { ErrorMessage } from '../../components/ErrorMessage.tsx'
 import { PlanView } from '../workbench/PlanView.tsx'
 import { MarkedPicture } from './MarkedPicture.tsx'
@@ -56,7 +58,7 @@ export function DisplayPanel({
   exportPlan,
 }: DisplayPanelProps) {
   const display = useNodeDisplay(node.id)
-  const rules = useDisplayRules()
+  const rules = useDisplayRules(display.data?.ruleVersion ?? undefined)
   const save = useSaveNodeDisplay(node.id)
   const exporting = useExportNodeDisplay(node.id)
   const client = useQueryClient()
@@ -131,6 +133,11 @@ export function DisplayPanel({
               photos: rules.data.photos,
               si: node.siStyle ?? project.siStyle,
               end: data.edits.landscapeEnd,
+              innerVersion: innerPictureEdition(
+                rules.data.rules,
+                node.siStyle ?? project.siStyle,
+                data.edits.moduleScheme,
+              ),
             })
       const options = { ...plan, views: pptViews, tables3d }
       if (isFullWorkbench) {
@@ -162,6 +169,11 @@ export function DisplayPanel({
             : ''}{' '}
           · 展陈规则 {data.ruleVersion}
         </span>
+        <DisplayVersionSelect
+          view={rules.data}
+          disabled={save.isPending || exporting.isPending || drawing}
+          onChange={(ruleVersion) => edit({ ...data.edits, ruleVersion })}
+        />
         <div className="tabs" role="group" aria-label="横竖版">
           {(
             [

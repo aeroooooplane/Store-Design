@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { SiStyleSchema } from '../enums.ts'
+import { SiStyleSchema, type SiStyle } from '../enums.ts'
 
 /**
  * Display rules (展陈规则), transcribed from the Feishu guide 《影石专卖店中岛桌&边桌&配件柜展陈指引》
@@ -123,6 +123,20 @@ export const DisplayRulesSchema = z.object({
   ),
 })
 export type DisplayRules = z.output<typeof DisplayRulesSchema>
+export function innerPictureEdition(
+  rules: DisplayRules,
+  si: SiStyle,
+  scheme?: 'standard' | 'draft-2026',
+) {
+  if (
+    si !== 'SI2.0' ||
+    scheme !== 'draft-2026' ||
+    !rules.seatModules.some((m) => m.si === si && m.scheme === scheme)
+  )
+    return 'legacy'
+  return rules.version < '2026-11-23' ? '2026-11-05' : '2026'
+}
+
 export type DisplayLayout = DisplayRules['layouts'][number]
 
 export const ruleTablesLabel = (tables: RuleTables) =>

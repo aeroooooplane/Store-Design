@@ -301,6 +301,13 @@ describe('新版SI托盘配置的保存与重载', () => {
     expect(report.missingPhotos.length).toBeGreaterThan(0)
     const view = (await inject('GET', '/display-rules/current')).json<DisplayRulesView>()
     expect(view.rules.catalog).toHaveLength(53)
+    expect(view.versions).toEqual(['2026-11-24', '2026-10-13'])
+    const old = (
+      await inject('GET', '/display-rules/current?version=2026-10-13')
+    ).json<DisplayRulesView>()
+    expect(old.version).toBe('2026-10-13')
+    expect(old.photos.length).toBeGreaterThan(50)
+    expect((await inject('GET', '/display-rules/current?version=2030-01-01')).statusCode).toBe(404)
     let task = (
       await inject('POST', '/display-tasks', {
         name: '内嵌新版核对店',
@@ -352,6 +359,23 @@ describe('新版SI托盘配置的保存与重载', () => {
     })
     expect(exported.statusCode).toBe(201)
     expect(exported.json<DisplayExport>().ruleVersion).toBe('2026-11-24')
+    const switched = await t.app.inject({
+      method: 'PATCH',
+      url: `/api/v1/display-tasks/${task.id}`,
+      headers: ifMatch(reloaded.revision),
+      payload: {
+        state: { ...reloaded.state, edits: { ...reloaded.state.edits, ruleVersion: old.version } },
+      },
+    })
+    expect(switched.statusCode).toBe(200)
+    const previous = (await inject('GET', `/display-tasks/${task.id}`)).json<DisplayTask>()
+    expect(previous.state.edits.ruleVersion).toBe(old.version)
+    expect(previous.state.edits.slots).toEqual(reloaded.state.edits.slots)
+    const oldExport = await inject('POST', `/display-tasks/${task.id}/export`, {
+      views: 'plan',
+      tables3d: [],
+    })
+    expect(oldExport.json<DisplayExport>().ruleVersion).toBe(old.version)
     const ppt = await download(exported.json<DisplayExport>().pptx)
     const entries = unzipSync(new Uint8Array(ppt.rawPayload))
     const text = Object.entries(entries)

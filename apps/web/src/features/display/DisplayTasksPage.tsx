@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { MARKETS, MARKET_LABELS, SI_STYLES } from '@store/shared'
 import type { DisplayTaskCreate } from '@store/shared'
+import { DisplayVersionSelect } from './DisplayVersionSelect.tsx'
 import { ErrorMessage } from '../../components/ErrorMessage.tsx'
 import { Trash2 } from 'lucide-react'
 import { formatDateTime } from '../../lib/format.ts'
@@ -82,6 +83,13 @@ export function DisplayTasksPage() {
             ))}
           </select>
         </label>
+        {rules.data && (
+          <DisplayVersionSelect
+            view={rules.data}
+            value={form.ruleVersion}
+            onChange={(ruleVersion) => setForm({ ...form, ruleVersion })}
+          />
+        )}
         <button type="submit" className="primary" disabled={!form.name.trim() || create.isPending}>
           新建展陈方案
         </button>

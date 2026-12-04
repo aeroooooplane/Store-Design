@@ -1,3 +1,4 @@
+import { innerPictureEdition } from '@store/shared'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -19,6 +20,7 @@ import type {
   TaskTable,
   VectorContent,
 } from '@store/shared'
+import { DisplayVersionSelect } from './DisplayVersionSelect.tsx'
 import { ErrorMessage } from '../../components/ErrorMessage.tsx'
 import { isFullWorkbench } from '../../api/deployment.ts'
 
@@ -37,6 +39,7 @@ import type { PictureMark } from './MarkedPicture.tsx'
 import { SlotTable } from './SlotTable.tsx'
 import {
   displayKeys,
+  displayRuleQuery,
   useDetectTables,
   useDisplayRules,
   useDisplayTask,
@@ -69,7 +72,7 @@ const sizeText = (bytes: number) =>
 export function DisplayTaskPage() {
   const { taskId = '' } = useParams()
   const task = useDisplayTask(taskId)
-  const rules = useDisplayRules()
+  const rules = useDisplayRules(task.data?.state.edits.ruleVersion)
   if (task.error || rules.error) {
     return (
       <main className="page">
@@ -141,6 +144,23 @@ function TaskEditor({ task, rulesView }: TaskEditorProps) {
   const setEdits = (edits: DisplayEdits) => change({ ...draft, edits })
   const moveTable = (id: string, patch: Partial<TaskTable>) =>
     setTables(draft.tables.map((t) => (t.id === id ? { ...t, ...patch } : t)))
+
+  async function selectVersion(ruleVersion: string) {
+    setBusy('正在切换展陈版本…')
+    setError(null)
+    try {
+      await client.fetchQuery(displayRuleQuery(ruleVersion))
+      const next = await update.mutateAsync({
+        state: { ...draft, edits: { ...draft.edits, ruleVersion } },
+      })
+      setDraft(next.state)
+      setDirty(false)
+    } catch (failure) {
+      setError(failure)
+    } finally {
+      setBusy(null)
+    }
+  }
 
   async function saveDraft() {
     if (!dirty) return task
@@ -271,6 +291,7 @@ function TaskEditor({ task, rulesView }: TaskEditorProps) {
               photos,
               si: task.siStyle,
               end: draft.edits.landscapeEnd,
+              innerVersion: innerPictureEdition(rules, task.siStyle, draft.edits.moduleScheme),
             })
       const options = { views: pptViews, tables3d }
       if (isFullWorkbench) {
@@ -380,6 +401,11 @@ function TaskEditor({ task, rulesView }: TaskEditorProps) {
                   ))}
                 </select>
               </label>
+              <DisplayVersionSelect
+                view={rulesView}
+                onChange={(version) => void selectVersion(version)}
+                disabled={working || update.isPending || exporting.isPending || drawing}
+              />
             </div>
           </section>
 

@@ -32,6 +32,8 @@ export function productTray(si: SiStyle, unit: string | null): ProductTray | und
       return 'double'
     case 'AP1':
     case 'AP2':
+    case 'AP3':
+    case 'AP3 创作者':
       return 'ace'
     case 'GO Ultra':
       return 'go-ultra'

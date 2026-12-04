@@ -18,6 +18,7 @@ import type {
   Space,
 } from '@store/shared'
 import { ErrorMessage } from '../../components/ErrorMessage.tsx'
+import { DisplayVersionSelect } from '../display/DisplayVersionSelect.tsx'
 import { SlotTable } from '../display/SlotTable.tsx'
 import { useDisplayRules } from '../display/queries.ts'
 
@@ -45,8 +46,8 @@ export function PilotDisplay({
   plan,
   download,
 }: PilotDisplayProps) {
-  const rules = useDisplayRules()
   const [edits, setEdits] = useState(() => emptyDisplayEdits(project.siStyle))
+  const rules = useDisplayRules(edits.ruleVersion)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const tables = useMemo(() => {
@@ -122,9 +123,11 @@ export function PilotDisplay({
     <section className="wb-card" aria-label="展陈方案">
       <h2>展陈方案</h2>
       {rules.data && (
-        <p className="hint">
-          规则版本 {rules.data.version}。当前布局的槽位可调整，完成后下载 PPTX。
-        </p>
+        <DisplayVersionSelect
+          view={rules.data}
+          onChange={(ruleVersion) => setEdits({ ...edits, ruleVersion })}
+          disabled={busy}
+        />
       )}
       {rules.isPending && <p role="status">正在加载展陈规则…</p>}
       <ErrorMessage error={rules.error ?? error} />

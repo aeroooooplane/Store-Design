@@ -26,13 +26,19 @@ export const displayKeys = {
   node: (nodeId: string) => ['display', 'node', nodeId] as const,
 }
 
-export function useDisplayRules() {
-  return useQuery({
-    queryKey: displayKeys.rules,
+export function displayRuleQuery(version?: string) {
+  return {
+    queryKey: [...displayKeys.rules, version ?? null],
     queryFn: async () =>
-      DisplayRulesViewSchema.parse(unwrap(await api.GET('/api/v1/display-rules/current'))),
+      DisplayRulesViewSchema.parse(
+        unwrap(await api.GET('/api/v1/display-rules/current', { params: { query: { version } } })),
+      ),
     staleTime: 60_000,
-  })
+  }
+}
+
+export function useDisplayRules(version?: string) {
+  return useQuery(displayRuleQuery(version))
 }
 
 export function useDisplayTasks() {
