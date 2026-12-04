@@ -2587,7 +2587,11 @@ path.brand-face-eyes {
     max-height: 100%;
   }
   .plan-canvas > .view-main > .viewer3d {
-    width: min(100cqw, 150cqh);
+    position: absolute;
+    inset: 0;
+  }
+  .plan-canvas > .view-main > .viewer3d > canvas {
+    height: 100%;
   }
   .render-stage .render-main {
     flex: 1;
