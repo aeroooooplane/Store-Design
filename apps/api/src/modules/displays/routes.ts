@@ -105,10 +105,11 @@ export const displayRoutes: FastifyPluginAsyncZod<{
       schema: {
         tags: ['displays'],
         summary: '展陈任务列表（最近修改在前）',
+        querystring: z.object({ status: z.enum(['active', 'deleted']).default('active') }),
         response: { 200: DisplayTaskListSchema, ...errors },
       },
     },
-    (request) => tasks.listTasks(db, request.ctx),
+    (request) => tasks.listTasks(db, request.ctx, request.query.status === 'deleted'),
   )
 
   app.post(
@@ -175,6 +176,23 @@ export const displayRoutes: FastifyPluginAsyncZod<{
     },
     async (request, reply) => {
       await tasks.deleteTask(db, request.ctx, request.params.taskId)
+      return reply.code(204).send(null)
+    },
+  )
+
+  app.post(
+    '/display-tasks/:taskId/restore',
+    {
+      config: writeLimit,
+      schema: {
+        tags: ['displays'],
+        summary: '恢复回收站中的展陈任务',
+        params: TaskParams,
+        response: { 204: z.null(), ...errors },
+      },
+    },
+    async (request, reply) => {
+      await tasks.restoreTask(db, request.ctx, request.params.taskId)
       return reply.code(204).send(null)
     },
   )

@@ -11,6 +11,7 @@ import {
   portraitScreenFootprint,
   isWallArt,
   resizeWallArt,
+  fitWallArtImage,
   wallArtSize,
   defaultElevation,
   defaultEmbeddedElevation,
@@ -188,7 +189,13 @@ export type EditorAction =
   /** Height of a wall or ceiling piece above the floor. */
   | { type: 'elevate'; id: string; elevation: number }
   | { type: 'setLogoText'; id: string; text: string }
-  | { type: 'setArtwork'; id: string; artwork: ModelArtwork | null }
+  | {
+      type: 'setArtwork'
+      id: string
+      artwork: ModelArtwork | null
+      spaceHeight?: number | undefined
+    }
+  | { type: 'setLightboxRatioLocked'; id: string; locked: boolean }
   | { type: 'setLightboxProduct'; id: string; product: LightboxProduct | null }
   | { type: 'centerOnWall'; id: string; space: Space; front: FrontAxis | null }
   /**
@@ -211,6 +218,7 @@ export type EditorAction =
       id: string
       width: number
       height: number
+      at?: { cx: number; cz: number; elevation: number }
       space: Space
       group?: string | undefined
     }
@@ -784,9 +792,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         action.id,
         (item) => {
           if (item.locked || !isWallArt(item)) return item
-          // Resizing keeps the existing installation and top midpoint. Snapping again here
-          // would slide the centre or reset a custom/low-wall height.
-          return resizeWallArt(item, action.width, action.height)
+          return resizeWallArt(item, action.width, action.height, action.at)
         },
         action.group ?? null,
       )
@@ -808,6 +814,16 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
           const { cx, cz } = result.position
           return item.cx === cx && item.cz === cz ? item : { ...item, cx, cz }
         },
+        null,
+      )
+    case 'setLightboxRatioLocked':
+      return changeItem(
+        state,
+        action.id,
+        (item) =>
+          !item.locked && isWallArt(item) && (item.lightboxRatioLocked ?? true) !== action.locked
+            ? { ...item, lightboxRatioLocked: action.locked }
+            : item,
         null,
       )
     case 'setLightboxProduct':
@@ -838,9 +854,12 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
             action.artwork === null ? null : ModelArtworkSchema.safeParse(action.artwork)
           if (parsed && !parsed.success) return item
           const artwork = parsed?.success ? parsed.data : null
-          return JSON.stringify(item.artwork ?? null) === JSON.stringify(artwork)
-            ? item
-            : { ...item, artwork }
+          if (JSON.stringify(item.artwork ?? null) === JSON.stringify(artwork)) return item
+          const sized =
+            artwork && artwork.fileId !== item.artwork?.fileId && isWallArt(item)
+              ? fitWallArtImage(item, artwork, action.spaceHeight)
+              : item
+          return { ...sized, artwork }
         },
         null,
       )

@@ -77,7 +77,7 @@ export function DisplayTaskPage() {
     return (
       <main className="page">
         <ErrorMessage error={task.error ?? rules.error} />
-        <Link to="/display">返回展陈方案列表</Link>
+        <Link to="/display">返回展陈列表</Link>
       </main>
     )
   }
@@ -340,7 +340,7 @@ function TaskEditor({ task, rulesView }: TaskEditorProps) {
               : '先识别图纸，再校准平面图和效果图上的桌子编号，最后生成 PPT'}{' '}
             · 展陈规则 {ruleVersion}
           </p>
-          <Link to="/display">展陈方案列表</Link>
+          <Link to="/display">展陈列表</Link>
         </span>
       </header>
 

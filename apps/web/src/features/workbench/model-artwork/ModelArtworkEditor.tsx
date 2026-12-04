@@ -12,10 +12,12 @@ export function ModelArtworkEditor({
   projectId,
   dispatch,
   onBusyChange,
+  spaceHeight,
 }: {
   item: LayoutItem
   projectId: string
   dispatch: Dispatch<EditorAction>
+  spaceHeight?: number
   onBusyChange?: ((busy: boolean) => void) | undefined
 }) {
   const input = useRef<HTMLInputElement>(null)
@@ -49,7 +51,7 @@ export function ModelArtworkEditor({
       const name =
         (file.name || '粘贴图片').slice(0, 190) + (/\.pdf$/i.test(file.name) ? '（第1页）' : '')
       const artwork = await uploadArtwork(projectId, name, blob)
-      if (alive.current) dispatch({ type: 'setArtwork', id: item.id, artwork })
+      if (alive.current) dispatch({ type: 'setArtwork', id: item.id, artwork, spaceHeight })
     } catch (caught) {
       if (alive.current) setError(caught instanceof Error ? caught.message : '上传失败，请重试')
     } finally {
@@ -140,7 +142,7 @@ export function ModelArtworkEditor({
           }}
         />
       </div>
-      <p className="hint">支持PNG、JPG、WebP及PDF（第1页），不超过16 MiB。只替换当前道具的画面。</p>
+      <p className="hint">支持PNG、JPG、WebP及PDF（第1页），不超过16 MiB。</p>
       {item.artwork ? (
         <>
           <p className="model-artwork-name">{item.artwork.name}</p>

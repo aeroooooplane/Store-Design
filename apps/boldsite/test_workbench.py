@@ -141,3 +141,30 @@ class SpaceCopyTests(unittest.TestCase):
                 revised = create_node(request, 'p', revision)['node']
                 with db.connect() as conn:
                     self.assertEqual(conn.execute("SELECT count(*) FROM stage_cameras WHERE nodeId=?", (revised['id'],)).fetchone()[0], 0)
+
+
+class DisplayTrashTests(unittest.TestCase):
+    def test_restore_preserves_task_and_rejects_repeated_restore(self):
+        from display_tasks import list_tasks, delete_task, restore_task
+        from contract import ApiError
+        with tempfile.TemporaryDirectory() as directory:
+            db = Database(Path(directory))
+            db.initialize()
+            db.initialize_workbench()
+            now = timestamp()
+            state = json.dumps({"tables": [], "edits": {"ruleVersion": "2026-12-04"}})
+            with db.connect(write=True) as conn:
+                conn.execute("INSERT INTO display_tasks(id,name,market,siStyle,state,createdAt,updatedAt) VALUES('d','展陈','overseas','SI2.0',?,?,?)", (state, now, now))
+            request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(db=db)))
+            self.assertEqual(len(list_tasks(request)), 1)
+            delete_task(request, 'd')
+            self.assertEqual(list_tasks(request), [])
+            self.assertEqual(list_tasks(request, 'deleted')[0]['id'], 'd')
+            restore_task(request, 'd')
+            self.assertEqual(list_tasks(request, 'deleted'), [])
+            self.assertEqual(list_tasks(request)[0]['id'], 'd')
+            with db.connect() as conn:
+                row = conn.execute("SELECT * FROM display_tasks WHERE id='d'").fetchone()
+                self.assertEqual((row['state'],row['revision'],row['market'],row['updatedAt']), (state, 2, 'overseas', now))
+            with self.assertRaises(ApiError):
+                restore_task(request, 'd')

@@ -58,9 +58,10 @@ def detail(db, row):
 
 
 @router.get("/display-tasks")
-def list_tasks(request: Request):
+def list_tasks(request: Request, status: Literal["active", "deleted"] = "active"):
     with request.app.state.db.connect() as db:
-        rows=db.execute("SELECT * FROM display_tasks WHERE deletedAt IS NULL ORDER BY updatedAt DESC,id LIMIT 200").fetchall()
+        condition = "IS NOT NULL" if status == "deleted" else "IS NULL"
+        rows=db.execute(f"SELECT * FROM display_tasks WHERE deletedAt {condition} ORDER BY updatedAt DESC,id LIMIT 200").fetchall()
         return [{**summary(row), "tables":len(json.loads(row["state"])["tables"]),
             "exported":bool(db.execute("SELECT 1 FROM display_task_exports WHERE taskId=? LIMIT 1",(row["id"],)).fetchone())
             } for row in rows]
@@ -132,6 +133,15 @@ def delete_task(request: Request, taskId: ResourceId):
         db.execute("UPDATE display_tasks SET deletedAt=? WHERE id=?",(timestamp(),taskId))
     return Response(status_code=204)
 
+
+@router.post("/display-tasks/{taskId}/restore", status_code=204)
+def restore_task(request: Request, taskId: ResourceId):
+    with request.app.state.db.connect(write=True) as db:
+        row = db.execute("SELECT id FROM display_tasks WHERE id=? AND deletedAt IS NOT NULL", (taskId,)).fetchone()
+        if row is None:
+            raise missing("已删除展陈任务")
+        db.execute("UPDATE display_tasks SET deletedAt=NULL,revision=revision+1 WHERE id=?", (taskId,))
+    return Response(status_code=204)
 
 def store_file(db, task_id, name, mime, content):
     sha=hashlib.sha256(content).hexdigest()

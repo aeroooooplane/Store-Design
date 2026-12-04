@@ -52,7 +52,7 @@ export function LightboxProperties({
 }) {
   const size = wallArtSize(item)
   const top = roundM(itemElevation(item) + item.h)
-  const [lockedRatio, setLockedRatio] = useState(false)
+  const lockedRatio = item.lightboxRatioLocked ?? true
   const [presetsOpen, setPresetsOpen] = useState(false)
   const [dialog, setDialog] = useState<'upload' | null>(null)
   const [error, setError] = useState('')
@@ -177,7 +177,7 @@ export function LightboxProperties({
           <LightboxHint
             text={
               projectId
-                ? '上传、粘贴或拖入图片，仅替换当前灯箱画面。'
+                ? '上传、粘贴或拖入图片后，灯箱会按图片比例调整尺寸。'
                 : '请先保存项目，再上传画面。'
             }
           >
@@ -241,12 +241,14 @@ export function LightboxProperties({
             mToMm(size.h),
             'mm',
             (next) => dimension('h', next),
-            <LightboxHint text="锁定后，输入宽度或高度会按当前比例调整另一项；不影响画布拖拽。">
+            <LightboxHint text="锁定后，输入宽高或拖动手柄都会等比缩放。">
               <button
                 type="button"
                 aria-pressed={lockedRatio}
                 disabled={item.locked}
-                onClick={() => setLockedRatio((value) => !value)}
+                onClick={() =>
+                  dispatch({ type: 'setLightboxRatioLocked', id: item.id, locked: !lockedRatio })
+                }
               >
                 {lockedRatio ? <LockKeyhole size={14} /> : <UnlockKeyhole size={14} />}
                 {lockedRatio ? '比例已锁' : '锁定比例'}
@@ -385,6 +387,7 @@ export function LightboxProperties({
             item={item}
             projectId={projectId}
             dispatch={dispatch}
+            spaceHeight={space.height}
             onBusyChange={setUploadBusy}
           />
         </LightboxDialog>

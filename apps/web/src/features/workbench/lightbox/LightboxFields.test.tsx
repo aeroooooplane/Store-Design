@@ -52,7 +52,7 @@ function Harness({
     </>
   )
 }
-it('国内可切产品与方向，互换宽高保留顶边、尺寸提交后自动变向且可撤回', () => {
+it('国内可切产品与方向，互换宽高保留顶边、解锁后单改高度可变向并撤回', () => {
   render(<Harness />)
   expect(screen.getByLabelText<HTMLSelectElement>('灯箱产品').value).toBe('luna')
   fireEvent.change(screen.getByLabelText('灯箱产品'), { target: { value: 'x6' } })
@@ -64,6 +64,7 @@ it('国内可切产品与方向，互换宽高保留顶边、尺寸提交后自�
     product: 'x6',
   })
   expect(screen.getByRole('button', { name: '竖版' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: '比例已锁' }))
   const height = screen.getByRole('spinbutton', { name: '画面高度（mm）' })
   fireEvent.change(height, { target: { value: '900' } })
   fireEvent.blur(height)

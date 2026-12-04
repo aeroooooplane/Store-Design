@@ -63,3 +63,53 @@ it('已删除、锁定和不支持画面的道具不接受晚到上传结果', (
     current,
   )
 })
+
+it.each([
+  [1600, 900, 1.7, 0.956],
+  [900, 1600, 0.98, 1.742],
+  [600, 600, 1.7, 1.7],
+  [100, 1000, 0.32, 3.2],
+])('导入 %s×%s 画面按方向设定尺寸，图片与尺寸一次撤销', (width, height, w, h) => {
+  const before = state()
+  const start = before.layout.items[0]!
+  start.mount = 'wall'
+  start.elevation = 1.42
+  const changed = editorReducer(before, {
+    type: 'setArtwork',
+    id: start.id,
+    artwork: { ...image, width, height },
+    spaceHeight: 3.2,
+  })
+  expect(changed.layout.items[0]).toMatchObject({
+    w,
+    h,
+    cx: start.cx,
+    cz: start.cz,
+    elevation: Math.max(0, Number((2.4 - h).toFixed(3))),
+  })
+  expect(editorReducer(changed, { type: 'undo' }).layout).toEqual(before.layout)
+})
+it('解锁比例按灯箱实例保存，并支持撤回', () => {
+  const before = state()
+  const changed = editorReducer(before, {
+    type: 'setLightboxRatioLocked',
+    id: 'lightbox-1',
+    locked: false,
+  })
+  const saved = LayoutSchema.parse(JSON.parse(JSON.stringify(changed.layout)))
+  expect(saved.items[0]!.lightboxRatioLocked).toBe(false)
+  expect(saved.items[1]!.lightboxRatioLocked).toBeUndefined()
+  expect(editorReducer(changed, { type: 'undo' }).layout).toEqual(before.layout)
+})
+
+it('同一图片切换显示方式时保留已调整的灯箱宽高', () => {
+  const before = state()
+  const start = before.layout.items[0]!
+  start.artwork = image
+  const after = editorReducer(before, {
+    type: 'setArtwork',
+    id: start.id,
+    artwork: { ...image, fit: 'cover' },
+  })
+  expect(after.layout.items[0]).toMatchObject({ ...start, artwork: { ...image, fit: 'cover' } })
+})

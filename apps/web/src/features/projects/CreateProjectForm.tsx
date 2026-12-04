@@ -3,7 +3,10 @@ import { useCreateProject } from './queries.ts'
 
 const initial = { name: '', shopType: 'side_hall', market: 'domestic', siStyle: 'SI1.0' } as const
 
-export function CreateProjectForm() {
+export function CreateProjectForm({
+  onCreated,
+  onBusyChange,
+}: { onCreated?: () => void; onBusyChange?: (busy: boolean) => void } = {}) {
   const create = useCreateProject()
 
   return (
@@ -12,7 +15,15 @@ export function CreateProjectForm() {
       label="新建项目"
       saving={create.isPending}
       error={create.error}
-      onSave={create.mutateAsync}
+      onSave={async (input) => {
+        onBusyChange?.(true)
+        try {
+          await create.mutateAsync(input)
+          onCreated?.()
+        } finally {
+          onBusyChange?.(false)
+        }
+      }}
       clearNameOnSave
       requireStoreType
     />

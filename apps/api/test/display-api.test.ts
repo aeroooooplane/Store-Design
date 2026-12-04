@@ -462,3 +462,72 @@ describe('新版SI托盘配置的保存与重载', () => {
     expect(olderClient.json<NodeDisplay>().ruleVersion).toBe('2026-10-13')
   })
 })
+
+it('回收站按状态隔离并恢复原展陈和版本，重复恢复返回404', async () => {
+  const created = (
+    await inject('POST', '/display-tasks', {
+      name: '回收站回归',
+      market: 'overseas',
+      siStyle: 'SI2.0',
+    })
+  ).json<DisplayTask>()
+  const url = '/display-tasks/' + created.id
+  expect((await inject('DELETE', url)).statusCode).toBe(204)
+  expect((await inject('GET', url)).statusCode).toBe(404)
+  const active = (await inject('GET', '/display-tasks')).json<DisplayTaskList>()
+  expect(active.some((x) => x.id === created.id)).toBe(false)
+  const trash = (await inject('GET', '/display-tasks?status=deleted')).json<DisplayTaskList>()
+  expect(trash.find((x) => x.id === created.id)).toMatchObject({
+    name: created.name,
+    market: 'overseas',
+    siStyle: 'SI2.0',
+  })
+  expect((await inject('POST', url + '/restore')).statusCode).toBe(204)
+  const restored = (await inject('GET', url)).json<DisplayTask>()
+  expect(restored).toMatchObject({
+    id: created.id,
+    name: created.name,
+    revision: created.revision + 1,
+    state: created.state,
+  })
+  expect((await inject('POST', url + '/restore')).statusCode).toBe(404)
+  expect((await inject('GET', '/display-tasks?status=invalid')).statusCode).toBe(400)
+})
+
+it('恢复没有显式规则版本的旧展陈保持历史规则与手动调整', async () => {
+  const created = (
+    await inject('POST', '/display-tasks', {
+      name: '历史规则恢复',
+      market: 'domestic',
+      siStyle: 'SI2.0',
+    })
+  ).json<DisplayTask>()
+  const [rules] = await t.database.db.select().from(schema.displayRuleSets).limit(1)
+  if (!rules) throw Error('缺少测试规则')
+  await t.database.db.insert(schema.displayRuleSets).values({
+    version: '2020-01-01',
+    sourceSha256: 'legacy-restore-regression',
+    rules: { ...rules.rules, version: '2020-01-01' },
+    importedAt: new Date('2020-01-01T00:00:00Z'),
+  })
+  const edits = { ...created.state.edits }
+  delete edits.ruleVersion
+  const state = {
+    ...created.state,
+    edits: { ...edits, orientation: 'portrait' as const, slots: { old: { A: 'preserved' } } },
+  }
+  const savedAt = new Date('2020-02-01T00:00:00Z')
+  await t.database.db
+    .update(schema.displayTasks)
+    .set({ state, updatedAt: savedAt })
+    .where(eq(schema.displayTasks.id, created.id))
+  const url = '/display-tasks/' + created.id,
+    before = (await inject('GET', url)).json<DisplayTask>()
+  expect(before.state.edits.ruleVersion).toBe('2020-01-01')
+  await inject('DELETE', url)
+  expect((await inject('POST', url + '/restore')).statusCode).toBe(204)
+  const after = (await inject('GET', url)).json<DisplayTask>()
+  expect(after.state).toEqual(before.state)
+  expect(after.updatedAt).toBe(savedAt.toISOString())
+  expect(after.revision).toBe(before.revision + 1)
+})

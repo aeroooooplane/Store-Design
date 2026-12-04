@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, isNotNull, sql } from 'drizzle-orm'
 import sharp from 'sharp'
 import { schema } from '@store/database'
 import type { Database } from '@store/database'
@@ -98,12 +98,16 @@ async function toTask(db: Database, row: TaskRow): Promise<DisplayTask> {
   }
 }
 
-export async function listTasks(db: Database, ctx: RequestContext): Promise<DisplayTaskList> {
+export async function listTasks(
+  db: Database,
+  ctx: RequestContext,
+  deleted = false,
+): Promise<DisplayTaskList> {
   authorize(ctx.actor, 'display:read')
   const rows = await db
     .select()
     .from(displayTasks)
-    .where(isNull(displayTasks.deletedAt))
+    .where(deleted ? isNotNull(displayTasks.deletedAt) : isNull(displayTasks.deletedAt))
     .orderBy(desc(displayTasks.updatedAt))
     .limit(200)
   return rows.map((r) => ({
@@ -195,6 +199,16 @@ export async function deleteTask(db: Database, ctx: RequestContext, id: string):
   authorize(ctx.actor, 'display:write')
   await requireTask(db, id)
   await db.update(displayTasks).set({ deletedAt: new Date() }).where(eq(displayTasks.id, id))
+}
+
+export async function restoreTask(db: Database, ctx: RequestContext, id: string): Promise<void> {
+  authorize(ctx.actor, 'display:write')
+  const [row] = await db
+    .update(displayTasks)
+    .set({ deletedAt: null, revision: sql`${displayTasks.revision} + 1` })
+    .where(and(eq(displayTasks.id, id), isNotNull(displayTasks.deletedAt)))
+    .returning({ id: displayTasks.id })
+  if (!row) throw notFound('已删除展陈任务')
 }
 
 /**

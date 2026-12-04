@@ -81,6 +81,26 @@ export function ProjectForm({
         />
       </label>
       <label>
+        市场
+        <select value={market} onChange={(e) => setMarket(e.target.value as Market)}>
+          {MARKETS.map((value) => (
+            <option key={value} value={value}>
+              {MARKET_LABELS[value]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        SI 版本
+        <select value={siStyle} onChange={(e) => setSiStyle(e.target.value as SiStyle)}>
+          {SI_STYLES.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
         店铺类型
         <select
           value={storeType}
@@ -95,26 +115,6 @@ export function ProjectForm({
           {STORE_TYPES.map((value) => (
             <option key={value} value={value}>
               {STORE_TYPE_LABELS[value]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        市场
-        <select value={market} onChange={(e) => setMarket(e.target.value as Market)}>
-          {MARKETS.map((value) => (
-            <option key={value} value={value}>
-              {MARKET_LABELS[value]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        SI 风格
-        <select value={siStyle} onChange={(e) => setSiStyle(e.target.value as SiStyle)}>
-          {SI_STYLES.map((value) => (
-            <option key={value} value={value}>
-              {value}
             </option>
           ))}
         </select>
