@@ -138,7 +138,7 @@ it('按SI与保存的方案选图，覆盖2/3/4桌全部实际模块并嵌入PPT
       expect(slides).toHaveLength(si === 'SI1.0' ? 0 : n)
       for (const [i, xml] of slides.entries()) {
         // The native labels and actual embedded images must be on the same table's page.
-        const label = tables.find((t) => xml.includes(`${t.label}桌`))!
+        const label = tables.find((t) => xml.includes(`${t.label}中岛桌（`))!
         expect(label, `配图页${i}`).toBeDefined()
         expect([...xml.matchAll(/<a:blip\s/g)]).toHaveLength(label.modules.length)
         for (const id of label.modules) expect(xml).toContain(`. ${id}`)

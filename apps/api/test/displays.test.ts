@@ -95,10 +95,10 @@ describe('展陈规则.xlsx', () => {
       market: 'domestic',
     })
     expect(plan.map((t) => [t.label, t.sourceId, t.seat, t.orientation])).toEqual([
-      ['A', 'left', '3-1', 'portrait'],
-      ['B', 'right', '3-2', 'portrait'],
-      ['C', 'far', '3-3', 'portrait'],
-      ['D', 'side', '边桌', 'portrait'],
+      ['3-1', 'left', '3-1', 'portrait'],
+      ['3-2', 'right', '3-2', 'portrait'],
+      ['3-3', 'far', '3-3', 'portrait'],
+      ['边桌', 'side', '边桌', 'portrait'],
     ])
     expect(plan[0]?.slots.find((s) => s.hero)).toEqual({ slot: 'E', unit: 'Luna B', hero: true })
     expect(plan[0]?.modules).toEqual(['C3', 'D8'])
