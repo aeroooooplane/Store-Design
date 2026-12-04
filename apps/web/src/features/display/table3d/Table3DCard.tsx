@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import type { DisplayTable } from '@store/shared'
+import { displayTableName, type DisplayTable } from '@store/shared'
 import { innerFitNote } from './inner-trays.ts'
 import { bodyFor } from './bodies.ts'
 import { buildTableScene } from './scene.ts'
@@ -221,7 +221,7 @@ export function Table3DCard({ table, ctx, onSlotClick, showText, showImages }: T
           ref={canvas}
           className="table3d-canvas"
           style={{ cursor: hover ? 'pointer' : 'grab' }}
-          aria-label={`${table.label}桌三维：左键旋转，右键平移，滚轮缩放，点托盘或立牌更换产品`}
+          aria-label={`${displayTableName(table)}三维：左键旋转，右键平移，滚轮缩放，点托盘或立牌更换产品`}
           onPointerDown={(event) => {
             pressed.current = event.button === 0 ? { x: event.clientX, y: event.clientY } : null
           }}

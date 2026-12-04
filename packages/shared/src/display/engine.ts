@@ -5,6 +5,7 @@ import type { Point } from '../geometry/index.ts'
 import type { Space } from '../schemas/space.ts'
 import {
   DisplayOrientationSchema,
+  DISPLAY_ORIENTATION_LABELS,
   ISLAND_SLOTS,
   HERO_SLOT,
   SIDE_SEAT,
@@ -42,7 +43,7 @@ export const DisplaySlotSchema = z.object({
 })
 
 export const DisplayTableSchema = z.object({
-  /** A, B, C … in numbering order, islands first, then side tables. */
+  /** Short map label, e.g. 4-1 for the first island in a four-island plan. */
   label: z.string(),
   kind: z.enum(['island', 'side']),
   sourceId: z.string(),
@@ -173,7 +174,10 @@ export function tableOrientation(
   return Math.abs(dot(longAxis(table), inward)) >= Math.SQRT1_2 ? 'portrait' : 'landscape'
 }
 
-const letter = (i: number) => (i < 26 ? String.fromCharCode(65 + i) : `T${i + 1}`)
+export function displayTableName(table: DisplayTable): string {
+  const name = table.kind === 'island' ? table.label + '中岛桌' : table.label
+  return `${name}（${DISPLAY_ORIENTATION_LABELS[table.orientation]}）`
+}
 
 export interface PlanDisplayInput {
   tables: readonly DisplayTableInput[]
@@ -247,7 +251,7 @@ export function planDisplay(rules: DisplayRules, input: PlanDisplayInput): Displ
       return { slot, unit: s?.unit ?? null, hero: s ? s.hero : slot === HERO_SLOT[orientation] }
     })
     return {
-      label: letter(i),
+      label: `${n}-${i + 1}`,
       kind: 'island',
       ...(acrylic ? { center: 'acrylic' as const } : {}),
       sourceId: t.id,
@@ -269,7 +273,7 @@ export function planDisplay(rules: DisplayRules, input: PlanDisplayInput): Displ
       (l) => l.seat === SIDE_SEAT,
     )
     out.push({
-      label: letter(islands.length + i),
+      label: sides.length === 1 ? SIDE_SEAT : `${SIDE_SEAT}${i + 1}`,
       kind: 'side',
       sourceId: t.id,
       assetId: t.assetId ?? null,

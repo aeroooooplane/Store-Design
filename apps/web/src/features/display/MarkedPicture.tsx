@@ -26,7 +26,7 @@ interface MarkedPictureProps {
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 
 /**
- * A picture with round table labels (A, B, C …) that can be dragged where the tables are. The
+ * A picture with round table labels (e.g. 4-1) that can be dragged where the tables are. The
  * positions are kept as fractions of the picture, so they do not depend on the shown size.
  */
 export function MarkedPicture({
@@ -76,8 +76,8 @@ export function MarkedPicture({
           type="button"
           className={`picture-mark${m.tone === 'side' ? ' side' : ''}${m.id === selectedId ? ' selected' : ''}`}
           style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%` }}
-          aria-label={`${m.label}桌`}
-          title={onMove ? `${m.label}桌：拖动到桌子上` : `${m.label}桌`}
+          aria-label={m.label}
+          title={onMove ? `${m.label}：拖动到桌子上` : m.label}
           onPointerDown={(event) => {
             event.preventDefault()
             onSelect?.(m.id)

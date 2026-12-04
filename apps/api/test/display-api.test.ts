@@ -202,13 +202,13 @@ describe('display of a render node', () => {
     expect(display.tables).toHaveLength(1)
     const [table] = display.tables
     // One island table is not a standard count: laid out as 2-1 and marked 单店单议.
-    expect(table).toMatchObject({ label: 'A', kind: 'island', seat: '2-1', custom: true })
+    expect(table).toMatchObject({ label: '1-1', kind: 'island', seat: '2-1', custom: true })
     // The 1.8 m side runs along the entrance edge (z = 6): landscape.
     expect(table?.orientation).toBe('landscape')
-    const seen = display.views.filter((v) => v.marks.A)
+    const seen = display.views.filter((v) => v.marks['1-1'])
     expect(seen.length).toBeGreaterThan(0)
     expect(display.views.every((v) => v.imageUrl)).toBe(true)
-    expect(display.tableViews.A).toBeTruthy()
+    expect(display.tableViews['1-1']).toBeTruthy()
     expect(display.overviewCameraId).toBeTruthy()
 
     const saved = await t.app.inject({

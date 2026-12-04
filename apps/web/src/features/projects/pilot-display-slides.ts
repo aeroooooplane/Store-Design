@@ -1,6 +1,6 @@
 import { buildDisplayPresentation } from '../../../../api/src/modules/displays/deck-template.ts'
 import type { DeckImage, DeckMark } from '../../../../api/src/modules/displays/deck-template.ts'
-import { innerPictureEdition } from '@store/shared'
+import { displayTableName, innerPictureEdition } from '@store/shared'
 import type {
   DisplayEdits,
   DisplayRulesView,
@@ -60,10 +60,10 @@ export async function exportDisplaySlides(input: SlideInput) {
     ),
   )
   const pending = input.tables.flatMap((table) => [
-    ...table.notes.map((note) => table.label + '桌 · ' + note),
+    ...table.notes.map((note) => displayTableName(table) + ' · ' + note),
     ...table.slots
       .filter((slot) => !slot.unit)
-      .map((slot) => table.label + '桌 ' + slot.slot + ' 待分配'),
+      .map((slot) => displayTableName(table) + ' ' + slot.slot + ' 待分配'),
   ])
   const version = innerPictureEdition(input.rules.rules, input.si, input.moduleScheme)
   const modules = new Set(

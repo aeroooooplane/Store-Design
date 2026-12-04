@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  displayTableName,
   entranceFrame,
   orderTables,
   planDisplay,
@@ -233,6 +234,23 @@ describe('planDisplay', () => {
     expect(summarizeDisplay(makeRules(), five).emptySlots).toBe(7)
   })
 
+  it.each([
+    [
+      4,
+      'landscape',
+      ['4-1中岛桌（横版）', '4-2中岛桌（横版）', '4-3中岛桌（横版）', '4-4中岛桌（横版）'],
+    ],
+    [2, 'portrait', ['2-1中岛桌（竖版）', '2-2中岛桌（竖版）']],
+  ] as const)('按指引命名 %i 桌 %s 方案', (count, orientation, expected) => {
+    const plan = planDisplay(makeRules(), {
+      tables: Array.from({ length: count }, (_, i) => island(String(i), i * 2, 6)),
+      entrance: bottom,
+      market: 'domestic',
+      orientation,
+    })
+    expect(plan.map(displayTableName)).toEqual(expected)
+  })
+
   it('labels side tables after the islands and takes modules per seat', () => {
     const plan = planDisplay(makeRules(), {
       tables: [
@@ -244,7 +262,12 @@ describe('planDisplay', () => {
       entrance: bottom,
       market: 'domestic',
     })
-    expect(plan.map((t) => `${t.label}:${t.seat}`)).toEqual(['A:3-1', 'B:3-2', 'C:3-3', 'D:边桌'])
+    expect(plan.map((t) => `${t.label}:${t.seat}`)).toEqual([
+      '3-1:3-1',
+      '3-2:3-2',
+      '3-3:3-3',
+      '边桌:边桌',
+    ])
     expect(plan[0]?.modules).toEqual(['C3'])
     expect(plan[3]?.slots.map((s) => s.unit)).toEqual(['c', 'c', 'c'])
     const summary = summarizeDisplay(makeRules(), plan)

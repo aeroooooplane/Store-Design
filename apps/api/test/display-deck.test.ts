@@ -56,13 +56,13 @@ describe('展陈方案 PPT', () => {
     tables,
     plan: picture,
     planMarks: {
-      A: { x: 0.3, y: 0.6 },
-      B: { x: 0.6, y: 0.6 },
-      C: { x: 0.6, y: 0.3 },
-      D: { x: 0.1, y: 0.5 },
+      '3-1': { x: 0.3, y: 0.6 },
+      '3-2': { x: 0.6, y: 0.6 },
+      '3-3': { x: 0.6, y: 0.3 },
+      边桌: { x: 0.1, y: 0.5 },
     },
-    overview: { image: picture, marks: { A: { x: 0.2, y: 0.7 } } },
-    tableViews: { A: { image: picture, mark: { x: 0.2, y: 0.7 } } },
+    overview: { image: picture, marks: { '3-1': { x: 0.2, y: 0.7 } } },
+    tableViews: { '3-1': { image: picture, mark: { x: 0.2, y: 0.7 } } },
     photos: { X6: picture },
     landscapeEnd: 'left' as const,
     pending: ['示例'],
@@ -75,8 +75,8 @@ describe('展陈方案 PPT', () => {
     expect(slides[0]).toContain('影石测试店')
     expect(slides[0]).toContain('中岛桌展陈方案')
     expect(slides[1]).toContain('平面布局图总览')
-    expect(slides[2]).toContain('A桌')
-    expect(slides[2]).toContain('3-1 中岛桌（竖版）')
+    expect(slides[2]).not.toContain('A桌')
+    expect(slides[2]).toContain('3-1中岛桌（竖版）')
     expect(slides[2]).toContain('Luna Ultra + 创作者')
     expect(slides[2]).toContain('C3')
     expect(slides[5]).toContain('边桌（竖版）')
@@ -91,7 +91,7 @@ describe('展陈方案 PPT', () => {
       L1: { x: 0.1, y: 0.5, w: 0.2, h: 0.05 },
       E: { x: 0.4, y: 0.8, w: 0.2, h: 0.05 },
     }
-    const tables3d = { A: { image: picture, names } }
+    const tables3d = { '3-1': { image: picture, names } }
     const both = slideTexts(await buildDisplayDeck({ ...base(), views: 'both', tables3d }))
     // Table A gets two pages; B, C and D have no 3D view and keep their slot diagram.
     expect(both).toHaveLength(1 + 1 + 5 + 1 + 1)
@@ -120,7 +120,7 @@ describe('展陈清单.xlsx', () => {
     expect(last('托盘数量')).toEqual([undefined, '合计', 24])
     expect(workbook.getWorksheet('配件模块')?.getRow(2).values).toEqual([
       undefined,
-      'A桌',
+      '3-1中岛桌（竖版）',
       '3-1',
       'C3、D8',
     ])
