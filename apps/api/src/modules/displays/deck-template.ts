@@ -1,6 +1,6 @@
 import pptxgenjs from 'pptxgenjs'
 import {
-  DISPLAY_ORIENTATION_LABELS,
+  displayTableName,
   HERO_SLOT,
   summarizeDisplay,
   summarizeDisplayModules,
@@ -101,11 +101,12 @@ function picture(slide: Slide, image: DeckImage, box: Box): Box {
 
 /** Red round label (editable text in an ellipse) centred on a point. */
 function marker(slide: Slide, label: string, cx: number, cy: number, size = 0.34) {
+  const width = size * Math.max(1, label.length * 0.62)
   slide.addText(label, {
     shape: 'ellipse',
-    x: cx - size / 2,
+    x: cx - width / 2,
     y: cy - size / 2,
-    w: size,
+    w: width,
     h: size,
     fill: { color: RED },
     line: { color: 'FFFFFF', width: 1 },
@@ -332,12 +333,6 @@ function photoFrame(
   })
 }
 
-function tableTitle(t: DisplayTable) {
-  return t.kind === 'side'
-    ? `边桌（${DISPLAY_ORIENTATION_LABELS[t.orientation]}）`
-    : `${t.seat ?? '加桌'} 中岛桌（${DISPLAY_ORIENTATION_LABELS[t.orientation]}）`
-}
-
 function coverSlide(pptx: Pptx, input: DisplayDeckInput) {
   const slide = pptx.addSlide()
   slide.background = { color: '000000' }
@@ -402,7 +397,7 @@ function overviewSlide(pptx: Pptx, input: DisplayDeckInput) {
     const captionY = Math.min(outline.y + outline.h + 0.06, 7.1)
     text(
       slide,
-      `${t.label}\u3000${tableTitle(t)}`,
+      displayTableName(t),
       { x: box.x, y: captionY, w: box.w, h: 0.3 },
       10,
       INK,
@@ -415,7 +410,7 @@ function overviewSlide(pptx: Pptx, input: DisplayDeckInput) {
 /** Left panel of a table page: its label, the render and the plan with the table marked. */
 function tablePanel(slide: Slide, input: DisplayDeckInput, t: DisplayTable, title: string) {
   leftPanel(slide, input, title)
-  slide.addText(`${t.label}桌`, {
+  slide.addText(t.label, {
     shape: 'roundRect',
     rectRadius: 0.2,
     x: 0.35,
@@ -431,7 +426,7 @@ function tablePanel(slide: Slide, input: DisplayDeckInput, t: DisplayTable, titl
     valign: 'middle',
     margin: 0,
   })
-  text(slide, tableTitle(t), { x: 1.6, y: 1.7, w: 2, h: 0.5 }, 11, 'BFC3C9')
+  text(slide, displayTableName(t), { x: 1.6, y: 1.7, w: 2, h: 0.5 }, 11, 'BFC3C9')
   const view = input.tableViews[t.label]
   if (view)
     marks(
@@ -733,7 +728,7 @@ function innerTraySlides(pptx: Pptx, input: DisplayDeckInput, table: DisplayTabl
   for (let offset = 0; offset < table.modules.length; offset += 4) {
     const modules = table.modules.slice(offset, offset + 4)
     const slide = pptx.addSlide()
-    leftPanel(slide, input, `${table.label}桌\n内嵌托盘配图`, 1)
+    leftPanel(slide, input, `${displayTableName(table)}\n内嵌托盘配图`, 1)
     text(
       slide,
       `${table.seat ?? '加桌'} · ${reference.title}`,
@@ -810,10 +805,7 @@ export function buildDisplayPresentation(input: DisplayDeckInput) {
       `内盘合计：${inner.innerTotal} 个；外框：${inner.frameTotal} 个；含外框合计：${inner.total} 个`,
       ...input.tables
         .filter((t) => t.kind === 'island')
-        .map(
-          (t) =>
-            `${t.label}桌（${t.seat ?? '加桌'}）：${t.modules.join('、')}（${t.modules.length} 个）`,
-        ),
+        .map((t) => `${displayTableName(t)}：${t.modules.join('、')}（${t.modules.length} 个）`),
       ...new Set(input.tables.flatMap((t) => t.notes)),
     ]
     text(slide, lines.join('\n'), { x: 0.5, y: 1.2, w: 12, h: 5.8 }, 16, INK)

@@ -1,7 +1,14 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import type { Database } from '@store/database'
-import { EDITED_NOTE, applyDisplayEdits, safeFileName, storeTitle, unitPhoto } from '@store/shared'
+import {
+  displayTableName,
+  EDITED_NOTE,
+  applyDisplayEdits,
+  safeFileName,
+  storeTitle,
+  unitPhoto,
+} from '@store/shared'
 import type {
   DisplayExport,
   DisplayPptOptions,
@@ -81,15 +88,15 @@ export async function loadPhotos(
 export function pendingOf(tables: DisplayTable[], rules?: DisplayRules, si?: SiStyle): string[] {
   const out = new Set<string>()
   for (const t of tables) {
-    for (const note of t.notes) if (note !== EDITED_NOTE) out.add(`${t.label}桌：${note}`)
+    for (const note of t.notes) if (note !== EDITED_NOTE) out.add(`${displayTableName(t)}：${note}`)
     const empty = t.slots.filter((s) => s.unit === null).map((s) => s.slot)
-    if (empty.length) out.add(`${t.label}桌空位：${empty.join('、')}`)
+    if (empty.length) out.add(`${displayTableName(t)}空位：${empty.join('、')}`)
     for (const slot of t.slots) {
       if (!slot.unit) continue
       const source = rules?.catalog?.find((c) => c.si === si && c.units.includes(slot.unit!))
-      if (source?.status) out.add(`${t.label}桌 ${slot.slot}：${source.status}`)
+      if (source?.status) out.add(`${displayTableName(t)} ${slot.slot}：${source.status}`)
       if (rules?.catalog?.length && !source)
-        out.add(`${t.label}桌 ${slot.slot}：已保存选项不在当前 ${si} 托盘规格表，请核对`)
+        out.add(`${displayTableName(t)} ${slot.slot}：已保存选项不在当前 ${si} 托盘规格表，请核对`)
     }
   }
   return [...out]

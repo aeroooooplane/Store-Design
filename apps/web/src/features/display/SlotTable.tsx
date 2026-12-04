@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowDown } from 'lucide-react'
 import {
-  DISPLAY_ORIENTATION_LABELS,
+  displayTableName,
   displayChoices,
   innerPictureEdition,
   summarizeDisplay,
@@ -31,11 +31,6 @@ interface SlotTableProps {
   disabled?: boolean
 }
 
-const tableTitle = (t: DisplayTable) =>
-  t.kind === 'side'
-    ? '边桌'
-    : `${t.seat ?? '加桌'} 中岛桌 · ${DISPLAY_ORIENTATION_LABELS[t.orientation]}`
-
 /**
  * What every slot of every table holds, drawn the way the table stands (as on the PPT page):
  * portrait — L1–L3 left, R1–R3 right, the modules between, the end E towards the entrance;
@@ -62,7 +57,7 @@ export function SlotTable({
   const pick = (t: DisplayTable, slot: string, at: { x: number; y: number }) => {
     if (disabled) return
     const current = t.slots.find((s) => s.slot === slot)?.unit ?? null
-    setPicking({ table: t, title: `${t.label}桌 ${slot}`, slot, current, at })
+    setPicking({ table: t, title: `${displayTableName(t)} ${slot}`, slot, current, at })
   }
   const end = edits.landscapeEnd
   const ctx = useMemo<TableViewContext>(
@@ -112,7 +107,7 @@ export function SlotTable({
         key={code}
         type="button"
         disabled={disabled}
-        aria-label={`${t.label}桌 ${code}：${detail}，点击更换`}
+        aria-label={`${displayTableName(t)} ${code}：${detail}，点击更换`}
         onClick={(event) => {
           const r = event.currentTarget.getBoundingClientRect()
           pick(t, code, { x: r.left, y: r.bottom + 4 })
@@ -283,10 +278,14 @@ export function SlotTable({
             Object.keys(edits.slots[t.sourceId] ?? {}).length +
             (t.center !== 'acrylic' && edits.modules[t.sourceId] ? 1 : 0)
           return (
-            <section key={t.sourceId} className="slot-table" aria-label={`${t.label}桌陈列`}>
+            <section
+              key={t.sourceId}
+              className="slot-table"
+              aria-label={`${displayTableName(t)}陈列`}
+            >
               <header>
                 <span className="picture-mark static">{t.label}</span>
-                <strong>{tableTitle(t)}</strong>
+                <strong>{displayTableName(t)}</strong>
                 {t.custom && <span className="tag">单店单议</span>}
                 {changed > 0 && (
                   <>

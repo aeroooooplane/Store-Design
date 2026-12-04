@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs'
 import {
   DISPLAY_ORIENTATION_LABELS,
+  displayTableName,
   summarizeDisplay,
   summarizeDisplayModules,
 } from '@store/shared'
@@ -41,9 +42,9 @@ export async function buildDisplayChecklistBytes(input: ChecklistInput): Promise
       t.slots.map((s) => {
         const unit = s.unit ? units.get(s.unit) : undefined
         return [
-          `${t.label}桌`,
+          displayTableName(t),
           t.kind === 'side' ? '边桌' : '中岛桌',
-          t.seat ?? '加桌',
+          t.label,
           DISPLAY_ORIENTATION_LABELS[t.orientation],
           s.slot,
           unit?.label ?? '待定',
@@ -52,7 +53,7 @@ export async function buildDisplayChecklistBytes(input: ChecklistInput): Promise
         ]
       }),
     ),
-    [8, 8, 8, 8, 8, 24, 8, 28],
+    [26, 8, 8, 8, 8, 24, 8, 28],
   )
   const summary = summarizeDisplay(rules, tables)
   const products = sheet(
@@ -75,11 +76,11 @@ export async function buildDisplayChecklistBytes(input: ChecklistInput): Promise
     tables
       .filter((t) => t.kind === 'island')
       .map((t) => [
-        `${t.label}桌`,
-        t.seat ?? '加桌',
+        displayTableName(t),
+        t.label,
         t.center === 'acrylic' ? '亚克力板' : t.modules.join('、'),
       ]),
-    [8, 8, 30],
+    [26, 8, 30],
   )
   workbook.title = `${input.title}展陈清单`
   const inner = summarizeDisplayModules(rules, tables)
@@ -99,16 +100,16 @@ export async function buildDisplayChecklistBytes(input: ChecklistInput): Promise
     '方案说明',
     ['桌', '说明'],
     [
-      ...tables.flatMap((t) => t.notes.map((note) => [`${t.label}桌`, note])),
+      ...tables.flatMap((t) => t.notes.map((note) => [displayTableName(t), note])),
       ...tables.flatMap((t) =>
         [...new Set(t.modules)].flatMap((id) => {
           const note = rules.modules.find((m) => m.id === id)?.note
-          return note ? [[`${t.label}桌`, `${id} · ${note}`]] : []
+          return note ? [[displayTableName(t), `${id} · ${note}`]] : []
         }),
       ),
       ...(input.pending ?? []).map((note) => ['待确认', note]),
     ],
-    [8, 100],
+    [26, 100],
   )
   return new Uint8Array(await workbook.xlsx.writeBuffer())
 }
