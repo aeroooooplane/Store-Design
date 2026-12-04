@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Link, Route, Routes, useParams } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Project } from '@store/shared'
 import { makeProject as project } from '../../test-utils/factories.ts'
 import { json, notFound, stubFetch } from '../../test-utils/fake-api.ts'
@@ -93,6 +93,14 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open')
+  }
+})
 describe('ProjectListPage', () => {
   it('lists projects with Chinese labels', async () => {
     renderPage()
@@ -109,6 +117,11 @@ describe('ProjectListPage', () => {
     renderPage()
     await screen.findByText('南京德基')
     fireEvent.click(screen.getByRole('button', { name: '新建项目' }))
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: '新建项目' })).getByRole('button', {
+        name: '新建项目',
+      }),
+    )
     expect(await screen.findByText('请填写项目名称（1–100 个字符）')).toBeTruthy()
     expect(server.calls.some((c) => c.method === 'POST')).toBe(false)
   })
@@ -116,9 +129,14 @@ describe('ProjectListPage', () => {
   it('creates a project with domestic/SI1.0 defaults and refreshes the list', async () => {
     renderPage()
     await screen.findByText('南京德基')
+    fireEvent.click(screen.getByRole('button', { name: '新建项目' }))
     fireEvent.change(screen.getByLabelText('项目名称'), { target: { value: '成都恒驰' } })
     fireEvent.change(screen.getByLabelText('店铺类型'), { target: { value: 'zone' } })
-    fireEvent.click(screen.getByRole('button', { name: '新建项目' }))
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: '新建项目' })).getByRole('button', {
+        name: '新建项目',
+      }),
+    )
 
     expect(await screen.findByText('成都恒驰')).toBeTruthy()
     const post = server.calls.find((c) => c.method === 'POST')
@@ -153,6 +171,7 @@ describe('ProjectListPage', () => {
       { router: true },
     )
     const legacy = (await screen.findByText('南京德基')).closest('tr') as HTMLElement
+    fireEvent.click(within(legacy).getByLabelText('更多操作'))
     fireEvent.click(within(legacy).getByRole('link', { name: '打开' }))
     const select = await screen.findByRole<HTMLSelectElement>('combobox', { name: '店铺类型' })
     expect(select.value).toBe('')
@@ -173,9 +192,14 @@ describe('ProjectListPage', () => {
     })
     renderPage()
     await screen.findByText('南京德基')
+    fireEvent.click(screen.getByRole('button', { name: '新建项目' }))
     fireEvent.change(screen.getByLabelText('项目名称'), { target: { value: '任意' } })
     fireEvent.change(screen.getByLabelText('店铺类型'), { target: { value: 'exclusive' } })
-    fireEvent.click(screen.getByRole('button', { name: '新建项目' }))
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: '新建项目' })).getByRole('button', {
+        name: '新建项目',
+      }),
+    )
     const alert = await screen.findByText(/请求过于频繁/)
     expect(alert.textContent).toContain('req-42')
   })
@@ -183,11 +207,12 @@ describe('ProjectListPage', () => {
   it('moves a project to the bin with its current revision as If-Match', async () => {
     renderPage()
     const row = (await screen.findByText('南京德基')).closest('tr') as HTMLElement
+    if (!row.querySelector('details')!.open) fireEvent.click(within(row).getByLabelText('更多操作'))
     fireEvent.click(within(row).getByRole('button', { name: '移入回收站' }))
     fireEvent.click(within(row).getByRole('button', { name: '取消' }))
     expect(server.calls.some((c) => c.method === 'DELETE')).toBe(false)
     fireEvent.click(within(row).getByRole('button', { name: '移入回收站' }))
-    fireEvent.click(within(row).getByRole('button', { name: '确认删除' }))
+    fireEvent.click(within(row).getByRole('button', { name: '确认移入' }))
     await waitFor(() => expect(screen.queryByText('南京德基')).toBeNull())
     const removal = server.calls.find((c) => c.method === 'DELETE')
     expect(removal).toMatchObject({
@@ -227,6 +252,7 @@ describe('ProjectListPage', () => {
   it('links every active project to its export', async () => {
     renderPage()
     const row = (await screen.findByText('南京德基')).closest('tr') as HTMLElement
+    fireEvent.click(within(row).getByLabelText('更多操作'))
     const link = within(row).getByRole('link', { name: '导出' })
     expect(link.getAttribute('href')).toBe(
       '/api/v1/projects/11111111-1111-4111-8111-111111111111/export',

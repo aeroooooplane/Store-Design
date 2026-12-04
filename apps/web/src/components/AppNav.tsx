@@ -7,7 +7,7 @@ import { Link, NavLink, Outlet, useMatch } from 'react-router'
 import { isProjectPilot } from '../api/deployment.ts'
 
 const LINKS = [
-  { to: '/display', label: '展陈方案', icon: Boxes },
+  { to: '/display', label: '展陈', icon: Boxes },
   { to: '/settings', label: '设置', icon: Settings },
 ]
 
