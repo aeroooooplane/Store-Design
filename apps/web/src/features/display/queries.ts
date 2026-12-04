@@ -41,11 +41,13 @@ export function useDisplayRules(version?: string) {
   return useQuery(displayRuleQuery(version))
 }
 
-export function useDisplayTasks() {
+export function useDisplayTasks(status: 'active' | 'deleted' = 'active') {
   return useQuery({
-    queryKey: displayKeys.tasks,
+    queryKey: [...displayKeys.tasks, status],
     queryFn: async () =>
-      DisplayTaskListSchema.parse(unwrap(await api.GET('/api/v1/display-tasks'))),
+      DisplayTaskListSchema.parse(
+        unwrap(await api.GET('/api/v1/display-tasks', { params: { query: { status } } })),
+      ),
   })
 }
 
@@ -75,6 +77,19 @@ export function useDeleteDisplayTask() {
   return useMutation({
     mutationFn: async (id: string) => {
       const result = await api.DELETE('/api/v1/display-tasks/{taskId}', {
+        params: { path: { taskId: id } },
+      })
+      if (!result.response.ok) unwrap(result)
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: displayKeys.tasks }),
+  })
+}
+
+export function useRestoreDisplayTask() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const result = await api.POST('/api/v1/display-tasks/{taskId}/restore', {
         params: { path: { taskId: id } },
       })
       if (!result.response.ok) unwrap(result)
