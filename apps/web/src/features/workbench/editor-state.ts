@@ -211,6 +211,7 @@ export type EditorAction =
       id: string
       width: number
       height: number
+      at?: { cx: number; cz: number; elevation: number }
       space: Space
       group?: string | undefined
     }
@@ -786,9 +787,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         action.id,
         (item) => {
           if (item.locked || !isWallArt(item)) return item
-          // Resizing keeps the existing installation and top midpoint. Snapping again here
-          // would slide the centre or reset a custom/low-wall height.
-          return resizeWallArt(item, action.width, action.height)
+          return resizeWallArt(item, action.width, action.height, action.at)
         },
         action.group ?? null,
       )

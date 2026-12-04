@@ -231,6 +231,7 @@ export function PlanEditor({
           id,
           width: placement.size.w,
           height: placement.size.h,
+          at: placement,
           space,
           group: gesture.group,
         })
