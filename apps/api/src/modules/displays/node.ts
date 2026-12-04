@@ -210,14 +210,19 @@ export async function updateNodeDisplay(
       revision: saved?.revision ?? 0,
     })
   }
-  if (edits.ruleVersion) await requireRules(db, edits.ruleVersion)
+  const requested =
+    edits.ruleVersion ??
+    saved?.edits.ruleVersion ??
+    (await savedRuleVersion(db, saved?.updatedAt ?? node.createdAt, saved?.exports[0]?.ruleVersion))
+  const ruleSet = await requireRules(db, requested)
+  const pinned = { ...edits, ruleVersion: ruleSet.version }
   if (saved) {
     await db
       .update(nodeDisplays)
-      .set({ edits, revision: saved.revision + 1, updatedAt: new Date() })
+      .set({ edits: pinned, revision: saved.revision + 1, updatedAt: new Date() })
       .where(eq(nodeDisplays.nodeId, nodeId))
   } else {
-    await db.insert(nodeDisplays).values({ nodeId, edits })
+    await db.insert(nodeDisplays).values({ nodeId, edits: pinned })
   }
   return (await compute(db, nodeId)).display
 }

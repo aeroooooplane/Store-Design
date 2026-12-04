@@ -371,6 +371,15 @@ describe('新版SI托盘配置的保存与重载', () => {
     const previous = (await inject('GET', `/display-tasks/${task.id}`)).json<DisplayTask>()
     expect(previous.state.edits.ruleVersion).toBe(old.version)
     expect(previous.state.edits.slots).toEqual(reloaded.state.edits.slots)
+    const legacyWrite = await t.app.inject({
+      method: 'PATCH',
+      url: `/api/v1/display-tasks/${task.id}`,
+      headers: ifMatch(previous.revision),
+      payload: {
+        state: { ...previous.state, edits: { ...previous.state.edits, ruleVersion: undefined } },
+      },
+    })
+    expect(legacyWrite.json<DisplayTask>().state.edits.ruleVersion).toBe(old.version)
     const oldExport = await inject('POST', `/display-tasks/${task.id}/export`, {
       views: 'plan',
       tables3d: [],
@@ -438,5 +447,19 @@ describe('新版SI托盘配置的保存与重载', () => {
     expect(legacyReloaded.tables.map((table) => table.modules)).toEqual(
       legacy.tables.map((table) => table.modules),
     )
+    const pinned = await t.app.inject({
+      method: 'PUT',
+      url: '/api/v1' + url,
+      headers: ifMatch(legacyReloaded.revision),
+      payload: { edits: { ...legacy.edits, ruleVersion: '2026-10-13' } },
+    })
+    expect(pinned.statusCode).toBe(200)
+    const olderClient = await t.app.inject({
+      method: 'PUT',
+      url: '/api/v1' + url,
+      headers: ifMatch(pinned.json<NodeDisplay>().revision),
+      payload: { edits: { ...legacy.edits, ruleVersion: undefined } },
+    })
+    expect(olderClient.json<NodeDisplay>().ruleVersion).toBe('2026-10-13')
   })
 })

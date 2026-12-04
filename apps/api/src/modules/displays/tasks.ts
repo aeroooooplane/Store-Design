@@ -178,7 +178,17 @@ export async function updateTask(
   authorize(ctx.actor, 'display:write')
   const row = await requireTask(db, id)
   if (input.state?.edits.ruleVersion) await requireRules(db, input.state.edits.ruleVersion)
-  return toTask(db, await save(db, row, revision, { state: row.state, ...input }))
+  const state = input.state ?? DisplayTaskStateSchema.parse(row.state)
+  // An editor opened before date selection existed does not send this field.
+  const ruleVersion =
+    state.edits.ruleVersion ?? DisplayTaskStateSchema.parse(row.state).edits.ruleVersion
+  return toTask(
+    db,
+    await save(db, row, revision, {
+      ...input,
+      state: { ...state, edits: { ...state.edits, ruleVersion } },
+    }),
+  )
 }
 
 export async function deleteTask(db: Database, ctx: RequestContext, id: string): Promise<void> {
