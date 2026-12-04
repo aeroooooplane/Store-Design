@@ -57,6 +57,16 @@
   padding: 10px 18px;
   border-top: 1px solid var(--line);
 }
+.directory-workspace table.projects tbody tr:hover {
+  background: var(--canvas);
+}
+.directory-workspace table.projects tbody tr:last-child {
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
+}
+.directory-workspace table.projects tbody tr:hover td {
+  background: transparent;
+}
 .directory-workspace table.projects td {
   display: block;
   border: 0;
