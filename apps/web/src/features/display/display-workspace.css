@@ -322,8 +322,7 @@
 .display-compact-slots .slot-name {
   font-size: var(--fs-xs);
   line-height: 1.4;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  max-width: 100%;
   color: inherit;
 }
 .display-compact-slots .slot-modules-strip {
@@ -443,12 +442,6 @@
 .display-settings input,
 .display-settings select {
   min-width: 0;
-}
-.display-compact-slots .slot-name {
-  display: block;
-  overflow: visible;
-  text-overflow: clip;
-  -webkit-line-clamp: unset;
 }
 .display-compact-slots .slot-caption {
   grid-template-columns: minmax(0, 1fr);
