@@ -1,6 +1,5 @@
 import { innerPictureEdition } from '@store/shared'
 import { useCallback, useMemo, useState } from 'react'
-import { MARKET_LABELS } from '@store/shared'
 import type {
   Asset,
   DesignNode,
@@ -175,22 +174,15 @@ export function DisplayPanel({
       <div className="display-node-sidebar">
         <ErrorMessage error={error ?? save.error ?? exporting.error} />
         <DisplaySettings
+          inferredOrientation={
+            data.tables.find((t) => t.kind === 'island')?.orientation ?? 'portrait'
+          }
           view={rules.data}
           edits={data.edits}
           onChange={edit}
           onVersion={(ruleVersion) => edit({ ...data.edits, ruleVersion })}
           disabled={save.isPending || exporting.isPending || drawing}
         >
-          <dl className="display-project-meta">
-            <div>
-              <dt>市场</dt>
-              <dd>{MARKET_LABELS[project.market]}</dd>
-            </div>
-            <div>
-              <dt>SI 版本</dt>
-              <dd>{node.siStyle ?? project.siStyle}</dd>
-            </div>
-          </dl>
           <label>
             效果图视角
             <select
@@ -219,23 +211,24 @@ export function DisplayPanel({
           disabled={save.isPending || drawing || exporting.isPending}
         />
         <section className="wb-card display-node-export" aria-label="展陈导出">
-          <PptViewsSelect
-            value={pptViews}
-            onChange={setPptViews}
-            disabled={drawing || exporting.isPending}
-          />
-          <button
-            type="button"
-            className="primary"
-            onClick={() => void makePpt()}
-            disabled={drawing || exporting.isPending || save.isPending || !rendered}
-            title={rendered ? undefined : '渲染完成后才能生成'}
-          >
-            {drawing || exporting.isPending ? '正在生成…' : '生成展陈 PPT'}
-          </button>
+          <div className="display-card-head">
+            <PptViewsSelect
+              value={pptViews}
+              onChange={setPptViews}
+              disabled={drawing || exporting.isPending}
+            />
+            <button
+              type="button"
+              className="primary"
+              onClick={() => void makePpt()}
+              disabled={drawing || exporting.isPending || save.isPending || !rendered}
+              title={rendered ? undefined : '渲染完成后才能生成'}
+            >
+              {drawing || exporting.isPending ? '正在生成…' : '生成 PPT'}
+            </button>
+          </div>
           {data.exports.length > 0 && (
-            <details className="display-extra">
-              <summary>历史文件（{data.exports.length}）</summary>
+            <div>
               <ol className="display-exports">
                 {data.exports.map((e) => (
                   <li key={e.createdAt}>
@@ -252,7 +245,7 @@ export function DisplayPanel({
                   </li>
                 ))}
               </ol>
-            </details>
+            </div>
           )}
         </section>
       </div>

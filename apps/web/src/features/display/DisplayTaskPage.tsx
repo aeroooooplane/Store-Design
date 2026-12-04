@@ -347,16 +347,61 @@ function TaskEditor({ task, rulesView }: TaskEditorProps) {
   return (
     <main className="display-workspace" aria-label="独立展陈工作台">
       <aside className="wb-card display-drawings" aria-label="图纸操作">
-        <div className="wb-tabs wb-tabs-main">
-          <button type="button" aria-pressed="true">
-            图纸
-          </button>
-        </div>
         <div className="display-drawings-content">
-          <Link to="/display">返回展陈列表</Link>
+          <section className="display-store-info" aria-label="门店信息">
+            <h3>展陈信息</h3>
+            <div className="display-fields">
+              <label>
+                <span>门店名称</span>
+                <input
+                  defaultValue={task.name}
+                  disabled={working}
+                  onBlur={(event) => {
+                    const name = event.target.value.trim()
+                    if (name && name !== task.name) update.mutate({ name })
+                  }}
+                />
+              </label>
+              <label>
+                <span>市场</span>
+                <select
+                  value={task.market}
+                  disabled={working}
+                  onChange={(event) =>
+                    update.mutate({ market: event.target.value as DisplayTask['market'] })
+                  }
+                >
+                  {MARKETS.map((m) => (
+                    <option key={m} value={m}>
+                      {MARKET_LABELS[m]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>SI 版本</span>
+                <select
+                  value={task.siStyle}
+                  disabled={working}
+                  onChange={(event) =>
+                    update.mutate({ siStyle: event.target.value as DisplayTask['siStyle'] })
+                  }
+                >
+                  {SI_STYLES.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </section>
           <section className="display-input" aria-label="输入文件">
             <div className="toolbar">
-              <button type="button" onClick={() => fileInput.current?.click()} disabled={working}>
+              <button
+                type="button"
+                title="支持整套PDF（可在缩略图选页），或平面图与效果图两张图片；平面图需清晰。"
+                onClick={() => fileInput.current?.click()}
+                disabled={working}
+              >
                 选择文件
               </button>
               <button type="button" onClick={() => folderInput.current?.click()} disabled={working}>
@@ -393,13 +438,6 @@ function TaskEditor({ task, rulesView }: TaskEditorProps) {
                 }}
               />
             </div>
-            <button
-              type="button"
-              className="link-button"
-              title="支持整套PDF（可在缩略图选页），或平面图与效果图两张图片；平面图需清晰。"
-            >
-              图纸说明
-            </button>
 
             {pdf && (
               <>
@@ -612,56 +650,13 @@ function TaskEditor({ task, rulesView }: TaskEditorProps) {
       <aside className="display-right" aria-label="展陈设置与陈列">
         <ErrorMessage error={error ?? update.error ?? exporting.error} />
         <DisplaySettings
+          inferredOrientation={tables.find((t) => t.kind === 'island')?.orientation ?? 'portrait'}
           view={rulesView}
           edits={draft.edits}
           onChange={setEdits}
           onVersion={(version) => void selectVersion(version)}
           disabled={working || update.isPending || exporting.isPending || drawing}
-        >
-          <div className="display-fields">
-            <label>
-              <span>门店名称</span>
-              <input
-                defaultValue={task.name}
-                disabled={working}
-                onBlur={(event) => {
-                  const name = event.target.value.trim()
-                  if (name && name !== task.name) update.mutate({ name })
-                }}
-              />
-            </label>
-            <label>
-              <span>市场</span>
-              <select
-                value={task.market}
-                disabled={working}
-                onChange={(event) =>
-                  update.mutate({ market: event.target.value as DisplayTask['market'] })
-                }
-              >
-                {MARKETS.map((m) => (
-                  <option key={m} value={m}>
-                    {MARKET_LABELS[m]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>SI 版本</span>
-              <select
-                value={task.siStyle}
-                disabled={working}
-                onChange={(event) =>
-                  update.mutate({ siStyle: event.target.value as DisplayTask['siStyle'] })
-                }
-              >
-                {SI_STYLES.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </DisplaySettings>
+        />
         <SlotTable
           compact
           rules={rules}
@@ -674,12 +669,9 @@ function TaskEditor({ task, rulesView }: TaskEditorProps) {
           onChange={setEdits}
           disabled={working || update.isPending || drawing}
         />
-        <details className="wb-card display-export">
-          <summary>导出与历史</summary>
+        <section className="wb-card display-export" aria-label="展陈导出">
           <section className="display-output" aria-label="输出结果">
             <div className="display-card-head">
-              <h2>输出结果</h2>
-              <span className="hint">{task.exports.length} 个 PPT</span>
               <PptViewsSelect
                 value={pptViews}
                 onChange={setPptViews}
@@ -715,7 +707,7 @@ function TaskEditor({ task, rulesView }: TaskEditorProps) {
               </ol>
             )}
           </section>
-        </details>
+        </section>
       </aside>
     </main>
   )

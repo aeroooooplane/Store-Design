@@ -1,4 +1,4 @@
-import { DISPLAY_PPT_VIEWS, DISPLAY_PPT_VIEW_LABELS } from '@store/shared'
+import { DISPLAY_PPT_VIEWS } from '@store/shared'
 import type { DisplayPptViews } from '@store/shared'
 
 /** Which pages each table gets in the PPT: 3D, the slot diagram, or both. */
@@ -13,7 +13,7 @@ export function PptViewsSelect({
 }) {
   return (
     <label className="ppt-views">
-      <span>PPT 单桌页</span>
+      <span>导出</span>
       <select
         value={value}
         disabled={disabled}
@@ -21,7 +21,7 @@ export function PptViewsSelect({
       >
         {DISPLAY_PPT_VIEWS.map((v) => (
           <option key={v} value={v}>
-            {DISPLAY_PPT_VIEW_LABELS[v]}
+            {{ plan: '平面', '3d': '三维', both: '平面+三维' }[v]}
           </option>
         ))}
       </select>
