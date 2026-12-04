@@ -1,6 +1,6 @@
 import { innerPictureEdition } from '@store/shared'
 import { useCallback, useMemo, useState } from 'react'
-import { DISPLAY_ORIENTATION_LABELS } from '@store/shared'
+import { MARKET_LABELS } from '@store/shared'
 import type {
   Asset,
   DesignNode,
@@ -10,7 +10,9 @@ import type {
   Project,
   Space,
 } from '@store/shared'
-import { DisplayVersionSelect } from './DisplayVersionSelect.tsx'
+import { DisplaySettings } from './DisplaySettings.tsx'
+import { DisplayCanvas } from './DisplayCanvas.tsx'
+import './display-workspace.css'
 import { ErrorMessage } from '../../components/ErrorMessage.tsx'
 import { PlanView } from '../workbench/PlanView.tsx'
 import { MarkedPicture } from './MarkedPicture.tsx'
@@ -39,6 +41,11 @@ interface DisplayPanelProps {
   assets: ReadonlyMap<string, Asset>
   /** The clean plan drawn for the PPT (no legend numbers), with the area it shows. */
   exportPlan: () => Promise<NodeDisplayExportRequest>
+  region?: 'canvas' | 'sidebar'
+  selectedId?: string | null
+  onSelect?: (id: string) => void
+  cameraId?: string | null
+  onCameraId?: (id: string) => void
 }
 
 const sizeText = (bytes: number) =>
@@ -56,6 +63,11 @@ export function DisplayPanel({
   layout,
   assets,
   exportPlan,
+  region = 'canvas',
+  selectedId,
+  onSelect,
+  cameraId,
+  onCameraId,
 }: DisplayPanelProps) {
   const display = useNodeDisplay(node.id)
   const rules = useDisplayRules(display.data?.ruleVersion ?? undefined)
@@ -64,7 +76,6 @@ export function DisplayPanel({
   const client = useQueryClient()
   const cameras = useCameras(node.id, isFullWorkbench)
   const renders = useRenders(node.id)
-  const [viewId, setViewId] = useState<string | null>(null)
   const [pptViews, setPptViews] = usePptViews()
   const [drawing, setDrawing] = useState(false)
   const [error, setError] = useState<unknown>(null)
@@ -111,9 +122,7 @@ export function DisplayPanel({
   }
 
   const shown =
-    data.views.find((v) => v.cameraId === (viewId ?? data.overviewCameraId)) ?? data.views[0]
-  const islands = data.tables.filter((t) => t.kind === 'island')
-  const orientation = islands[0]?.orientation
+    data.views.find((v) => v.cameraId === (cameraId ?? data.overviewCameraId)) ?? data.views[0]
   const edit = (edits: DisplayEdits) => save.mutate(edits)
   // The PPT shows the renders: wait for them rather than print empty frames.
   const rendered = data.views.some((v) => v.imageUrl)
@@ -158,151 +167,160 @@ export function DisplayPanel({
     }
   }
 
-  return (
-    <div className="display-panel">
-      <div className="toolbar">
-        <span className="hint">
-          {islands.length} 张中岛桌
-          {orientation ? `（${DISPLAY_ORIENTATION_LABELS[orientation]}）` : ''}
-          {data.tables.length > islands.length
-            ? ` · 边桌 ${data.tables.length - islands.length} 张`
-            : ''}{' '}
-          · 展陈规则 {data.ruleVersion}
-        </span>
-        <DisplayVersionSelect
+  const currentSelected = data.tables.some((t) => t.sourceId === selectedId)
+    ? selectedId
+    : data.tables[0]?.sourceId
+  if (region === 'sidebar')
+    return (
+      <div className="display-node-sidebar">
+        <ErrorMessage error={error ?? save.error ?? exporting.error} />
+        <DisplaySettings
           view={rules.data}
+          edits={data.edits}
+          onChange={edit}
+          onVersion={(ruleVersion) => edit({ ...data.edits, ruleVersion })}
           disabled={save.isPending || exporting.isPending || drawing}
-          onChange={(ruleVersion) => edit({ ...data.edits, ruleVersion })}
-        />
-        <div className="tabs" role="group" aria-label="横竖版">
-          {(
-            [
-              [null, '自动'],
-              ['landscape', '横版'],
-              ['portrait', '竖版'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={data.edits.orientation === value}
-              disabled={save.isPending}
-              onClick={() => edit({ ...data.edits, orientation: value })}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {orientation === 'landscape' && (
-          <select
-            aria-label="横版端头"
-            value={data.edits.landscapeEnd}
-            disabled={save.isPending}
-            onChange={(event) =>
-              edit({ ...data.edits, landscapeEnd: event.target.value as 'left' | 'right' })
-            }
-          >
-            <option value="left">端头统一在左侧</option>
-            <option value="right">端头统一在右侧</option>
-          </select>
-        )}
-        <PptViewsSelect value={pptViews} onChange={setPptViews} disabled={exporting.isPending} />
-        <button
-          type="button"
-          className="primary"
-          onClick={() => void makePpt()}
-          disabled={drawing || exporting.isPending || !rendered}
-          title={rendered ? undefined : '渲染完成后才能生成'}
         >
-          {drawing ? '正在画三维…' : exporting.isPending ? '正在生成…' : '生成展陈方案 PPT'}
-        </button>
-      </div>
-      <div className="display-pictures">
-        <figure>
-          <figcaption>平面图：编号按“离入口最近的一排起、每排从左到右”</figcaption>
-          <div className="plan-marks">
-            <PlanView
-              svgRef={planRef}
-              space={space}
-              shopType={space.shopType ?? project.shopType}
-              layout={layout}
-              assets={assets}
-              numbers={NO_NUMBERS}
-              title={`${node.name} 展陈平面`}
-            />
-            {planMarks.map((m) => (
-              <span
-                key={m.id}
-                className={`picture-mark static${m.tone === 'side' ? ' side' : ''}`}
-                style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%` }}
-              >
-                {m.label}
-              </span>
-            ))}
-          </div>
-        </figure>
-        <figure>
-          <figcaption>
-            效果图：标签由视角自动算出
+          <dl className="display-project-meta">
+            <div>
+              <dt>市场</dt>
+              <dd>{MARKET_LABELS[project.market]}</dd>
+            </div>
+            <div>
+              <dt>SI 版本</dt>
+              <dd>{node.siStyle ?? project.siStyle}</dd>
+            </div>
+          </dl>
+          <label>
+            效果图视角
             <select
-              aria-label="选择视角"
+              aria-label="展陈效果图视角"
               value={shown?.cameraId ?? ''}
-              onChange={(event) => setViewId(event.target.value)}
+              onChange={(e) => onCameraId?.(e.target.value)}
             >
               {data.views.map((v) => (
                 <option key={v.cameraId} value={v.cameraId}>
-                  {v.name}（{Object.keys(v.marks).length} 张桌）
+                  {v.name}
                 </option>
               ))}
             </select>
-          </figcaption>
-          {shown?.imageUrl ? (
-            <MarkedPicture
-              src={shown.imageUrl}
-              alt={`${shown.name} 效果图`}
-              marks={Object.entries(shown.marks).map(([label, m]) => ({
-                id: label,
-                label,
-                x: m.x,
-                y: m.y,
-              }))}
-            />
-          ) : (
-            <p className="notice">这个视角还没有渲染图。</p>
-          )}
-        </figure>
-      </div>
-      <details className="display-slots" open>
-        <summary>各桌陈列内容（可逐位修改，自动保存）</summary>
+          </label>
+        </DisplaySettings>
         <SlotTable
+          compact
           rules={rules.data.rules}
           photos={rules.data.photos}
           si={node.siStyle ?? project.siStyle}
           tables={data.tables}
+          selectedId={currentSelected}
+          onSelect={onSelect}
           edits={data.edits}
           onChange={edit}
-          disabled={save.isPending}
+          disabled={save.isPending || drawing || exporting.isPending}
         />
-      </details>
-      {data.exports.length > 0 && (
-        <ol className="display-exports">
-          {data.exports.map((e) => (
-            <li key={e.createdAt}>
-              <span className="hint">
-                {new Date(e.createdAt).toLocaleString('zh-CN', { hour12: false })} · 规则{' '}
-                {e.ruleVersion}
-              </span>
-              <a className="button primary" href={e.pptx.url} download={e.pptx.name}>
-                下载 PPT
-              </a>
-              <a href={e.xlsx.url} download={e.xlsx.name}>
-                展陈清单 Excel（{sizeText(e.xlsx.bytes)}）
-              </a>
-            </li>
+        <section className="wb-card display-node-export" aria-label="展陈导出">
+          <PptViewsSelect
+            value={pptViews}
+            onChange={setPptViews}
+            disabled={drawing || exporting.isPending}
+          />
+          <button
+            type="button"
+            className="primary"
+            onClick={() => void makePpt()}
+            disabled={drawing || exporting.isPending || save.isPending || !rendered}
+            title={rendered ? undefined : '渲染完成后才能生成'}
+          >
+            {drawing || exporting.isPending ? '正在生成…' : '生成展陈 PPT'}
+          </button>
+          {data.exports.length > 0 && (
+            <details className="display-extra">
+              <summary>历史文件（{data.exports.length}）</summary>
+              <ol className="display-exports">
+                {data.exports.map((e) => (
+                  <li key={e.createdAt}>
+                    <span>
+                      {new Date(e.createdAt).toLocaleString('zh-CN', { hour12: false })} ·{' '}
+                      {e.ruleVersion}
+                    </span>
+                    <a className="button" href={e.pptx.url} download={e.pptx.name}>
+                      下载 PPT
+                    </a>
+                    <a href={e.xlsx.url} download={e.xlsx.name}>
+                      展陈清单（{sizeText(e.xlsx.bytes)}）
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+        </section>
+      </div>
+    )
+  return (
+    <DisplayCanvas
+      embedded
+      title={node.name}
+      hasPicture={!!shown?.imageUrl}
+      plan={
+        <div
+          className="plan-marks"
+          style={
+            viewBox
+              ? {
+                  width: `min(100cqw, ${(100 * viewBox.width) / viewBox.height}cqh)`,
+                  aspectRatio: String(viewBox.width / viewBox.height),
+                }
+              : undefined
+          }
+        >
+          <PlanView
+            svgRef={planRef}
+            space={space}
+            shopType={space.shopType ?? project.shopType}
+            layout={layout}
+            assets={assets}
+            numbers={NO_NUMBERS}
+            title={node.name + ' 展陈平面'}
+          />
+          {planMarks.map((m) => (
+            <button
+              type="button"
+              key={m.id}
+              className={
+                'picture-mark' +
+                (m.tone === 'side' ? ' side' : '') +
+                (currentSelected === m.id ? ' selected' : '')
+              }
+              style={{ left: m.x * 100 + '%', top: m.y * 100 + '%' }}
+              aria-label={'选择' + m.label + '桌'}
+              aria-pressed={currentSelected === m.id}
+              onClick={() => onSelect?.(m.id)}
+            >
+              {m.label}
+            </button>
           ))}
-        </ol>
-      )}
-      <ErrorMessage error={error ?? save.error ?? exporting.error} />
-    </div>
+        </div>
+      }
+      picture={
+        shown?.imageUrl ? (
+          <MarkedPicture
+            fit="cover"
+            src={shown.imageUrl}
+            alt={shown.name + ' 展陈效果图'}
+            marks={Object.entries(shown.marks).map(([label, m]) => ({
+              id: data.tables.find((t) => t.label === label)?.sourceId ?? label,
+              label,
+              x: m.x,
+              y: m.y,
+            }))}
+            selectedId={currentSelected}
+            onSelect={onSelect}
+          />
+        ) : (
+          <p className="notice">这个视角还没有渲染图，请切回三维查看或渲染图完成渲染。</p>
+        )
+      }
+    />
   )
 }

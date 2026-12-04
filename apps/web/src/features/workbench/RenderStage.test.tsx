@@ -220,6 +220,24 @@ function openBackground() {
 }
 
 describe('RenderStage', () => {
+  it('只有展陈模式替换右栏，切回三维或渲染图恢复原渲染与交付操作', async () => {
+    const a = camera(0, '正面')
+    fakeApi([a], [image(a.id, 'material')])
+    show()
+    await screen.findByText(/已渲染 1\/1 张/)
+    expect(document.querySelector('.wb-right .render-controls')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '展陈' }))
+    expect(document.querySelector('.wb-right .render-controls')).toBeNull()
+    expect(screen.queryByRole('button', { name: '生成交付文件' })).toBeNull()
+    expect(document.querySelector('.wb-center .display-settings')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '渲染图' }))
+    expect(document.querySelector('.wb-right .render-controls')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '生成交付文件' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '展陈' }))
+    fireEvent.click(screen.getByRole('button', { name: '三维查看' }))
+    expect(document.querySelector('.wb-right .render-controls')).toBeTruthy()
+  })
+
   it('keeps the ordered main tabs and enables image editing only in the background tools under views', async () => {
     const a = camera(0, '正面')
     const api = fakeApi([a], [image(a.id, 'material')])

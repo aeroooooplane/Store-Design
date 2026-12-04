@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowDown } from 'lucide-react'
+import { ArrowDown, RotateCcw } from 'lucide-react'
 import {
   displayTableName,
   displayChoices,
@@ -28,6 +28,9 @@ interface SlotTableProps {
   tables: DisplayTable[]
   edits: DisplayEdits
   onChange: (edits: DisplayEdits) => void
+  compact?: boolean
+  selectedId?: string | null
+  onSelect?: (id: string) => void
   disabled?: boolean
 }
 
@@ -45,6 +48,9 @@ export function SlotTable({
   edits,
   onChange,
   disabled,
+  compact = false,
+  selectedId,
+  onSelect,
 }: SlotTableProps) {
   const choices = new Map(displayChoices(rules, si).map((unit) => [unit.id, unit]))
   const labelOf = new Map(rules.units.map((u) => [u.id, u.label]))
@@ -52,7 +58,7 @@ export function SlotTable({
   const summary = summarizeDisplay(rules, tables)
   const [look, setLook] = useState<'3d' | 'plan'>('3d')
   const [showText, setShowText] = useState(true)
-  const [showImages, setShowImages] = useState(true)
+  const [showImages, setShowImages] = useState(!compact)
   const [picking, setPicking] = useState<(PickerTarget & { table: DisplayTable }) | null>(null)
   const pick = (t: DisplayTable, slot: string, at: { x: number; y: number }) => {
     if (disabled) return
@@ -100,8 +106,10 @@ export function SlotTable({
     const edited = edits.slots[t.sourceId]?.[code] !== undefined
     const photo = photoOf(photos, s.unit, si)
     const product = s.unit ? (labelOf.get(s.unit) ?? s.unit) : '待定'
-    const name = (s.unit && choices.get(s.unit)?.specification) || product
-    const detail = name === product ? name : `${name} · ${product}`
+    const name = compact ? product : (s.unit && choices.get(s.unit)?.specification) || product
+    const specification = s.unit && choices.get(s.unit)?.specification
+    const detail =
+      specification && specification !== product ? `${specification} · ${product}` : product
     return (
       <button
         key={code}
@@ -188,6 +196,139 @@ export function SlotTable({
         {['T1', 'T2', 'T3', 'B1', 'B2', 'B3', 'E'].map((c) => cell(t, c))}
         {modules}
       </div>
+    )
+  }
+
+  if (compact) {
+    const t = tables.find((table) => table.sourceId === selectedId) ?? tables[0]
+    if (!t) return <p className="notice">还没有可配置的桌位。</p>
+    const activePicking = picking?.table.sourceId === t.sourceId ? picking : null
+    return (
+      <section className="wb-card display-compact-slots" aria-label="陈列内容">
+        <header className="display-compact-head">
+          <h3>陈列内容 · {t.label} 桌</h3>
+          <button
+            type="button"
+            className="icon-button"
+            disabled={disabled}
+            aria-label="恢复当前桌规则"
+            title="仅恢复当前桌的产品与模块配置"
+            onClick={() => reset(t)}
+          >
+            <RotateCcw size={16} />
+          </button>
+        </header>
+        <div className="tabs display-table-select" role="group" aria-label="选择陈列桌位">
+          {tables.map((table) => (
+            <button
+              type="button"
+              key={table.sourceId}
+              aria-pressed={table.sourceId === t.sourceId}
+              onClick={() => {
+                setPicking(null)
+                onSelect?.(table.sourceId)
+              }}
+            >
+              {table.label}
+            </button>
+          ))}
+        </div>
+        <div className="slot-board-stage">
+          {board(t)}
+          {activePicking && (
+            <UnitPicker
+              contained
+              target={activePicking}
+              rules={rules}
+              photos={photos}
+              si={si}
+              onPick={(unit) => {
+                setSlot(t, activePicking.slot, unit)
+                setPicking(null)
+              }}
+              onClose={() => setPicking(null)}
+            />
+          )}
+        </div>
+        <p className="display-table-name">
+          {displayTableName(t)}
+          {t.custom ? ' · 单店单议' : ''}
+        </p>
+        <div className="display-single-table">
+          <h3>单桌三维</h3>
+          <Table3DCard
+            key={t.sourceId}
+            table={t}
+            ctx={ctx}
+            showText={false}
+            showImages
+            onSlotClick={(slot, at) => pick(t, slot, at)}
+          />
+        </div>
+        {t.kind === 'island' && t.center !== 'acrylic' && (
+          <label className="slot-modules">
+            <span>内嵌模块</span>
+            <input
+              key={t.sourceId + t.modules.join()}
+              defaultValue={t.modules.join('、')}
+              disabled={disabled}
+              title="用顿号分隔模块编号"
+              onBlur={(event) => {
+                if (event.target.value !== t.modules.join('、')) setModules(t, event.target.value)
+              }}
+            />
+          </label>
+        )}
+        <details className="display-extra">
+          <summary>配置说明与数量</summary>
+          <section className="display-module-summary" aria-label="托盘数量核对">
+            {si === 'SI2.0' &&
+              rules.seatModules.some((m) => m.si === si && m.scheme === 'draft-2026') && (
+                <label>
+                  SI2.0 内嵌方案{' '}
+                  <select
+                    aria-label="SI2.0 内嵌方案"
+                    value={edits.moduleScheme ?? 'standard'}
+                    disabled={disabled}
+                    onChange={(event) =>
+                      onChange({
+                        ...edits,
+                        moduleScheme: event.target.value as 'standard' | 'draft-2026',
+                        modules: {},
+                      })
+                    }
+                  >
+                    <option value="standard">既有方案</option>
+                    <option value="draft-2026">2026版（含试摆待确认项）</option>
+                  </select>
+                </label>
+              )}
+            {si === 'SI2.0' && (
+              <p>
+                主机托盘位 {summary.trayTotal} 个；内嵌托盘 {moduleCounts.innerTotal} 个（
+                {[...moduleCounts.counts]
+                  .map(([size, count]) => `${size} 模块 ${count}`)
+                  .join('、') || '暂无模块'}
+                ）；外框 {moduleCounts.frameTotal} 个；内嵌含外框合计 {moduleCounts.total} 个。
+              </p>
+            )}
+            {edits.moduleScheme === 'draft-2026' && si === 'SI2.0' && (
+              <p className="notice">
+                各桌模块按从后到前的顺序排列。
+                <a
+                  href="https://arashivision.feishu.cn/wiki/IDFTw6owmikmqckqxb6cBjUlnXe"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  查看内嵌托盘指引
+                </a>
+              </p>
+            )}
+          </section>
+          {t.notes.length > 0 && <p>{t.notes.join('；')}</p>}
+          {t.modules.includes('D17') && <p>{rules.modules.find((m) => m.id === 'D17')?.note}</p>}
+        </details>
+      </section>
     )
   }
 
