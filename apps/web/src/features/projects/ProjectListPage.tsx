@@ -64,13 +64,16 @@ export function ProjectListPage() {
                 />
                 <button
                   type="button"
-                  className="with-icon"
+                  className="with-icon directory-import"
+                  aria-label={importProject.isPending ? '正在导入项目' : '导入项目'}
                   title="导入本系统导出的项目文件，或旧版工作台的备份"
                   disabled={importProject.isPending}
                   onClick={() => fileInput.current?.click()}
                 >
                   <Upload size={16} aria-hidden="true" />
-                  {importProject.isPending ? '正在导入…' : '导入项目'}
+                  <span className="directory-import-label">
+                    {importProject.isPending ? '正在导入…' : '导入项目'}
+                  </span>
                 </button>
               </span>
             )}

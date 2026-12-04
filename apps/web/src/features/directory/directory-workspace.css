@@ -292,3 +292,25 @@
 .directory-workspace .directory-heading-actions .toolbar-end {
   margin: 0;
 }
+
+@media (max-width: 650px) {
+  .directory-workspace .page-header {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+  .directory-heading-actions {
+    flex-wrap: nowrap;
+  }
+  .directory-workspace .directory-heading-actions .toolbar-end {
+    order: initial;
+    flex-basis: auto;
+  }
+  .directory-import {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+  .directory-import-label {
+    display: none;
+  }
+}
