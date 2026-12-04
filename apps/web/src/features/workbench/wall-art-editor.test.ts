@@ -102,6 +102,7 @@ it.each(['wall', 'embedded', 'ceiling'] as const)(
       elevation: 1.75,
       mount,
       lightboxProduct: 'x6' as const,
+      lightboxRatioLocked: false,
     }
     const space = rectangleSpace(8, 6, 3.2)
     const initial = initialEditorState({ schemaVersion: 3, planning: null, items: [original] })

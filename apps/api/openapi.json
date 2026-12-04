@@ -3206,6 +3206,9 @@
                                             "ag",
                                             "go-ultra"
                                           ]
+                                        },
+                                        "lightboxRatioLocked": {
+                                          "type": "boolean"
                                         }
                                       },
                                       "required": [
@@ -3686,6 +3689,9 @@
                                           "ag",
                                           "go-ultra"
                                         ]
+                                      },
+                                      "lightboxRatioLocked": {
+                                        "type": "boolean"
                                       }
                                     },
                                     "required": [
@@ -4098,6 +4104,9 @@
                                         "ag",
                                         "go-ultra"
                                       ]
+                                    },
+                                    "lightboxRatioLocked": {
+                                      "type": "boolean"
                                     }
                                   },
                                   "required": [
@@ -6064,6 +6073,9 @@
                                 "ag",
                                 "go-ultra"
                               ]
+                            },
+                            "lightboxRatioLocked": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -7763,6 +7775,9 @@
                                           "ag",
                                           "go-ultra"
                                         ]
+                                      },
+                                      "lightboxRatioLocked": {
+                                        "type": "boolean"
                                       }
                                     },
                                     "required": [
@@ -9630,6 +9645,9 @@
                                       "ag",
                                       "go-ultra"
                                     ]
+                                  },
+                                  "lightboxRatioLocked": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -11467,6 +11485,9 @@
                                       "ag",
                                       "go-ultra"
                                     ]
+                                  },
+                                  "lightboxRatioLocked": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -15559,6 +15580,9 @@
                                           "ag",
                                           "go-ultra"
                                         ]
+                                      },
+                                      "lightboxRatioLocked": {
+                                        "type": "boolean"
                                       }
                                     },
                                     "required": [
@@ -17426,6 +17450,9 @@
                                       "ag",
                                       "go-ultra"
                                     ]
+                                  },
+                                  "lightboxRatioLocked": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -19244,6 +19271,9 @@
                                       "ag",
                                       "go-ultra"
                                     ]
+                                  },
+                                  "lightboxRatioLocked": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -19814,6 +19844,9 @@
                                         "ag",
                                         "go-ultra"
                                       ]
+                                    },
+                                    "lightboxRatioLocked": {
+                                      "type": "boolean"
                                     }
                                   },
                                   "required": [
@@ -20420,6 +20453,9 @@
                                   "ag",
                                   "go-ultra"
                                 ]
+                              },
+                              "lightboxRatioLocked": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -20997,6 +21033,9 @@
                                 "ag",
                                 "go-ultra"
                               ]
+                            },
+                            "lightboxRatioLocked": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -21427,6 +21466,9 @@
                                       "ag",
                                       "go-ultra"
                                     ]
+                                  },
+                                  "lightboxRatioLocked": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -29461,6 +29503,9 @@
                                         "ag",
                                         "go-ultra"
                                       ]
+                                    },
+                                    "lightboxRatioLocked": {
+                                      "type": "boolean"
                                     }
                                   },
                                   "required": [
@@ -31096,6 +31141,9 @@
                                 "ag",
                                 "go-ultra"
                               ]
+                            },
+                            "lightboxRatioLocked": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -38046,6 +38094,9 @@
                                 "ag",
                                 "go-ultra"
                               ]
+                            },
+                            "lightboxRatioLocked": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -39720,6 +39771,9 @@
                                           "ag",
                                           "go-ultra"
                                         ]
+                                      },
+                                      "lightboxRatioLocked": {
+                                        "type": "boolean"
                                       }
                                     },
                                     "required": [

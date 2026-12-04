@@ -1053,6 +1053,7 @@ export interface paths {
                                         } | null;
                                         /** @enum {string} */
                                         lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                        lightboxRatioLocked?: boolean;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -1137,6 +1138,7 @@ export interface paths {
                                         } | null;
                                         /** @enum {string} */
                                         lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                        lightboxRatioLocked?: boolean;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -1214,6 +1216,7 @@ export interface paths {
                                         } | null;
                                         /** @enum {string} */
                                         lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                        lightboxRatioLocked?: boolean;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -1716,6 +1719,7 @@ export interface paths {
                                 } | null;
                                 /** @enum {string} */
                                 lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                lightboxRatioLocked?: boolean;
                             }[];
                             /** @default null */
                             planning?: {
@@ -2071,6 +2075,7 @@ export interface paths {
                                         } | null;
                                         /** @enum {string} */
                                         lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                        lightboxRatioLocked?: boolean;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -2501,6 +2506,7 @@ export interface paths {
                                     } | null;
                                     /** @enum {string} */
                                     lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                    lightboxRatioLocked?: boolean;
                                 }[];
                                 /** @default null */
                                 planning: {
@@ -2920,6 +2926,7 @@ export interface paths {
                                     } | null;
                                     /** @enum {string} */
                                     lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                    lightboxRatioLocked?: boolean;
                                 }[];
                                 /** @default null */
                                 planning: {
@@ -3837,6 +3844,7 @@ export interface paths {
                                         } | null;
                                         /** @enum {string} */
                                         lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                        lightboxRatioLocked?: boolean;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -4265,6 +4273,7 @@ export interface paths {
                                     } | null;
                                     /** @enum {string} */
                                     lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                    lightboxRatioLocked?: boolean;
                                 }[];
                                 /** @default null */
                                 planning: {
@@ -4688,6 +4697,7 @@ export interface paths {
                                     } | null;
                                     /** @enum {string} */
                                     lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                    lightboxRatioLocked?: boolean;
                                 }[];
                                 /** @default null */
                                 planning: {
@@ -4852,6 +4862,7 @@ export interface paths {
                                         } | null;
                                         /** @enum {string} */
                                         lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                        lightboxRatioLocked?: boolean;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -5037,6 +5048,7 @@ export interface paths {
                                     } | null;
                                     /** @enum {string} */
                                     lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                    lightboxRatioLocked?: boolean;
                                 }[];
                                 /** @default null */
                                 planning: {
@@ -5201,6 +5213,7 @@ export interface paths {
                                 } | null;
                                 /** @enum {string} */
                                 lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                lightboxRatioLocked?: boolean;
                             }[];
                             /** @default null */
                             planning?: {
@@ -5291,6 +5304,7 @@ export interface paths {
                                         } | null;
                                         /** @enum {string} */
                                         lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                        lightboxRatioLocked?: boolean;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -7740,6 +7754,7 @@ export interface paths {
                                         } | null;
                                         /** @enum {string} */
                                         lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                        lightboxRatioLocked?: boolean;
                                     }[];
                                     /** @default null */
                                     planning: {
@@ -8115,6 +8130,7 @@ export interface paths {
                                 } | null;
                                 /** @enum {string} */
                                 lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                lightboxRatioLocked?: boolean;
                             }[];
                             /** @default null */
                             planning?: {
@@ -10166,6 +10182,7 @@ export interface paths {
                                 } | null;
                                 /** @enum {string} */
                                 lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                lightboxRatioLocked?: boolean;
                             }[];
                             /** @default null */
                             planning?: {
@@ -10514,6 +10531,7 @@ export interface paths {
                                         } | null;
                                         /** @enum {string} */
                                         lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                        lightboxRatioLocked?: boolean;
                                     }[];
                                     /** @default null */
                                     planning: {
