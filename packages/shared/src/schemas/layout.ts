@@ -99,6 +99,8 @@ export const LayoutItemSchema = z.object({
   artwork: ModelArtworkSchema.nullable().optional(),
   /** Domestic product template; absent keeps legacy catalogue artwork. Uploads take precedence. */
   lightboxProduct: LightboxProductSchema.optional(),
+  /** Older lightboxes start with their aspect ratio locked. */
+  lightboxRatioLocked: z.boolean().optional(),
 })
 
 export const RelaxationSchema = z.object({

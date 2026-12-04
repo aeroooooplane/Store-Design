@@ -90,11 +90,36 @@ export function resizeWallArt(
   return next
 }
 
+/** Bound the scale before rounding either dimension to the nearest millimetre. */
+function proportionalSize(width: number, height: number, scale: number, maxHeight: number) {
+  const min = Math.max(0.001 / width, 0.001 / height)
+  const max = Math.min(50 / width, 50 / height, maxHeight / height)
+  const factor = Math.min(max, Math.max(min, scale))
+  return { w: dimension(width * factor), h: dimension(height * factor) }
+}
+
+export function fitWallArtImage(
+  item: LayoutItem,
+  image: { width: number; height: number },
+  spaceHeight = 50,
+): LayoutItem {
+  const width = image.width < image.height ? 0.98 : 1.7
+  const size = proportionalSize(image.width, image.height, width / image.width, spaceHeight)
+  const top = (item.elevation ?? 0) + item.h
+  const elevation = roundM(Math.max(0, Math.min(20, top - size.h, spaceHeight - size.h)))
+  return resizeWallArt(item, size.w, size.h, { cx: item.cx, cz: item.cz, elevation })
+}
+
 /** 平面端点拖动：围绕上边沿中点对称改变宽度。 */
 export function wallArtFromEnd(item: LayoutItem, end: -1 | 1, pointer: Point) {
   const [ux, uz] = turnPoint(1, 0, item.rotation)
-  const w = dimension(2 * ((pointer[0] - item.cx) * ux + (pointer[1] - item.cz) * uz) * end)
-  return { w, h: item.h, cx: item.cx, cz: item.cz }
+  const width = 2 * ((pointer[0] - item.cx) * ux + (pointer[1] - item.cz) * uz) * end
+  const size = wallArtSize(item)
+  const next =
+    item.lightboxRatioLocked === false
+      ? { w: dimension(width), h: item.h }
+      : proportionalSize(size.w, size.h, width / size.w, (item.elevation ?? 0) + item.h)
+  return { ...next, cx: item.cx, cz: item.cz }
 }
 
 /** 三维角点拖动：沿灯箱自身的宽度和高度轴分别缩放，固定对角。 */
@@ -106,11 +131,22 @@ export function wallArtFromCorner(
   const width = wallArtSize(item).w
   const [ux, uz] = turnPoint(1, 0, item.rotation)
   const across = (pointer.plan[0] - item.cx) * ux + (pointer.plan[1] - item.cz) * uz
-  const w = dimension(width / 2 + corner.x * across)
-  const shift = (corner.x * (w - width)) / 2
+  const targetWidth = width / 2 + corner.x * across
   const bottom = item.elevation ?? 0
   const top = bottom + item.h
-  const h = corner.y > 0 ? dimension(pointer.y - bottom) : Math.min(top, dimension(top - pointer.y))
+  const targetHeight = corner.y > 0 ? pointer.y - bottom : top - pointer.y
+  const maxHeight = corner.y > 0 ? 50 : top
+  // Project the pointer displacement from the opposite corner onto the original diagonal.
+  const { w, h } =
+    item.lightboxRatioLocked === false
+      ? { w: dimension(targetWidth), h: Math.min(maxHeight, dimension(targetHeight)) }
+      : proportionalSize(
+          width,
+          item.h,
+          (width * targetWidth + item.h * targetHeight) / (width * width + item.h * item.h),
+          maxHeight,
+        )
+  const shift = (corner.x * (w - width)) / 2
   return {
     w,
     h,

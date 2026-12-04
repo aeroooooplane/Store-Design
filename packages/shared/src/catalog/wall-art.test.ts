@@ -14,6 +14,7 @@ const art = wallArtAsset()
 const item: LayoutItem = {
   id: 'signage-1',
   assetId: art.id,
+  lightboxRatioLocked: false,
   function: 'signage',
   name: art.name,
   cx: 3,
@@ -122,4 +123,20 @@ it('数值尺寸不能穿地或生成非法离地高度，不改变原基点', (
   const belowFloor = { ...exactFloor, elevation: 0.563 }
   expect(resizeWallArt(belowFloor, 1.136, 1.7)).toBe(belowFloor)
   expect(resizeWallArt({ ...item, elevation: 20, h: 2 }, 2, 1).elevation).toBe(20)
+})
+
+it.each([-1, 1] as const)('默认锁定后拖动上下角保持比例和对角（横向 %s）', (x) => {
+  const { lightboxRatioLocked: _, ...legacy } = item
+  expect(_).toBe(false)
+  for (const y of [-1, 1] as const) {
+    const drag = wallArtFromCorner(
+      legacy,
+      { x, y },
+      { plan: [legacy.cx + x * 3.5, 0], y: y > 0 ? 2.2 : -1 },
+    )
+    expect(drag.w).toBeGreaterThan(legacy.w)
+    expect(Math.abs(drag.w - (drag.h * legacy.w) / legacy.h)).toBeLessThan(0.002)
+    expect(drag.cx - (x * drag.w) / 2).toBeCloseTo(legacy.cx - (x * legacy.w) / 2, 8)
+    expect(y > 0 ? drag.elevation : drag.elevation + drag.h).toBeCloseTo(y > 0 ? 1 : 1.85, 8)
+  }
 })

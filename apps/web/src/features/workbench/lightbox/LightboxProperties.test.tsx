@@ -119,7 +119,7 @@ it('比例锁按画片宽高工作，90度旋转后不把厚度当宽度，非�
   render(<Harness />)
   fireEvent.click(screen.getByRole('button', { name: '顺时针旋转 90°' }))
   expect(state().rotation).toBe(90)
-  fireEvent.click(screen.getByRole('button', { name: '锁定比例' }))
+  expect(screen.getByRole('button', { name: '比例已锁' }).getAttribute('aria-pressed')).toBe('true')
   const width = screen.getByRole('spinbutton', { name: '画面宽度（mm）' })
   fireEvent.change(width, { target: { value: '3400' } })
   expect(state().w).toBe(1.7)
@@ -147,6 +147,7 @@ it('卡片不展示效果图，点击自定义才出现上传，上传及恢复�
     target: { files: [new File(['x'], '灯箱.png', { type: 'image/png' })] },
   })
   await waitFor(() => expect(state().artwork?.name).toBe('画面'))
+  expect(state()).toMatchObject({ w: 0.98, h: 1.47, elevation: 0.93 })
   fireEvent.click(within(dialog).getByRole('button', { name: '关闭窗口' }))
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.queryByRole('img')).toBeNull()
@@ -157,7 +158,7 @@ it('卡片不展示效果图，点击自定义才出现上传，上传及恢复�
 })
 it('锁定灯箱时禁用尺寸、产品、上传和旋转操作', () => {
   render(<Harness locked />)
-  for (const name of ['常规尺寸', '锁定比例', '自定义', '顺时针旋转 90°'])
+  for (const name of ['常规尺寸', '比例已锁', '自定义', '顺时针旋转 90°'])
     expect(screen.getByRole<HTMLButtonElement>('button', { name }).disabled).toBe(true)
   expect(
     screen.getByRole<HTMLInputElement>('spinbutton', { name: '画面宽度（mm）' }).disabled,
@@ -212,6 +213,7 @@ it('宽高、比例锁、常规尺寸和方向均固定非默认上边沿中点�
     fireEvent.change(input, { target: { value } })
     fireEvent.blur(input)
   }
+  fireEvent.click(screen.getByRole('button', { name: '比例已锁' }))
   size('画面高度（mm）', '800')
   expect(state()).toMatchObject({ h: 0.8, elevation: 1.33, cx: 2, cz: 0 })
   size('画面宽度（mm）', '1400')
