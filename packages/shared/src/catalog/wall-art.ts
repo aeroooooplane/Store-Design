@@ -62,18 +62,25 @@ export function wallArtSize(item: Pick<LayoutItem, 'w' | 'd' | 'h' | 'rotation'>
 
 const dimension = (value: number) => roundM(Math.max(0.001, Math.min(50, value)))
 
-/** 调整尺寸时固定上边沿中点；不能为满足新高度而把基点上移。 */
-export function resizeWallArt(item: LayoutItem, width: number, height: number): LayoutItem {
+/** 数值修改固定上边沿中点；三维角点拖动传入以对角定位的新位置。 */
+export function resizeWallArt(
+  item: LayoutItem,
+  width: number,
+  height: number,
+  at?: { cx: number; cz: number; elevation: number },
+): LayoutItem {
   if (!isWallArt(item) || !Number.isFinite(width) || !Number.isFinite(height)) return item
   const q = nearestQuarter(item.rotation)
   const swap = q === 90 || q === 270
   const { d } = wallArtSize(item)
   const h = dimension(height)
   const top = roundM((item.elevation ?? 0) + item.h)
-  const elevation = roundM(top - h)
+  const elevation = at?.elevation ?? roundM(top - h)
   if (elevation < 0 || elevation > 20) return item
   const next = {
     ...item,
+    cx: at?.cx ?? item.cx,
+    cz: at?.cz ?? item.cz,
     w: swap ? d : dimension(width),
     d: swap ? dimension(width) : d,
     h,
@@ -90,14 +97,25 @@ export function wallArtFromEnd(item: LayoutItem, end: -1 | 1, pointer: Point) {
   return { w, h: item.h, cx: item.cx, cz: item.cz }
 }
 
-/** 三维下角点拖动：宽度向两边展开，高度从固定上沿向下变化。 */
+/** 三维角点拖动：沿灯箱自身的宽度和高度轴分别缩放，固定对角。 */
 export function wallArtFromCorner(
   item: LayoutItem,
   corner: { x: -1 | 1; y: -1 | 1 },
   pointer: { plan: Point; y: number },
 ) {
-  const placed = wallArtFromEnd(item, corner.x, pointer.plan)
-  const top = roundM((item.elevation ?? 0) + item.h)
-  const h = corner.y > 0 ? item.h : Math.min(top, dimension(top - pointer.y))
-  return { ...placed, h, elevation: roundM(top - h) }
+  const width = wallArtSize(item).w
+  const [ux, uz] = turnPoint(1, 0, item.rotation)
+  const across = (pointer.plan[0] - item.cx) * ux + (pointer.plan[1] - item.cz) * uz
+  const w = dimension(width / 2 + corner.x * across)
+  const shift = (corner.x * (w - width)) / 2
+  const bottom = item.elevation ?? 0
+  const top = bottom + item.h
+  const h = corner.y > 0 ? dimension(pointer.y - bottom) : Math.min(top, dimension(top - pointer.y))
+  return {
+    w,
+    h,
+    cx: item.cx + shift * ux,
+    cz: item.cz + shift * uz,
+    elevation: corner.y > 0 ? bottom : roundM(top - h),
+  }
 }

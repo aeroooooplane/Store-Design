@@ -84,7 +84,7 @@ it('添加优先内嵌包板，拖向店内贴面，拉远变悬空，拖回恢�
 })
 
 it.each(['wall', 'embedded', 'ceiling'] as const)(
-  '%s灯箱的非默认顶中基点在数值、拖动、撤回与重做中保持',
+  '%s灯箱数值修改固定顶中，角点拖动固定对角，支持撤回与重做',
   (mount) => {
     const original = {
       id: 'art',
@@ -131,17 +131,21 @@ it.each(['wall', 'embedded', 'ceiling'] as const)(
     const corner = wallArtFromCorner(
       state.layout.items[0]!,
       { x: 1, y: -1 },
-      { plan: [2, 0.04], y: 0.85 },
+      { plan: [2.5, 0.04], y: 0.85 },
     )
     state = editorReducer(state, {
       type: 'resizeWallArt',
       id: 'art',
       width: corner.w,
       height: corner.h,
+      at: corner,
       space,
       group: 'drag',
     })
-    expect(topMid(state.layout.items[0]!)).toEqual([0.5, 0.04, 2.35])
+    const dragged = state.layout.items[0]!
+    expect(dragged.cx - dragged.w / 2).toBeCloseTo(-1, 8)
+    expect(dragged.elevation! + dragged.h).toBeCloseTo(2.35, 8)
+    expect(dragged).toMatchObject({ mount, elevation: 0.85, lightboxProduct: 'x6' })
     expect(state.past).toHaveLength(2)
     const done = state.layout
     state = editorReducer(state, { type: 'undo' })
