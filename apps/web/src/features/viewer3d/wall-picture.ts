@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { facingAfter, nearestQuarter } from '@store/shared'
-import type { FrontAxis, LayoutItem, ModelArtwork, LightboxProduct } from '@store/shared'
+import type { FrontAxis, LayoutItem, ModelArtwork, LightboxProduct, Market } from '@store/shared'
 import { modelArtworkFace } from './model-artwork.ts'
 import { acquireLightboxTexture } from './lightbox-texture.ts'
 import { loadSource } from './model-cache.ts'
@@ -79,6 +79,7 @@ export function wallPicture(
   portrait = false,
   customArtwork?: ModelArtwork | null,
   lightboxProduct?: LightboxProduct | null,
+  market: Market = 'domestic',
 ) {
   const [fx, fz] = facingAfter(
     front && front !== 'any' ? front : '+Z',
@@ -96,7 +97,9 @@ export function wallPicture(
       depth: depth / 2,
     })
   }
-  const held = lightboxProduct ? acquireLightboxTexture(lightboxProduct, across, item.h) : null
+  const held = lightboxProduct
+    ? acquireLightboxTexture(lightboxProduct, across, item.h, market)
+    : null
   let disposed = false
   const material = new THREE.MeshBasicMaterial({
     color: '#5b6068',

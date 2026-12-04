@@ -10,6 +10,8 @@ import {
 } from '@store/shared'
 import { catalogItem, editorReducer, initialEditorState } from '../editor-state.ts'
 import { lightboxKey, lightboxPixels, lightboxRecipe } from './recipe.ts'
+import { assetUrls } from './assets.ts'
+import { overseasAssetUrls } from './overseas-assets.ts'
 const layout = () => LayoutSchema.parse({ schemaVersion: 3, items: [], planning: null })
 const image = {
   fileId: '00000000-0000-4000-8000-000000000001',
@@ -18,12 +20,12 @@ const image = {
   name: '自定义',
   fit: 'contain' as const,
 }
-it('仅新建国内灯箱默认Luna，旧方案与海外保留原画面', () => {
+it('国内外新建灯箱默认Luna，旧方案保留原画面', () => {
   const asset = wallArtAsset(),
     fresh = catalogItem(layout(), asset, 2, 2)
   expect(fresh.lightboxProduct).toBe('luna')
   expect(wallArtSize(fresh)).toMatchObject({ w: 1.7, h: 0.98 })
-  expect(catalogItem(layout(), asset, 2, 2, 'overseas').lightboxProduct).toBeUndefined()
+  expect(catalogItem(layout(), asset, 2, 2, 'overseas').lightboxProduct).toBe('luna')
   const { lightboxProduct: _, ...old } = fresh
   expect(_).toBe('luna')
   expect(
@@ -82,32 +84,47 @@ it('锁定及非灯箱不接受产品更改', () => {
     state,
   )
 })
-describe.each(LIGHTBOX_PRODUCTS)('%s排版', (product) => {
-  it.each([
-    [1700, 980],
-    [980, 1700],
-    [1000, 1000],
-    [100, 5000],
-    [5000, 100],
-  ])('按%s×%s保持分区顺序、完整品牌区域及有界像素', (w, h) => {
-    const layers = lightboxRecipe(product, w, h),
-      hero = layers[0]!
-    const luna = product === 'luna'
-    if (w >= h) expect(hero.box[0] === 0).toBe(luna)
-    else expect(hero.box[1] === 0).toBe(luna)
-    for (const layer of layers) {
-      const [x, y, lw, lh] = layer.box
-      expect([x, y, lw, lh].every(Number.isFinite)).toBe(true)
-      expect(x).toBeGreaterThanOrEqual(-1e-8)
-      expect(y).toBeGreaterThanOrEqual(-1e-8)
-      expect(lw).toBeGreaterThan(0)
-      expect(lh).toBeGreaterThan(0)
-      expect(x + lw).toBeLessThanOrEqual(w + 1e-8)
-      expect(y + lh).toBeLessThanOrEqual(h + 1e-8)
-    }
-    const p = lightboxPixels(w, h)
-    expect(Math.max(p.width, p.height)).toBe(1024)
+describe.each(['domestic', 'overseas'] as const)('%s市场', (market) => {
+  describe.each(LIGHTBOX_PRODUCTS)('%s排版', (product) => {
+    it.each([
+      [1700, 980],
+      [980, 1700],
+      [1000, 1000],
+      [100, 5000],
+      [5000, 100],
+    ])('按%s×%s保持分区顺序、完整品牌区域及有界像素', (w, h) => {
+      const layers = lightboxRecipe(product, w, h, market),
+        hero = layers[0]!
+      const luna = product === 'luna'
+      if (w >= h) expect(hero.box[0] === 0).toBe(luna)
+      else expect(hero.box[1] === 0).toBe(luna)
+      for (const layer of layers) {
+        expect(
+          (market === 'domestic' ? assetUrls : overseasAssetUrls)[product][layer.role],
+        ).toBeTruthy()
+        const [x, y, lw, lh] = layer.box
+        expect([x, y, lw, lh].every(Number.isFinite)).toBe(true)
+        expect(x).toBeGreaterThanOrEqual(-1e-8)
+        expect(y).toBeGreaterThanOrEqual(-1e-8)
+        expect(lw).toBeGreaterThan(0)
+        expect(lh).toBeGreaterThan(0)
+        expect(x + lw).toBeLessThanOrEqual(w + 1e-8)
+        expect(y + lh).toBeLessThanOrEqual(h + 1e-8)
+      }
+      const p = lightboxPixels(w, h)
+      expect(Math.max(p.width, p.height)).toBe(1024)
+    })
   })
+})
+it('AP3英文仅品牌与产品，市场缓存键隔离', () => {
+  expect(lightboxRecipe('ap3', 1700, 980, 'overseas').map((l) => l.role)).toEqual([
+    'hero',
+    'logo',
+    'product',
+  ])
+  expect(lightboxKey('x6', 1700, 980, 'overseas')).not.toBe(
+    lightboxKey('x6', 1700, 980, 'domestic'),
+  )
 })
 it('正方形与极接近正方形的物理方向不会被像素舍入混淆', () => {
   expect(lightboxOrientation(50, 50)).toBe('landscape')

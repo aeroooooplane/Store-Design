@@ -468,8 +468,7 @@ export class WhiteScene {
       const mount = itemMount(item)
       const panel = isDisplayPanel(item)
       const artwork = supportsModelArtwork(item) ? item.artwork : null
-      const lightboxProduct =
-        market === 'domestic' && art && !artwork ? item.lightboxProduct : undefined
+      const lightboxProduct = art && !artwork ? item.lightboxProduct : undefined
       const adjustableScreen = item.function === 'screen' && advertisingScreenName(catalogued?.id)
       // A built-in screen or light box is only its picture on the wall face (wall-picture.ts).
       const picture =
@@ -502,7 +501,7 @@ export class WhiteScene {
           : url
             ? `${url}|${finishUrl}`
             : `box:${item.w}:${item.d}:${item.h}`
-      const signature = `${baseSignature}|${artwork?.fileId ?? ''}|${artwork?.fit ?? ''}|${lightboxProduct ?? ''}`
+      const signature = `${baseSignature}|${artwork?.fileId ?? ''}|${artwork?.fit ?? ''}|${lightboxProduct ? `${market}:${lightboxProduct}` : ''}`
       let placed = this.items.get(item.id)
       if (!placed || placed.signature !== signature) {
         if (placed) this.removeItem(item.id)
@@ -560,6 +559,7 @@ export class WhiteScene {
             picture.portrait,
             artwork,
             lightboxProduct,
+            market,
           )
           placed.releaseArtwork = dispose
           if (panel)
