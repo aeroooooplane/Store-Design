@@ -72,9 +72,12 @@ it('国内可切产品与方向，互换宽高保留顶边、解锁后单改高�
   fireEvent.click(screen.getByRole('button', { name: '测试撤回' }))
   expect(screen.getByRole('button', { name: '竖版' }).getAttribute('aria-pressed')).toBe('true')
 })
-it('海外不出现国内产品控件；正方形只能按横版显示', () => {
+it('海外使用英文产品名且可切换五款；正方形只能按横版显示', () => {
   const { unmount } = render(<Harness market="overseas" />)
-  expect(screen.queryByLabelText('灯箱产品')).toBeNull()
+  expect(screen.getByLabelText<HTMLSelectElement>('灯箱产品').value).toBe('luna')
+  expect(screen.getByRole('option', { name: 'ANTIGRAVITY A1' })).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('灯箱产品'), { target: { value: 'ag' } })
+  expect(JSON.parse(screen.getByLabelText('尺寸和高度').textContent).product).toBe('ag')
   unmount()
   render(<Harness square />)
   expect(screen.getByRole('button', { name: '横版' }).getAttribute('aria-pressed')).toBe('true')

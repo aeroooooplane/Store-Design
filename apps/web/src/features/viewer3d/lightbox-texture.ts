@@ -1,14 +1,19 @@
 import * as THREE from 'three'
-import type { LightboxProduct } from '@store/shared'
+import type { LightboxProduct, Market } from '@store/shared'
 import { lightboxCanvas } from '../workbench/lightbox/canvas.ts'
 import { lightboxKey } from '../workbench/lightbox/recipe.ts'
 const pool = new Map<string, { refs: number; ready: Promise<THREE.Texture> }>()
 /** Identical product/aspect instances share one GPU texture, released with the last instance. */
-export function acquireLightboxTexture(product: LightboxProduct, width: number, height: number) {
-  const key = lightboxKey(product, width, height)
+export function acquireLightboxTexture(
+  product: LightboxProduct,
+  width: number,
+  height: number,
+  market: Market = 'domestic',
+) {
+  const key = lightboxKey(product, width, height, market)
   let record = pool.get(key)
   if (!record) {
-    const ready = lightboxCanvas(product, width, height).then((canvas) => {
+    const ready = lightboxCanvas(product, width, height, market).then((canvas) => {
       const texture = new THREE.CanvasTexture(canvas)
       texture.colorSpace = THREE.SRGBColorSpace
       texture.generateMipmaps = false

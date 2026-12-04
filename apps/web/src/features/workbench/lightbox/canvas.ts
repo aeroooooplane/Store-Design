@@ -1,5 +1,6 @@
-import type { LightboxProduct } from '@store/shared'
+import type { LightboxProduct, Market } from '@store/shared'
 import { assetUrls } from './assets.ts'
+import { overseasAssetUrls } from './overseas-assets.ts'
 import { lightboxKey, lightboxPixels, lightboxRecipe } from './recipe.ts'
 
 const images = new Map<string, Promise<HTMLImageElement>>()
@@ -21,9 +22,14 @@ function load(url: string) {
   return entry
 }
 /** At most eight composed pixel buffers. Moving props reuses this picture without recomposing. */
-export function lightboxCanvas(product: LightboxProduct, width: number, height: number) {
+export function lightboxCanvas(
+  product: LightboxProduct,
+  width: number,
+  height: number,
+  market: Market = 'domestic',
+) {
   const pixels = lightboxPixels(width, height),
-    key = lightboxKey(product, width, height)
+    key = lightboxKey(product, width, height, market)
   let result = canvases.get(key)
   if (result) {
     canvases.delete(key)
@@ -31,7 +37,7 @@ export function lightboxCanvas(product: LightboxProduct, width: number, height: 
     return result
   }
   result = (async () => {
-    const layers = lightboxRecipe(product, width, height).map((layer) => ({
+    const layers = lightboxRecipe(product, width, height, market).map((layer) => ({
       ...layer,
       box: [
         (layer.box[0] * pixels.width) / width,
@@ -44,7 +50,7 @@ export function lightboxCanvas(product: LightboxProduct, width: number, height: 
     const ready = new Map(
       await Promise.all(
         roles.map(async (role) => {
-          const url = assetUrls[product][role]
+          const url = (market === 'overseas' ? overseasAssetUrls : assetUrls)[product][role]
           if (!url) throw new Error('灯箱素材缺失')
           return [role, await load(url)] as const
         }),

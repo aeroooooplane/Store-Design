@@ -20,3 +20,20 @@ it('相同画面共享纹理，最后一个实例释放后销毁，重复释放�
   expect(await c.ready).not.toBe(t)
   c.release()
 })
+
+it('国内外同款同尺寸使用独立纹理，释放互不影响', async () => {
+  const domestic = acquireLightboxTexture('luna', 1.7, 0.98, 'domestic')
+  const overseas = acquireLightboxTexture('luna', 1.7, 0.98, 'overseas')
+  const a = await domestic.ready,
+    b = await overseas.ready
+  expect(a).not.toBe(b)
+  const disposeA = vi.spyOn(a, 'dispose'),
+    disposeB = vi.spyOn(b, 'dispose')
+  domestic.release()
+  await Promise.resolve()
+  expect(disposeA).toHaveBeenCalledOnce()
+  expect(disposeB).not.toHaveBeenCalled()
+  overseas.release()
+  await Promise.resolve()
+  expect(disposeB).toHaveBeenCalledOnce()
+})

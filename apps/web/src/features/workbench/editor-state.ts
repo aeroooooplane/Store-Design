@@ -531,7 +531,7 @@ export function catalogItem(
   asset: Asset,
   cx: number,
   cz: number,
-  market: Market = 'domestic',
+  _market: Market = 'domestic',
 ): LayoutItem {
   const size = rotatedFootprint(asset, 0)
   return {
@@ -548,9 +548,7 @@ export function catalogItem(
     // Without a web model the item is a true-size placeholder (see assetFitProblem).
     placeholder: !asset.placeable,
     locked: false,
-    ...(isWallArt({ assetId: asset.id }) && market === 'domestic'
-      ? { lightboxProduct: 'luna' as const }
-      : {}),
+    ...(isWallArt({ assetId: asset.id }) ? { lightboxProduct: 'luna' as const } : {}),
     ...(isCustomLogo({ assetId: asset.id }) ? { logoText: DEFAULT_LOGO_TEXT } : {}),
   }
 }

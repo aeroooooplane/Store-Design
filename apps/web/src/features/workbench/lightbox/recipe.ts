@@ -1,4 +1,4 @@
-import type { LightboxProduct } from '@store/shared'
+import type { LightboxProduct, Market } from '@store/shared'
 export type Box = [number, number, number, number]
 export interface Layer {
   role: string
@@ -8,7 +8,12 @@ export interface Layer {
   zoom?: number
 }
 /** Coordinates use the actual picture dimensions; no text is retyped or stretched. */
-export function lightboxRecipe(product: LightboxProduct, W: number, H: number): Layer[] {
+export function lightboxRecipe(
+  product: LightboxProduct,
+  W: number,
+  H: number,
+  market: Market = 'domestic',
+): Layer[] {
   const land = W >= H,
     wide = W / H > 1.4
   let hero: Box, brand: Box
@@ -42,13 +47,17 @@ export function lightboxRecipe(product: LightboxProduct, W: number, H: number): 
       box: hero,
       cover: true,
       focus: focuses[product],
-      ...(product === 'luna' ? { zoom: 1.16 } : {}),
+      ...(product === 'luna' && market === 'domestic' ? { zoom: 1.16 } : {}),
     },
   ]
   const [bx, by, bw, bh] = brand
   const part = (role: string, x: number, y: number, w: number, h: number) =>
     layers.push({ role, box: [bx + x * bw, by + y * bh, w * bw, h * bh] })
-  if (product === 'luna') {
+  if (product === 'luna' && market === 'overseas') {
+    part('logo', 0.05, 0.07, 0.9, 0.13)
+    part('slogan', 0.055, 0.23, 0.89, 0.21)
+    part('product', 0.07, 0.46, 0.86, 0.5)
+  } else if (product === 'luna') {
     if (land) {
       part('logo', 0.05, 0.07, 0.9, 0.12)
       part('slogan', 0.075, 0.22, 0.85, 0.27)
@@ -84,12 +93,15 @@ export function lightboxRecipe(product: LightboxProduct, W: number, H: number): 
   } else if (product === 'ag') {
     part('logo', 0.05, 0.08, 0.9, 0.11)
     part('product', 0.055, 0.235, 0.89, land ? 0.48 : 0.49)
-    part('slogan', 0.05, 0.765, 0.9, 0.09)
+    part('slogan', 0.05, 0.765, 0.9, market === 'overseas' ? 0.14 : 0.09)
     part('legal', 0.05, 0.935, 0.9, 0.035)
   } else if (product === 'go-ultra') {
     part('logo', 0.07, 0.075, 0.86, land ? 0.12 : 0.14)
     part('slogan', 0.06, land ? 0.245 : 0.22, 0.88, 0.27)
     part('product', 0.07, land ? 0.54 : 0.51, 0.86, land ? 0.4 : 0.45)
+  } else if (product === 'ap3' && market === 'overseas') {
+    part('logo', 0.05, 0.12, 0.9, 0.2)
+    part('product', 0.035, 0.38, 0.93, 0.55)
   } else if (product === 'ap3') {
     part('logo', 0.05, 0.075, 0.9, 0.13)
     part('slogan', 0.05, 0.235, 0.9, land ? 0.18 : 0.2)
@@ -115,8 +127,13 @@ export function lightboxPixels(width: number, height: number) {
 }
 
 /** Preserve physical orientation even when near-square sizes round to equal texture pixels. */
-export function lightboxKey(product: LightboxProduct, width: number, height: number) {
+export function lightboxKey(
+  product: LightboxProduct,
+  width: number,
+  height: number,
+  market: Market = 'domestic',
+) {
   const pixels = lightboxPixels(width, height)
   const direction = width < height ? 'portrait' : width / height > 1.4 ? 'wide' : 'square'
-  return `${product}:${pixels.width}:${pixels.height}:${direction}`
+  return `${market}:${product}:${pixels.width}:${pixels.height}:${direction}`
 }

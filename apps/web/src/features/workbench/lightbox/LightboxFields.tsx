@@ -1,7 +1,7 @@
 import type { Dispatch, ReactNode } from 'react'
 import {
   LIGHTBOX_PRODUCTS,
-  LIGHTBOX_LABELS,
+  lightboxProductLabel,
   itemElevation,
   roundM,
   lightboxOrientation,
@@ -42,36 +42,32 @@ export function LightboxFields({
   return (
     <section className="lightbox-controls" aria-label="灯箱产品模板">
       <div className="lightbox-row">
-        {market === 'domestic' ? (
-          <LightboxHint text="选择产品画面；选择后替换当前自定义画面，保留灯箱尺寸。">
-            <select
-              aria-label="灯箱产品"
-              disabled={item.locked}
-              value={item.artwork ? 'custom' : (item.lightboxProduct ?? '')}
-              onChange={(e) =>
-                dispatch({
-                  type: 'setLightboxProduct',
-                  id: item.id,
-                  product: (e.target.value || null) as LightboxProduct | null,
-                })
-              }
-            >
-              {item.artwork && (
-                <option value="custom" disabled>
-                  自定义画面
-                </option>
-              )}
-              <option value="">原画面</option>
-              {LIGHTBOX_PRODUCTS.map((id) => (
-                <option key={id} value={id}>
-                  {LIGHTBOX_LABELS[id]}
-                </option>
-              ))}
-            </select>
-          </LightboxHint>
-        ) : (
-          <span className="lightbox-source">{item.artwork ? '自定义画面' : '原画面'}</span>
-        )}
+        <LightboxHint text="选择产品画面；选择后替换当前自定义画面，保留灯箱尺寸。">
+          <select
+            aria-label="灯箱产品"
+            disabled={item.locked}
+            value={item.artwork ? 'custom' : (item.lightboxProduct ?? '')}
+            onChange={(e) =>
+              dispatch({
+                type: 'setLightboxProduct',
+                id: item.id,
+                product: (e.target.value || null) as LightboxProduct | null,
+              })
+            }
+          >
+            {item.artwork && (
+              <option value="custom" disabled>
+                自定义画面
+              </option>
+            )}
+            <option value="">原画面</option>
+            {LIGHTBOX_PRODUCTS.map((id) => (
+              <option key={id} value={id}>
+                {lightboxProductLabel(id, market)}
+              </option>
+            ))}
+          </select>
+        </LightboxHint>
         {custom}
       </div>
       <div className="lightbox-row">
