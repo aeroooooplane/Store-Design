@@ -201,6 +201,8 @@ UI #145：圆点径向历史图已完成实现与验收（专项 21 项、全仓
 
 
 
+| 2026-12-04 | Codex UI | `codex/display-sidebar-polish-20261204` | 展陈侧栏八项精简，信息左移、小图无字、导出常展开 | DisplayTaskPage、DisplaySettings、DisplayPanel、SlotTable、DisplayCanvas、PptViewsSelect、局部 CSS 与测试 | 无 | 已完成实现；1234 项低并发全仓测试、21 项专项、六宽度浏览器及真实导出通过，待 PR/CI |
+
 ## 4. 共用热点文件（改动前必须在第 3 节登记）
 
 同一时间只有一方登记；对方当天不改同一文件，需要时在第 6 节提问或等待合并。

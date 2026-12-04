@@ -205,8 +205,22 @@ export function SlotTable({
     const activePicking = picking?.table.sourceId === t.sourceId ? picking : null
     return (
       <section className="wb-card display-compact-slots" aria-label="陈列内容">
-        <header className="display-compact-head">
-          <h3>陈列内容 · {t.label} 桌</h3>
+        <div className="display-table-toolbar">
+          <div className="tabs display-table-select" role="group" aria-label="选择陈列桌位">
+            {tables.map((table) => (
+              <button
+                type="button"
+                key={table.sourceId}
+                aria-pressed={table.sourceId === t.sourceId}
+                onClick={() => {
+                  setPicking(null)
+                  onSelect?.(table.sourceId)
+                }}
+              >
+                {table.label}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             className="icon-button"
@@ -217,21 +231,6 @@ export function SlotTable({
           >
             <RotateCcw size={16} />
           </button>
-        </header>
-        <div className="tabs display-table-select" role="group" aria-label="选择陈列桌位">
-          {tables.map((table) => (
-            <button
-              type="button"
-              key={table.sourceId}
-              aria-pressed={table.sourceId === t.sourceId}
-              onClick={() => {
-                setPicking(null)
-                onSelect?.(table.sourceId)
-              }}
-            >
-              {table.label}
-            </button>
-          ))}
         </div>
         <div className="slot-board-stage">
           {board(t)}
@@ -250,12 +249,7 @@ export function SlotTable({
             />
           )}
         </div>
-        <p className="display-table-name">
-          {displayTableName(t)}
-          {t.custom ? ' · 单店单议' : ''}
-        </p>
         <div className="display-single-table">
-          <h3>单桌三维</h3>
           <Table3DCard
             key={t.sourceId}
             table={t}
