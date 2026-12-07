@@ -138,6 +138,8 @@ UI #145：圆点径向历史图已完成实现与验收（专项 21 项、全仓
 
 ## 3. 进行中的工作（开工前登记，完成后删除该行）
 
+> 2026-12-07 Codex UI：`codex/display-picker-labels-20261207`，按用户更正恢复选项图片下方产品短名，保留顶部搜索与关闭。范围 UnitPicker.tsx、局部 CSS 与说明；已报备并合流项目三维主线；1245 项全仓、20 项专项、最终前端674项复验及静态／类型／格式、两入口浏览器均通过，待PR/CI。无迁移、依赖、规则或接口变化。
+
 > 2026-12-04 Codex UI：`codex/display-picker-thumbnail-20261204`，精简 UnitPicker 顶部与说明、缩略图隐藏桌号。范围 UnitPicker.tsx、display-workspace.css、相关测试与说明；已报备并合流托盘短名主线；1245 项全仓、20 项专项、六宽度与矮窗口浏览器通过，待 PR/CI。无迁移、接口、规则、资源或依赖变更。
 
 > 展陈工作区UI，codex/display-workspace-20261204：DisplayTaskPage、DisplayPanel、SlotTable/UnitPicker、独立display工作区组件样式、RenderStage条件右栏和相关测试。主窗口已确认无占用冲突，项目仅展陈模式切右栏，不新增顶栏。无接口、规则、资源、依赖或迁移变更。
