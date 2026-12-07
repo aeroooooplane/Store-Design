@@ -166,7 +166,7 @@ export function UnitPicker({
                 <span>{c.id ? '暂无图片' : '—'}</span>
               )}
             </span>
-            {!contained && <span className="unit-picker-name">{c.shortName}</span>}
+            <span className="unit-picker-name">{c.shortName}</span>
             {!contained && c.specification && (
               <span className="unit-picker-spec">{c.specification}</span>
             )}

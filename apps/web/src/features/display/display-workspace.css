@@ -397,11 +397,12 @@
 }
 .unit-picker-contained .unit-picker-grid button {
   min-width: 0;
-  grid-template-rows: 64px;
+  grid-template-rows: 52px 16px;
+  gap: 4px;
   padding: 4px;
 }
 .unit-picker-contained .unit-picker-photo {
-  height: 64px;
+  height: 52px;
   aspect-ratio: auto;
 }
 .unit-picker-contained .unit-picker-photo img {
@@ -565,4 +566,9 @@ button.display-thumbnail-trigger {
   min-height: 0;
   width: 100%;
   max-height: none;
+}
+
+.unit-picker-contained .unit-picker-name {
+  font-size: 12px;
+  line-height: 16px;
 }
