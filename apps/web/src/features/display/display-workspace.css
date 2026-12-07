@@ -546,3 +546,23 @@ button.display-thumbnail-trigger {
     height: clamp(320px, 65dvh, 640px);
   }
 }
+
+.display-model-host {
+  position: absolute;
+  inset: 0;
+}
+.display-model-host .display-single-table {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.display-model-host .table3d-picture {
+  margin: 0;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-height: none;
+}

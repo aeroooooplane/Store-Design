@@ -117,7 +117,7 @@ export function RenderStage({
   const displayRules = useDisplayRules(display.data?.ruleVersion ?? undefined)
   const hasDisplay = (display.data?.tables.length ?? 0) > 0
   const [displaySelected, setDisplaySelected] = useState<string | null>(null)
-  const [displayView, setDisplayView] = useState<string | null>(null)
+  const [displayModelHost, setDisplayModelHost] = useState<HTMLDivElement | null>(null)
   const [withDisplay, setWithDisplay] = useState(true)
   const deliveries = useDeliveries(node.id)
   const createDelivery = useCreateDelivery(node.id)
@@ -237,6 +237,7 @@ export function RenderStage({
   // Opening a render node renders whatever is still missing, once.
   useEffect(() => {
     if (
+      show === 'display' ||
       started.current ||
       !viewerReady ||
       !cameras.data ||
@@ -439,7 +440,7 @@ export function RenderStage({
                   type="button"
                   className="with-icon"
                   aria-pressed={show === mode}
-                  disabled={busy || delivering}
+                  disabled={(busy && mode !== 'display') || delivering}
                   onClick={() => {
                     if (currentTab === 'background') setLeftTab('history')
                     setShow(mode)
@@ -451,8 +452,8 @@ export function RenderStage({
                 </button>
               ))}
             </div>
-            {selected && <span className="hint">{selected.camera.name}</span>}
-            {show === '3d' && !editingBackground && (
+            {selected && show !== 'display' && <span className="hint">{selected.camera.name}</span>}
+            {(show === 'display' || (show === '3d' && !editingBackground)) && (
               <span className="hint">拖动旋转，滚轮缩放，右键平移</span>
             )}
           </div>
@@ -495,17 +496,11 @@ export function RenderStage({
             }}
           >
             {show === 'display' && (
-              <DisplayPanel
-                project={project}
-                node={node}
-                space={space}
-                layout={layout}
-                assets={assets}
-                exportPlan={exportDisplayPlan}
-                region="canvas"
-                selectedId={displaySelected}
-                onSelect={setDisplaySelected}
-                cameraId={displayView ?? selected?.id}
+              <div
+                className="display-model-host"
+                ref={setDisplayModelHost}
+                aria-label="展桌三维预览"
+                role="region"
               />
             )}
             {show === 'image' && (
@@ -593,14 +588,10 @@ export function RenderStage({
             project={project}
             node={node}
             space={space}
-            layout={layout}
-            assets={assets}
             exportPlan={exportDisplayPlan}
-            region="sidebar"
+            modelHost={displayModelHost}
             selectedId={displaySelected}
             onSelect={setDisplaySelected}
-            cameraId={displayView ?? selected?.id}
-            onCameraId={setDisplayView}
           />
         ) : (
           <>

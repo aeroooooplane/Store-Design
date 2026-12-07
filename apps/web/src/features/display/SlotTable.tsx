@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useMemo, useState } from 'react'
 import { ArrowDown, RotateCcw } from 'lucide-react'
 import {
@@ -29,6 +30,7 @@ interface SlotTableProps {
   tables: DisplayTable[]
   edits: DisplayEdits
   onChange: (edits: DisplayEdits) => void
+  modelHost?: HTMLElement | null
   compact?: boolean
   selectedId?: string | null
   onSelect?: (id: string) => void
@@ -50,6 +52,7 @@ export function SlotTable({
   onChange,
   disabled,
   compact = false,
+  modelHost,
   selectedId,
   onSelect,
 }: SlotTableProps) {
@@ -204,6 +207,18 @@ export function SlotTable({
     const t = tables.find((table) => table.sourceId === selectedId) ?? tables[0]
     if (!t) return <p className="notice">还没有可配置的桌位。</p>
     const activePicking = picking?.table.sourceId === t.sourceId ? picking : null
+    const model = (
+      <div className="display-single-table">
+        <Table3DCard
+          key={t.sourceId}
+          table={t}
+          ctx={ctx}
+          showText={false}
+          showImages
+          onSlotClick={(slot, at) => pick(t, slot, at)}
+        />
+      </div>
+    )
     return (
       <section className="wb-card display-compact-slots" aria-label="陈列内容">
         <div className="display-table-toolbar">
@@ -250,16 +265,7 @@ export function SlotTable({
             />
           )}
         </div>
-        <div className="display-single-table">
-          <Table3DCard
-            key={t.sourceId}
-            table={t}
-            ctx={ctx}
-            showText={false}
-            showImages
-            onSlotClick={(slot, at) => pick(t, slot, at)}
-          />
-        </div>
+        {modelHost === undefined ? model : modelHost && createPortal(model, modelHost)}
         {t.kind === 'island' && t.center !== 'acrylic' && (
           <label className="slot-modules">
             <span>内嵌模块</span>
