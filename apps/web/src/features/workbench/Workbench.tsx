@@ -242,6 +242,8 @@ export function Workbench({ project }: { project: Project }) {
             projectId={project.id}
             assets={assets.data}
             shop={project.shopType}
+            projectName={project.name}
+            siStyle={project.siStyle}
             onConfirmed={openPlacement}
             first={nodes.length === 0}
             spaceName={nextHistoryName(
@@ -362,6 +364,8 @@ export function Workbench({ project }: { project: Project }) {
 
 function NewSpace({
   projectId,
+  projectName,
+  siStyle,
   assets,
   shop,
   first,
@@ -372,6 +376,8 @@ function NewSpace({
   onCancel,
 }: {
   projectId: string
+  projectName: string
+  siStyle: SiStyle
   assets: Asset[]
   shop: ShopType
   first: boolean
@@ -414,6 +420,9 @@ function NewSpace({
           <ErrorMessage error={create.error} />
           <SpaceCaptureEditor
             shop={shop}
+            projectId={projectId}
+            projectName={projectName}
+            siStyle={siStyle}
             initialName={spaceName}
             onCancel={onCancel}
             onSubmit={async (space, name) => {
@@ -436,11 +445,13 @@ function CurrentNodeSpaceEditor({
   project,
   nodeId,
   space,
+  siStyle,
   onClose,
 }: {
   project: Project
   nodeId: string
   space: Space
+  siStyle: SiStyle
   onClose: () => void
 }) {
   const [initialSpace] = useState(space)
@@ -452,6 +463,9 @@ function CurrentNodeSpaceEditor({
       <ErrorMessage error={updateSpace.error} />
       <SpaceCaptureEditor
         shop={project.shopType}
+        projectId={project.id}
+        projectName={project.name}
+        siStyle={siStyle}
         initial={initialSpace}
         hideName
         submitLabel="保存到当前节点"
@@ -529,6 +543,7 @@ function NodePanel({
             project={project}
             nodeId={nodeId}
             space={space}
+            siStyle={nodeSiStyle(current, project.siStyle)}
             onClose={() => setPanel('view')}
           />
         }
