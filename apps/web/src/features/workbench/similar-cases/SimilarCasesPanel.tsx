@@ -14,6 +14,8 @@ const normalName = (name: string) =>
     .replace(/[\s\p{P}\p{S}]/gu, '')
 const dimensions = ({ major, minor, area }: Dimensions) =>
   major.toFixed(1) + ' × ' + minor.toFixed(1) + ' m · ' + area.toFixed(1) + ' m²'
+const frontageDimensions = ({ width, depth }: { width: number; depth: number }) =>
+  '面宽 ' + width.toFixed(1) + ' m · 进深 ' + depth.toFixed(1) + ' m'
 
 function describe(match: CaseMatch, scaled: boolean) {
   if (!scaled) return '当前比例未校准，按轮廓和开放边相对位置匹配。'
@@ -121,23 +123,29 @@ function ShellComparison({
     >
       <span className="similar-case-compare-current">
         <span className="similar-case-caption">
-          当前空间{!compact && scaled && ' · ' + dimensions(query.size)}
+          当前空间{!compact && scaled && !query.frontage && ' · ' + dimensions(query.size)}
         </span>
         <ShellPreview
           shell={query.shell}
           label="当前空间轮廓"
           viewBox={commonFrame ?? frame(currentPoints)}
         />
+        {scaled && query.frontage && (
+          <span className="similar-case-frontage">{frontageDimensions(query.frontage)}</span>
+        )}
       </span>
       <span>
         <span className="similar-case-caption">
-          案例剪影{!compact && scaled && ' · ' + dimensions(example.size)}
+          案例剪影{!compact && scaled && !example.frontage && ' · ' + dimensions(example.size)}
         </span>
         <ShellPreview
           shell={example.shell}
           label="历史案例轮廓"
           viewBox={commonFrame ?? frame(casePoints)}
         />
+        {scaled && example.frontage && (
+          <span className="similar-case-frontage">{frontageDimensions(example.frontage)}</span>
+        )}
       </span>
     </span>
   )
@@ -248,7 +256,7 @@ function CaseDetails({
           </p>
           <p className="hint">
             {scaled
-              ? '尺寸为轮廓外接长边 × 短边，面积按轮廓计算。'
+              ? '面宽沿主要开放面测量，进深垂直测量，面积按轮廓计算。'
               : '两图各自适配画幅，比例核准后可同尺度比较。'}
             {match.reflected && ' 历史案例已镜像对齐。'}
             {!item.renders.length && ' 暂无可对应的效果图。'}

@@ -134,6 +134,7 @@ describe('similar case ranking', () => {
       ]),
     )
     expect(ranked.map(({ item }) => item.id)).toEqual(['both-sides'])
+    expect(ranked[0]?.query.frontage).toBeNull()
   })
 
   it('does not rotate the short open side of a rectangle onto its long side', () => {
@@ -153,6 +154,36 @@ describe('similar case ranking', () => {
       ]),
     )
     expect(ranked.map(({ item }) => item.id)).toEqual(['long-side'])
+  })
+
+  it('rejects a frontage and depth reversal even when the near-square masks are identical', () => {
+    const boundary: [number, number][] = [
+      [0, 0],
+      [10, 0],
+      [10, 9.75],
+      [0, 9.75],
+    ]
+    const long = { kind: 'main' as const, a: boundary[2]!, b: boundary[3]! }
+    const short = { kind: 'main' as const, a: boundary[1]!, b: boundary[2]! }
+    const turned = ([x, y]: Point): [number, number] => [15 - y, 5 + x]
+    const sameFrontage = example('same-frontage-rotated-in-drawing', {
+      boundary: boundary.map(turned),
+      openings: [{ kind: 'open', a: turned(long.a), b: turned(long.b) }],
+    })
+    const oppositeFrontage = example('short-side', { boundary, openings: [short] })
+    const library = prepareCases([sameFrontage, oppositeFrontage])
+    const ranked = rankCases(query({ boundary, entrances: [long] }), library)
+    expect(ranked.map(({ item }) => item.id)).toEqual(['same-frontage-rotated-in-drawing'])
+    expect(ranked[0]?.query.frontage).toMatchObject({ width: 10, depth: 9.75, proportion: 'wide' })
+    expect(ranked[0]?.example.frontage?.width).toBeCloseTo(10)
+    expect(ranked[0]?.example.frontage?.depth).toBeCloseTo(9.75)
+    const deepRanked = rankCases(query({ boundary, entrances: [short] }), library)
+    expect(deepRanked.map(({ item }) => item.id)).toEqual(['short-side'])
+    expect(deepRanked[0]?.query.frontage).toMatchObject({
+      width: 9.75,
+      depth: 10,
+      proportion: 'deep',
+    })
   })
 
   it('distinguishes a recorded closed shell from missing opening evidence', () => {

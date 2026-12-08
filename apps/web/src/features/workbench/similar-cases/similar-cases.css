@@ -224,6 +224,13 @@
   height: 120px;
 }
 
+.similar-case-frontage {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
 .similar-shell-outline,
 .similar-shell-obstacle,
 .similar-shell-opening {

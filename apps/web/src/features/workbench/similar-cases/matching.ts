@@ -8,6 +8,7 @@ import type {
   SimilarCaseShell,
   Space,
 } from '@store/shared'
+import { measureFrontage, sameFrontageDirection } from './frontage.ts'
 import { matchingOpeningCoverage } from './opening-overlap.ts'
 
 interface Query extends SimilarCaseShell {
@@ -25,6 +26,7 @@ export interface Dimensions {
 interface Prepared {
   shell: SimilarCaseShell
   size: Dimensions
+  frontage: ReturnType<typeof measureFrontage>
   mask: Uint8Array
 }
 
@@ -140,7 +142,7 @@ function prepare(shell: SimilarCaseShell): Prepared {
         mask[y * grid + x] = 1
     }
   }
-  return { shell: aligned, size, mask }
+  return { shell: aligned, size, frontage: measureFrontage(aligned), mask }
 }
 
 export function prepareCases(cases: SimilarCase[]) {
@@ -236,7 +238,20 @@ export function rankCases(
     if ((crossType && !includeOtherTypes) || prepared.shell.openings === null) continue
     const crossSi = Boolean(item.si && item.si !== query.si)
     const b = prepared.size
-    const span = Math.sqrt(ratio(a.major, b.major) * ratio(a.minor, b.minor))
+    const frontA = current.frontage
+    const frontB = prepared.frontage
+    if (
+      frontA &&
+      frontB &&
+      frontA.proportion !== 'square' &&
+      frontB.proportion !== 'square' &&
+      frontA.proportion !== frontB.proportion
+    )
+      continue
+    const span =
+      frontA && frontB
+        ? Math.sqrt(ratio(frontA.width, frontB.width) * ratio(frontA.depth, frontB.depth))
+        : Math.sqrt(ratio(a.major, b.major) * ratio(a.minor, b.minor))
     const areaRatio = ratio(a.area, b.area)
     if (query.scaled && (span < 0.64 || areaRatio < 0.52)) continue
     const canSwapAxes = Math.min(a.minor / a.major, b.minor / b.major) >= 0.88
@@ -244,7 +259,7 @@ export function rankCases(
     const bOpenings = openingSpans(prepared.shell.openings, b)
 
     // Compare openings only among orientations that also align the footprint.
-    const validTurns = canSwapAxes ? turns : ([0, 2] as const)
+    const validTurns = (frontA && frontB) || canSwapAxes ? turns : ([0, 2] as const)
     const alignments = [false, true].flatMap((reflected) =>
       validTurns.map((turn) => ({
         turn,
@@ -258,6 +273,7 @@ export function rankCases(
     for (const { turn, reflected, shape } of alignments) {
       if (shape < minimumShape) continue
       const transform = orientation(turn, reflected)
+      if (frontA && frontB && !sameFrontageDirection(frontA.axis, transform(frontB.axis))) continue
       const openingFit = matchingOpeningCoverage(
         aOpenings,
         bOpenings.map(({ a, b }) => ({ a: transform(a), b: transform(b) })),
