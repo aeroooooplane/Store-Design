@@ -281,7 +281,7 @@ describe('ModelPicker', () => {
     const row = screen.getByRole('button', { name: /添加 X6 橱窗模型/ })
     const thumbnail = row.querySelector('img')
     expect(thumbnail?.getAttribute('src')).toContain('asset-90000606.webp')
-    expect(thumbnail?.style.background).toBe('transparent')
+    expect(thumbnail?.classList.contains('model-thumbnail')).toBe(true)
   })
   it.each([
     ['SI1.0', 'domestic'],
@@ -306,7 +306,7 @@ describe('ModelPicker', () => {
         { name: '添加 MM93 × Insta360 赛车' },
       )
       expect(row.querySelector('img')?.getAttribute('src')).toContain('asset-90000607.webp')
-      expect(row.querySelector('img')?.style.background).toBe('transparent')
+      expect(row.querySelector('img')?.classList.contains('model-thumbnail')).toBe(true)
       expect(row.textContent).toContain('798 × 2100 × 1119 mm')
       fireEvent.click(row)
       expect(onPick).toHaveBeenCalledWith(racer)

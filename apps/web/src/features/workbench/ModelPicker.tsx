@@ -14,6 +14,9 @@ import x6Thumbnail from './other-thumbnails/asset-90000606.webp?url'
 import mm93Thumbnail from './other-thumbnails/asset-90000607.webp?url'
 import customLogoThumbnail from './signage-thumbnails/custom-logo.svg?url'
 import './model-picker-placement.css'
+import './model-thumbnails.css'
+import { modelThumbnail } from './model-thumbnail.ts'
+import { ModelThumbnail } from './ModelThumbnail.tsx'
 
 const OTHER_THUMBNAILS: Record<string, string> = {
   'asset-90000606': x6Thumbnail,
@@ -161,7 +164,7 @@ function sharedNames(assets: readonly Asset[]): Set<string> {
 const size = (a: Asset) =>
   `${mToMm(a.footprint.w)} × ${mToMm(a.footprint.d)} × ${mToMm(a.footprint.h)} mm`
 
-/** The card shows its picture at 56 × 42 CSS px; the API serves a 160 px WebP instead of the original. */
+/** The card shows its picture at 72 × 54 CSS px; the API serves a 160 px WebP instead of the original. */
 const thumbnailUrl = (url: string) => `${url}${url.includes('?') ? '&' : '?'}w=160`
 
 interface ModelPickerProps {
@@ -329,7 +332,7 @@ export function ModelPicker({
                 {section.assets.map((asset) => {
                   const image = asset.productImage ?? asset.preview
                   const propThumbnail = OTHER_THUMBNAILS[asset.id]
-                  const imageUrl = isCustomLogo({ assetId: asset.id })
+                  const fallbackUrl = isCustomLogo({ assetId: asset.id })
                     ? customLogoThumbnail
                     : (propThumbnail ??
                       SEATING_THUMBNAILS[`./seating-thumbnails/${asset.id}.webp`] ??
@@ -350,16 +353,10 @@ export function ModelPicker({
                           setLastPicked(pointPlaced ? null : asset.id)
                         }}
                       >
-                        {imageUrl ? (
-                          <img
-                            src={imageUrl}
-                            alt=""
-                            loading="lazy"
-                            style={propThumbnail ? { background: 'transparent' } : undefined}
-                          />
-                        ) : (
-                          <span className="model-row-empty" />
-                        )}
+                        <ModelThumbnail
+                          src={modelThumbnail(asset, market) ?? fallbackUrl}
+                          fallback={fallbackUrl}
+                        />
                         <span className="model-row-text">
                           <span className="model-row-name">{asset.name}</span>
                           <span className="hint">
