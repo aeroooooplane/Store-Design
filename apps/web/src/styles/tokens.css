@@ -6,11 +6,24 @@
  */
 @import '@fontsource-variable/inter';
 
-:root {
+/* Artwork and SVG export share the original palette in either interface theme. */
+:root,
+:where(
+  svg.plan,
+  .facade-position,
+  .facade-elevation,
+  .background-canvas,
+  .view-mini,
+  .render-empty,
+  .display-viewport
+) {
+  color: var(--ink);
+  color-scheme: light;
   /* Surfaces */
   --paper: #fff;
   --canvas: #f4f3ef;
-  --surface: #f8f7f3;
+  --preview-matte: #f8f7f3;
+  --surface: var(--preview-matte);
   --fill-strong: #e3e0d6;
   --plan-paper: #fdfcf8;
   /* Text */
@@ -32,6 +45,11 @@
   --warn-soft: #fff1c9;
   --danger: #b4233c;
   --danger-soft: #fdeaed;
+  --shadow: 0 1px 2px rgb(20 18 10 / 6%), 0 1px 3px rgb(20 18 10 / 6%);
+  --shadow-pop: 0 8px 28px rgb(20 18 10 / 16%);
+}
+
+:root {
   /* Status dots (2026-11-12, like the window dots on a Mac): red, yellow and green appear only as
      small dots; the text next to them stays ink or muted. Yellow is the brand yellow. */
   --dot-error: #ff5f57;
@@ -52,8 +70,6 @@
   --radius: 8px;
   --radius-lg: 14px;
   --radius-pill: 999px;
-  --shadow: 0 1px 2px rgb(20 18 10 / 6%), 0 1px 3px rgb(20 18 10 / 6%);
-  --shadow-pop: 0 8px 28px rgb(20 18 10 / 16%);
   /* Type: Inter for Latin and digits, system fonts for Chinese */
   --font-sans:
     'Inter Variable', Inter, 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei UI',
@@ -72,7 +88,6 @@
   --nav-height: 52px;
   font-family: var(--font-sans);
   font-size: var(--fs-md);
-  color: var(--ink);
   background: var(--canvas);
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;

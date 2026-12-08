@@ -1,15 +1,16 @@
 import { useLayoutEffect, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
-import { useMatch } from 'react-router'
+import { matchPath, useLocation } from 'react-router'
 
-import './directory-theme.css'
+import '../styles/workbench-theme.css'
 
+// Retain the original storage key so existing theme choices carry over.
 const STORAGE_KEY = 'store-design.directory-theme'
+const THEMED_ROUTES = ['/', '/display', '/projects/:projectId', '/projects/:projectId/design']
 
-export function DirectoryThemeToggle() {
-  const projects = useMatch('/')
-  const displays = useMatch('/display')
-  const isDirectory = projects !== null || displays !== null
+export function WorkbenchThemeToggle() {
+  const { pathname } = useLocation()
+  const themed = THEMED_ROUTES.some((path) => matchPath(path, pathname))
   const [dark, setDark] = useState(() => {
     try {
       return window.localStorage.getItem(STORAGE_KEY) === 'dark'
@@ -20,11 +21,11 @@ export function DirectoryThemeToggle() {
 
   useLayoutEffect(() => {
     const root = document.documentElement
-    root.toggleAttribute('data-directory-dark', isDirectory && dark)
-    return () => root.removeAttribute('data-directory-dark')
-  }, [dark, isDirectory])
+    root.toggleAttribute('data-workbench-dark', themed && dark)
+    return () => root.removeAttribute('data-workbench-dark')
+  }, [dark, themed])
 
-  if (!isDirectory) return null
+  if (!themed) return null
 
   function toggleTheme() {
     const next = !dark
@@ -40,7 +41,7 @@ export function DirectoryThemeToggle() {
   return (
     <button
       type="button"
-      className="directory-theme-toggle"
+      className="workbench-theme-toggle"
       aria-label="暗夜模式"
       aria-pressed={dark}
       title={dark ? '切换到浅色模式' : '切换到暗夜模式'}

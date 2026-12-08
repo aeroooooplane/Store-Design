@@ -220,13 +220,13 @@
       #space-entry-proposal {
         color-scheme: light dark;
         --entry-status-height: 50px;
-        --entry-surface: light-dark(#fffefa, #242725);
-        --entry-field: light-dark(#fff, #292d2a);
+        --entry-surface: light-dark(#fffefa, #222222);
+        --entry-field: light-dark(#fff, #303030);
         --entry-canvas: light-dark(#f5f6f0, #1d211f);
-        --entry-ink: light-dark(#252a27, #f0f2ec);
-        --entry-muted: light-dark(#56615a, #bbc5be);
-        --entry-line: light-dark(#d6ddd4, #48544c);
-        --entry-accent: light-dark(#f3d354, #f2d35d);
+        --entry-ink: light-dark(#252a27, #f1efeb);
+        --entry-muted: light-dark(#56615a, #b8b5ae);
+        --entry-line: light-dark(#d6ddd4, #3b3b3b);
+        --entry-accent: light-dark(#f3d354, #ffd200);
         --entry-accent-ink: #25240f;
         --entry-plan: light-dark(#f0f5ef, #303d35);
         --entry-wall: light-dark(#3c5248, #bdcec3);
@@ -333,6 +333,16 @@
       #space-entry-proposal .plan-dimension text[data-column-gap]:is(:hover, :focus-visible) {
         text-decoration: underline;
         font-weight: 700;
+      }
+      #space-entry-proposal[data-interface-theme='dark'] {
+        color-scheme: dark;
+      }
+      #space-entry-proposal[data-interface-theme='light'],
+      #space-entry-proposal[data-interface-theme] svg {
+        color-scheme: light;
+      }
+      #space-entry-proposal[data-interface-theme] svg {
+        color: var(--entry-ink);
       }
       #space-entry-proposal svg {
         width: 100%;
@@ -3211,8 +3221,16 @@
           const incoming = event.data.state
           preserveOpenings = event.data.preserveOpenings === true
           if (!Array.isArray(incoming?.points) || !Array.isArray(incoming.openings)) return
+          const applyTheme = (dark) => {
+            root.dataset.interfaceTheme = dark === true ? 'dark' : 'light'
+          }
+          applyTheme(event.data.dark)
           session = event.ports[0]
           session.onmessage = ({ data }) => {
+            if (data?.type === 'interface-theme') {
+              applyTheme(data.dark)
+              return
+            }
             if (data?.type !== 'submission-finished') return
             submitting = false
             error = typeof data.error === 'string' ? data.error : ''
