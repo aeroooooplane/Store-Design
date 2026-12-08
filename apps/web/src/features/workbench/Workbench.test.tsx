@@ -365,7 +365,7 @@ describe('Workbench', () => {
     const info = within(await screen.findByRole('tabpanel', { name: '空间' }))
     expect(await info.findByText('铺位形态')).toBeTruthy()
     expect(info.getByText(shopLabel)).toBeTruthy()
-    fireEvent.click(await screen.findByRole('button', { name: '修改空间' }))
+    fireEvent.click(await info.findByRole('button', { name: '修改空间' }))
     const canvas = await connectSpaceCanvas()
     expect(canvas.submitLabel).toBe('保存到当前节点')
     expect(canvas.state.points[1]).toEqual([8000, 0])
@@ -830,7 +830,7 @@ describe('Workbench', () => {
   })
 
   it.each([false, true])(
-    '工具栏修改墙面先保存草稿，保存失败=%s 时保护当前编辑',
+    '工具栏修改空间先保存草稿，保存失败=%s 时保护当前编辑',
     async (failDraftSave) => {
       server = fakeApi([designNode(S1, null), designNode(P1, S1, { name: '方案 A' })], null, [], {
         failDraftSave,
@@ -840,7 +840,11 @@ describe('Workbench', () => {
       fireEvent.click(screen.getByRole('button', { name: '平面' }))
       fireEvent.pointerDown(container.querySelector('.view-main [data-item-id="island_table-1"]')!)
       fireEvent.keyDown(screen.getByLabelText(/平面画布/), { key: 'ArrowRight' })
-      fireEvent.click(screen.getByRole('button', { name: '修改墙面' }))
+      fireEvent.click(
+        within(screen.getByRole('group', { name: '墙面与隔板' })).getByRole('button', {
+          name: '修改空间',
+        }),
+      )
       if (failDraftSave) {
         await waitFor(() => expect(container.querySelector('.save-state.error')).toBeTruthy())
         expect(screen.queryByTitle('空间画布')).toBeNull()
@@ -869,8 +873,8 @@ describe('Workbench', () => {
       within(actions)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['修改墙面', '修改空心隔板'])
-    const editPartition = within(actions).getByRole('button', { name: '修改空心隔板' })
+    ).toEqual(['修改空间', '修改墙面'])
+    const editPartition = within(actions).getByRole('button', { name: '修改墙面' })
     fireEvent.click(editPartition)
     expect(editPartition.getAttribute('aria-pressed')).toBe('true')
     fireEvent.keyDown(screen.getByLabelText(/平面画布/), { key: 'Escape' })

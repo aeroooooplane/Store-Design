@@ -116,21 +116,23 @@ export function EditorToolbar({
             className="with-icon"
             onClick={onEditSpace}
             disabled={editSpaceDisabled}
-            title="打开当前空间的墙面与开口设置"
+            title="打开当前空间设置"
           >
             <SpaceIcon size={16} aria-hidden="true" />
-            修改墙面
+            修改空间
           </button>
         )}
         <button
           type="button"
           className="with-icon fixture-draw-button"
           aria-pressed={drawingFixture}
-          title={view === 'plan' ? '拖出矩形，按住 Alt 暂停吸附' : '切到平面并开始绘制'}
+          title={
+            view === 'plan' ? '修改空心隔板：拖出矩形，按住 Alt 暂停吸附' : '切到平面并修改空心隔板'
+          }
           onClick={onToggleDrawFixture}
         >
           <PartitionIcon size={16} aria-hidden="true" />
-          修改空心隔板
+          修改墙面
         </button>
       </div>
     </div>
