@@ -5,7 +5,7 @@ import { Boxes, ChevronDown, FolderKanban, Settings } from 'lucide-react'
 import { Link, NavLink, Outlet, useMatch } from 'react-router'
 
 import { isProjectPilot } from '../api/deployment.ts'
-import { DirectoryThemeToggle } from '../features/directory/DirectoryThemeToggle.tsx'
+import { WorkbenchThemeToggle } from './WorkbenchThemeToggle.tsx'
 
 const LINKS = [
   { to: '/display', label: '展陈', icon: Boxes },
@@ -110,7 +110,7 @@ export function AppLayout() {
             ))}
         </div>
         {project && <div className="app-project-info" ref={setInfo} />}
-        <DirectoryThemeToggle />
+        <WorkbenchThemeToggle />
       </nav>
       <Outlet />
     </ProjectNavContext.Provider>
