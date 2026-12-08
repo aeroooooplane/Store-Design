@@ -33294,7 +33294,8 @@
                               "local",
                               "deepseek",
                               "dashscope",
-                              "anthropic"
+                              "anthropic",
+                              "company-gateway"
                             ]
                           },
                           "purposes": {

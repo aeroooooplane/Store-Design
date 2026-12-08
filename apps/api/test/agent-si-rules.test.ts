@@ -1,0 +1,161 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { AGENT_STREAM_MEDIA_TYPE, AgentStreamEventSchema } from '@store/shared'
+import type { AgentReply, AgentSession, AiOverview } from '@store/shared'
+import { findRulePages } from '../src/modules/agent/si-rules.ts'
+import { createProject } from './fixtures.ts'
+import { createTestApp } from './helpers.ts'
+import type { TestApp } from './helpers.ts'
+
+const pages = [
+  { si: 'SI1.0', page: 4, text: '边厅通道净宽：试验规格甲。' },
+  { si: 'SI2.0', page: 19, text: '边厅通道净宽：试验规格乙。' },
+  { si: 'SI2.0', page: 5, text: '标准店入口标识。' },
+] as const
+
+it('uses the explicit SI edition, defaults to the project edition and finds both for comparison', () => {
+  expect(findRulePages([...pages], 'SI1.0 边厅通道净宽是多少？', 'SI2.0')).toEqual([pages[0]])
+  expect(findRulePages([...pages], '边厅通道净宽是多少？', 'SI2.0')).toEqual([pages[1]])
+  expect(findRulePages([...pages], 'SI1.0 和 SI2.0 的通道净宽对比', 'SI2.0')).toEqual([
+    pages[0],
+    pages[1],
+  ])
+  expect(findRulePages([...pages], '火星的公转周期是多少？', 'SI2.0')).toEqual([])
+})
+
+describe('company gateway SI pilot', () => {
+  let t: TestApp
+  let directory: string
+
+  beforeAll(async () => {
+    directory = await mkdtemp(path.join(tmpdir(), 'store-si-rules-'))
+    const index = path.join(directory, 'si-rules.json')
+    const storeRules = [{ title: '虚构建店流程 V1', page: 8, text: '建店进场报审使用试验表格丙。' }]
+    await writeFile(index, JSON.stringify({ pages, storeRules }))
+    t = await createTestApp({
+      INSTA360_AI_GATEWAY_KEY: 'fake-company-key-for-tests',
+      INSTA360_AI_GATEWAY_BASE_URL: 'https://company-gateway.test/v1/',
+      SI_RULES_INDEX_PATH: index,
+    })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+  afterAll(async () => {
+    await t.close()
+    await rm(directory, { recursive: true, force: true })
+  })
+
+  async function session() {
+    const project = await createProject(t, { name: '仅本地的项目名称', shopType: 'island' })
+    const reply = await t.app.inject({
+      method: 'POST',
+      url: '/api/v1/projects/' + project.id + '/agent/sessions',
+      payload: {},
+    })
+    expect(reply.statusCode).toBe(201)
+    return reply.json<AgentSession>()
+  }
+
+  it('streams an answer and physical-page references without transmitting the project or tools', async () => {
+    const response = await t.app.inject({ url: '/api/v1/ai' })
+    expect(response.json<AiOverview>().settings.agentModel).toBe('company-si-rules')
+    const current = await session()
+    const request = vi.fn(
+      (url: string, init: { headers: NonNullable<RequestInit['headers']>; body: string }) => {
+        expect(url).toBe('https://company-gateway.test/v1/responses')
+        expect(new Headers(init.headers).get('authorization')).toBe(
+          'Bearer fake-company-key-for-tests',
+        )
+        const payload = init.body
+        expect(JSON.parse(payload)).toMatchObject({
+          model: 'gpt-6.1-sol',
+          stream: true,
+          store: false,
+        })
+        expect(payload).toContain('试验规格乙')
+        expect(payload).not.toContain('试验规格甲')
+        expect(payload).not.toContain('仅本地的项目名称')
+        expect(payload).not.toContain('place_item')
+        const data = [
+          { type: 'response.output_text.delta', delta: '试验答复【资料1】。' },
+          {
+            type: 'response.completed',
+            response: {
+              status: 'completed',
+              output: [
+                {
+                  type: 'message',
+                  content: [{ type: 'output_text', text: '试验答复【资料1】。' }],
+                },
+              ],
+              usage: { input_tokens: 90, output_tokens: 18 },
+            },
+          },
+        ].map((event) => 'data: ' + JSON.stringify(event) + '\n\n')
+        return new Response(data.join(''), { headers: { 'content-type': 'text/event-stream' } })
+      },
+    )
+    vi.stubGlobal('fetch', request)
+    const reply = await t.app.inject({
+      method: 'POST',
+      url: '/api/v1/agent/sessions/' + current.id + '/messages',
+      headers: { accept: AGENT_STREAM_MEDIA_TYPE },
+      payload: { text: 'SI2.0边厅通道净宽是多少？' },
+    })
+    expect(reply.statusCode).toBe(200)
+    const events = reply.body
+      .trim()
+      .split('\n')
+      .map((line) => AgentStreamEventSchema.parse(JSON.parse(line)))
+    expect(events.map((event) => event.type)).toEqual(['user', 'delta', 'delta', 'done'])
+    expect(events[1]).toMatchObject({ type: 'delta', text: '试验答复【资料1】。' })
+    expect(events.at(-1)).toMatchObject({
+      type: 'done',
+      result: { reply: { tokensIn: 90, tokensOut: 18, actions: [] } },
+    })
+    expect(reply.body).toContain('第 19 页')
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+
+  it('includes approved store-rule evidence for a workflow question', async () => {
+    const current = await session()
+    const request = vi.fn((_url: string, init: { body: string }) => {
+      expect(init.body).toContain('试验表格丙')
+      return Response.json({
+        status: 'completed',
+        output: [
+          {
+            type: 'message',
+            content: [{ type: 'output_text', text: '按试验表格丙报审【资料1】。' }],
+          },
+        ],
+      })
+    })
+    vi.stubGlobal('fetch', request)
+    const reply = await t.app.inject({
+      method: 'POST',
+      url: '/api/v1/agent/sessions/' + current.id + '/messages',
+      payload: { text: '建店进场怎么报审？' },
+    })
+    expect(reply.statusCode).toBe(200)
+    expect(reply.json<AgentReply>().reply.content.text).toContain('《虚构建店流程 V1》第 8 页')
+    expect(request).toHaveBeenCalledOnce()
+  })
+
+  it('returns a local response when the manual has no relevant text', async () => {
+    const current = await session()
+    const request = vi.fn()
+    vi.stubGlobal('fetch', request)
+    const reply = await t.app.inject({
+      method: 'POST',
+      url: '/api/v1/agent/sessions/' + current.id + '/messages',
+      payload: { text: '火星的公转周期是多少？' },
+    })
+    expect(reply.statusCode).toBe(200)
+    expect(reply.json<AgentReply>().reply.content.text).toContain(
+      '没有在已接入的规则资料中找到足够依据',
+    )
+    expect(request).not.toHaveBeenCalled()
+  })
+})

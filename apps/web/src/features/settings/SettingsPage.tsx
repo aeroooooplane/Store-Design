@@ -5,7 +5,7 @@ import { useAiOverview, useUpdateAiSettings } from './queries.ts'
 const NONE = ''
 
 function price(model: AiModel): string {
-  if (!model.price) return '不收费'
+  if (!model.price) return model.provider === 'local' ? '不收费' : '费用以公司网关为准'
   return `输入 ${model.price.inputCny} 元 / 输出 ${model.price.outputCny} 元（每百万 token）`
 }
 

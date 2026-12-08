@@ -2,8 +2,13 @@ import type { Database } from '@store/database'
 import type { AiPurpose } from '@store/shared'
 import type { AppConfig } from '../config/env.ts'
 import { AppError } from '../lib/app-error.ts'
-import { readAnthropicStream, readOpenAiStream } from './chat-stream.ts'
-import type { AnthropicResponse, OpenAiResponse } from './chat-stream.ts'
+import {
+  readAnthropicStream,
+  readOpenAiStream,
+  readResponsesStream,
+  responsesText,
+} from './chat-stream.ts'
+import type { AnthropicResponse, OpenAiResponse, ResponsesResult } from './chat-stream.ts'
 import { assertBudget, recordUsage } from './budget.ts'
 import { costCny, findModel } from './models.ts'
 import type { ModelSpec } from './models.ts'
@@ -72,6 +77,8 @@ const apiKeyFor = (spec: ModelSpec, ai: AppConfig['ai']): string | undefined => 
       return ai.dashscopeApiKey
     case 'anthropic':
       return ai.anthropicApiKey
+    case 'company-gateway':
+      return ai.gatewayApiKey
     case 'local':
       return undefined
   }
@@ -112,8 +119,13 @@ async function post<T>(
       headers: { 'content-type': 'application/json', ...headers },
       body: JSON.stringify(body),
       signal: controller.signal,
+      redirect: spec.provider === 'company-gateway' ? 'error' : 'follow',
     })
     if (!response.ok) {
+      if (spec.provider === 'company-gateway') {
+        await response.body?.cancel()
+        throw upstream(spec, 'HTTP ' + response.status)
+      }
       const text = await response.text()
       // Vendor error bodies can be long; keep enough to understand, not enough to leak much.
       throw upstream(spec, `HTTP ${response.status} ${text.slice(0, 300)}`)
@@ -306,6 +318,44 @@ async function anthropic(spec: ModelSpec, key: string, request: ChatRequest): Pr
   }
 }
 
+/** The company gateway's pilot uses the Responses protocol for text-only rule Q&A. */
+async function companyResponses(
+  spec: ModelSpec,
+  key: string,
+  baseUrl: string | undefined,
+  request: ChatRequest,
+): Promise<RawResult> {
+  if (request.tools?.length || request.json || request.messages.some((m) => m.role === 'tool')) {
+    throw new AppError('VALIDATION_FAILED', '公司网关试点仅支持规则问答')
+  }
+  if (!baseUrl) throw new AppError('VALIDATION_FAILED', '请先配置公司网关地址')
+  const onText = request.onText
+  const { data, streamed } = await post<ResponsesResult>(
+    baseUrl + '/responses',
+    { authorization: 'Bearer ' + key },
+    {
+      model: spec.apiModel,
+      input: request.messages.map(({ role, content }) => ({ role, content })),
+      max_output_tokens: request.maxTokens ?? DEFAULT_MAX_TOKENS,
+      store: false,
+      ...(onText ? { stream: true } : {}),
+    },
+    spec,
+    request.signal,
+    onText && ((response) => readResponsesStream(response, onText)),
+  )
+  if (data.error || (data.status && data.status !== 'completed')) throw upstream(spec, '未完成回复')
+  const text = responsesText(data)
+  if (!text) throw upstream(spec, '没有返回文字')
+  if (!streamed) onText?.(text)
+  return {
+    text,
+    toolCalls: [],
+    tokensIn: data.usage?.input_tokens ?? 0,
+    tokensOut: data.usage?.output_tokens ?? 0,
+  }
+}
+
 /**
  * One call to a remote model: checks today's budget first, then books the actual tokens. The
  * local recogniser is not a chat model and never comes through here.
@@ -332,7 +382,9 @@ export async function chat(
   const raw =
     spec.provider === 'anthropic'
       ? await anthropic(spec, key, request)
-      : await openAiCompatible(spec, key, request)
+      : spec.provider === 'company-gateway'
+        ? await companyResponses(spec, key, config.ai.gatewayBaseUrl, request)
+        : await openAiCompatible(spec, key, request)
   const cost = costCny(spec, raw.tokensIn, raw.tokensOut)
   await recordUsage(db, {
     purpose: request.purpose,

@@ -25,6 +25,8 @@ export interface ModelSpec {
  * on the safe side) — check them against the vendors' current price lists before relying on the
  * budget for billing.
  */
+export const SI_RULES_MODEL_ID = 'company-si-rules'
+
 export const MODELS: readonly ModelSpec[] = [
   {
     id: 'local',
@@ -70,6 +72,16 @@ export const MODELS: readonly ModelSpec[] = [
     price: { inputCny: 0.3, outputCny: 3 },
   },
   {
+    id: SI_RULES_MODEL_ID,
+    label: '公司网关 · SI 规则问答（GPT-6.1 Sol）',
+    provider: 'company-gateway',
+    apiModel: 'gpt-6.1-sol',
+    purposes: ['agent'],
+    vision: false,
+    overseas: false,
+    price: null,
+  },
+  {
     id: 'claude-sonnet-5-5',
     label: 'Claude Sonnet 5.5（境外）',
     provider: 'anthropic',
@@ -97,6 +109,8 @@ export function isAvailable(spec: ModelSpec, ai: AppConfig['ai']): boolean {
       return Boolean(ai.deepseekApiKey)
     case 'dashscope':
       return Boolean(ai.dashscopeApiKey)
+    case 'company-gateway':
+      return Boolean(ai.gatewayApiKey && ai.gatewayBaseUrl && ai.siRulesIndexPath)
     case 'anthropic':
       return Boolean(ai.anthropicApiKey)
   }

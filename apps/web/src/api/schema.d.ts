@@ -8849,7 +8849,7 @@ export interface paths {
                                 id: string;
                                 label: string;
                                 /** @enum {string} */
-                                provider: "local" | "deepseek" | "dashscope" | "anthropic";
+                                provider: "local" | "deepseek" | "dashscope" | "anthropic" | "company-gateway";
                                 purposes: ("agent" | "recognition")[];
                                 vision: boolean;
                                 overseas: boolean;

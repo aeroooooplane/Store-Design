@@ -5,7 +5,13 @@ export const AI_PURPOSES = ['agent', 'recognition'] as const
 export const AiPurposeSchema = z.enum(AI_PURPOSES)
 export type AiPurpose = z.infer<typeof AiPurposeSchema>
 
-export const AI_PROVIDERS = ['local', 'deepseek', 'dashscope', 'anthropic'] as const
+export const AI_PROVIDERS = [
+  'local',
+  'deepseek',
+  'dashscope',
+  'anthropic',
+  'company-gateway',
+] as const
 export const AiProviderSchema = z.enum(AI_PROVIDERS)
 
 /** A model the user may pick. Only models with a configured key (and overseas ones when switched on) are listed. */
