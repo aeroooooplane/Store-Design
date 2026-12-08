@@ -51,10 +51,15 @@ def summary(row):
     return {name: row[name] for name in ("id","name","market","siStyle","updatedAt")}
 
 
-def detail(db, row):
-    return {**summary(row), "createdAt":row["createdAt"], "revision":row["revision"],
+def detail(db, row, catalog):
+    result = {**summary(row), "createdAt":row["createdAt"], "revision":row["revision"],
         **{key:json.loads(row[key]) if row[key] is not None else None for key in ("plan","render","state")},
         "exports":exports_for(db, row["id"])}
+    edits = result["state"]["edits"]
+    if not edits.get("ruleVersion"):
+        exported = next(iter(result["exports"]), {}).get("ruleVersion")
+        edits["ruleVersion"] = catalog.select_display_rules(saved_at=row["updatedAt"], exported=exported)["version"]
+    return result
 
 
 @router.get("/display-tasks")
@@ -70,30 +75,35 @@ def list_tasks(request: Request, status: Literal["active", "deleted"] = "active"
 @router.post("/display-tasks", status_code=201)
 def create_task(request: Request, body: Annotated[dict, Body()]):
     data=request.app.state.rules.run("display-task-create",body)
+    data["state"]["edits"]["ruleVersion"] = request.app.state.catalog.select_display_rules(data.get("ruleVersion"))["version"]
     with request.app.state.db.connect(write=True) as db:
         now=timestamp()
         row=db.execute("""INSERT INTO display_tasks (id,name,market,siStyle,state,createdAt,updatedAt)
             VALUES (?,?,?,?,?,?,?) RETURNING *""",
             (str(uuid4()),data["name"],data["market"],data["siStyle"],json_text(data["state"]),now,now)).fetchone()
-        return detail(db,row)
+        return detail(db,row,request.app.state.catalog)
 
 
 @router.get("/display-tasks/{taskId}")
 def get_task(request: Request, taskId: ResourceId):
     with request.app.state.db.connect() as db:
-        return detail(db, task_row(db,taskId))
+        return detail(db, task_row(db,taskId),request.app.state.catalog)
 
 
 @router.patch("/display-tasks/{taskId}")
 def update_task(request: Request, taskId: ResourceId, body: Annotated[dict,Body()], if_match: REVISION=None):
     expected=current_revision(if_match)
     values=request.app.state.rules.run("display-task-update",body)
-    if "state" in values:
-        values["state"]=json_text(values["state"])
     with request.app.state.db.connect(write=True) as db:
         row=task_row(db,taskId)
         check_revision(row,expected)
-        return detail(db,save(db,row,values))
+        prior = detail(db,row,request.app.state.catalog)["state"]
+        state = values.get("state", prior)
+        selected = state["edits"].get("ruleVersion") or prior["edits"]["ruleVersion"]
+        request.app.state.catalog.select_display_rules(selected)
+        state["edits"]["ruleVersion"] = selected
+        values["state"]=json_text(state)
+        return detail(db,save(db,row,values),request.app.state.catalog)
 
 
 @router.post("/display-tasks/{taskId}/detect")
@@ -104,7 +114,7 @@ def detect_task(request: Request, taskId: ResourceId, body: Annotated[dict, Body
     with request.app.state.db.connect() as db:
         row = task_row(db, taskId)
         check_revision(row, expected)
-        task = detail(db, row)
+        task = detail(db, row, request.app.state.catalog)
         if not task["plan"]:
             raise ApiError(409, "INVALID_STATE", "请先上传平面图")
         plan_id = task["plan"]["url"].rsplit("/", 1)[-1]
@@ -123,7 +133,7 @@ def detect_task(request: Request, taskId: ResourceId, body: Annotated[dict, Body
         check_revision(row, expected)
         if "vector" in data:
             store_file(db, taskId, vector_name, "application/json", json_text(data["vector"]).encode("utf-8"))
-        return detail(db, save(db, row, {"state": json_text(state)}))
+        return detail(db, save(db, row, {"state": json_text(state)}), request.app.state.catalog)
 
 
 @router.delete("/display-tasks/{taskId}",status_code=204)
@@ -158,13 +168,13 @@ def save_picture(request, task_id, which, expected, name, page, mime, content):
         row=task_row(db,task_id)
         check_revision(row,expected)
         picture=store_file(db,task_id,name or ("平面图" if which=="plan" else "效果图"),mime,content)
-        state=json.loads(row["state"])
+        state=detail(db,row,request.app.state.catalog)["state"]
         if which=="plan":
             state.update(tables=[], detection=None, recognition=None)
         else:
             state["tables"]=[{**table,"render":None} for table in state["tables"]]
         metadata={"url":picture["url"],"width":width,"height":height,"originalName":name,"page":page}
-        return detail(db,save(db,row,{which:json_text(metadata),"state":json_text(state)}))
+        return detail(db,save(db,row,{which:json_text(metadata),"state":json_text(state)}),request.app.state.catalog)
 
 
 @router.put("/display-tasks/{taskId}/{which}")
@@ -196,13 +206,13 @@ def read_file(request: Request,fileId: ResourceId,
 
 
 def archive_task(request, task_id, expected, version, content):
-    root=request.app.state.catalog.display_rules
-    if not root or version!=root["version"]:
-        raise ApiError(409,"REVISION_CONFLICT","展陈规则已更新，请重新生成")
+    request.app.state.catalog.select_display_rules(version)
     parts=unpack_archive(content,"display")
     with request.app.state.db.connect(write=True) as db:
         row=task_row(db,task_id)
         check_revision(row,expected)
+        if detail(db,row,request.app.state.catalog)["state"]["edits"]["ruleVersion"] != version:
+            raise ApiError(409,"REVISION_CONFLICT","展陈规则已更新，请重新生成")
         if not row["plan"] or not json.loads(row["state"])["tables"]:
             raise invalid("请先上传平面图并保存至少一个桌位")
         title = request.app.state.rules.run("display-task-export-name", row["name"])["name"]

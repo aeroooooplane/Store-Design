@@ -1,4 +1,5 @@
 import json
+from datetime import date, datetime
 from io import BytesIO
 from pathlib import Path
 from typing import Annotated, Literal
@@ -7,7 +8,7 @@ from fastapi import APIRouter, Path as ApiPath, Query, Request
 from fastapi.responses import FileResponse, Response
 from PIL import Image
 
-from contract import missing
+from contract import missing, invalid
 
 router = APIRouter(prefix="/workbench/v1")
 CatalogFunction = Literal[
@@ -29,8 +30,36 @@ class Catalog:
         rules = self.directory / "display.json"
         display = json.loads(rules.read_text(encoding="utf-8")) if rules.is_file() else {}
         self.display_rules = display.get("rules")
+        self.display_versions = display.get("versions", {})
+        if self.display_rules:
+            self.display_versions.setdefault(self.display_rules["version"], self.display_rules)
+            self.display_rules = self.display_versions[self.display_rules["version"]]
         self.display_bodies = display.get("bodies", {"bodies": []})
         self.inner_trays = display.get("trays", {})
+
+    def select_display_rules(self, version=None, saved_at=None, exported=None):
+        selected = version or exported
+        if not selected and saved_at:
+            saved_time = datetime.fromisoformat(saved_at.replace("Z", "+00:00"))
+            candidates = [view for view in self.display_versions.values()
+                          if view.get("importedAt") and
+                          datetime.fromisoformat(view["importedAt"].replace("Z", "+00:00")) <= saved_time]
+            if candidates:
+                selected = max(candidates, key=lambda view: (
+                    datetime.fromisoformat(view["importedAt"].replace("Z", "+00:00")), view["version"]))["version"]
+        if not selected:
+            if self.display_rules is None:
+                raise missing("展陈规则")
+            return self.display_rules
+        try:
+            if date.fromisoformat(selected).isoformat() != selected:
+                raise ValueError()
+        except (TypeError, ValueError):
+            raise invalid("展陈版本日期格式无效") from None
+        view = self.display_versions.get(selected)
+        if view is None:
+            raise missing("展陈版本 " + selected)
+        return view
 
     def file_response(self, file_id, version, width, if_none_match):
         record = self.files.get(file_id)
@@ -97,11 +126,8 @@ def asset_detail(request: Request, assetId: Annotated[str, ApiPath(pattern=r"^as
 
 
 @router.get("/display-rules/current")
-def current_display_rules(request: Request):
-    rules = request.app.state.catalog.display_rules
-    if rules is None:
-        raise missing("展陈规则")
-    return rules
+def current_display_rules(request: Request, version: str | None = None):
+    return request.app.state.catalog.select_display_rules(version)
 
 @router.get("/display-bodies")
 def display_bodies(request: Request):
@@ -109,7 +135,7 @@ def display_bodies(request: Request):
 
 
 @router.get("/display-inner-trays/{version}/{module_id}")
-def display_module(request: Request, version: Literal["legacy", "2026"], module_id: str):
+def display_module(request: Request, version: Literal["legacy", "2026", "2026-11-05"], module_id: str):
     catalog = request.app.state.catalog
     file_id = catalog.inner_trays.get(f"{version}/{module_id}")
     response = catalog.file_response(file_id, None, None, None)
