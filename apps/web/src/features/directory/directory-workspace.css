@@ -58,7 +58,7 @@
   border-top: 1px solid var(--line);
 }
 .directory-workspace table.projects tbody tr:hover {
-  background: var(--canvas);
+  background: var(--directory-row-hover, var(--canvas));
 }
 .directory-workspace table.projects tbody tr:last-child {
   border-bottom-left-radius: var(--radius-lg);
