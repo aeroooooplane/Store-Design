@@ -96,6 +96,8 @@ interface PlanEditorProps {
   assets: Asset[]
   onNodeCreated: (nodeId: string) => void
   onSpaceCopied?: ((nodeId: string) => void) | undefined
+  onEditSpace?: (() => void) | undefined
+  editSpaceDisabled?: boolean | undefined
   onSpaceSiSwitched?: ((nodeId: string) => void) | undefined
   onRegisterSave: (save: (() => Promise<boolean>) | null) => void
   /** Lets the SI switch on the project card swap the props of this step. */
@@ -119,6 +121,8 @@ export function PlanEditor({
   assets,
   onNodeCreated,
   onSpaceCopied,
+  onEditSpace,
+  editSpaceDisabled,
   onSpaceSiSwitched,
   onRegisterSave,
   onRegisterSiSwitch,
@@ -507,6 +511,8 @@ export function PlanEditor({
             onToggleSpacing={() => setShowSpacing(!showSpacing)}
             drawingFixture={drawingFixture}
             onToggleDrawFixture={toggleFixtureDrawing}
+            onEditSpace={onEditSpace}
+            editSpaceDisabled={editSpaceDisabled}
           />
 
           {saveState === 'conflict' && (
