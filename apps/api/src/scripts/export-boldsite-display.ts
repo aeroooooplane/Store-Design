@@ -13,7 +13,7 @@ import { rulesView } from '../modules/displays/common.ts'
 import { importDisplayRules } from '../modules/displays/importer.ts'
 import { DISPLAY_RESOURCE_DIR, DISPLAY_WORKBOOK } from '../modules/displays/workbook.ts'
 
-const [resourceArg, catalogArg] = process.argv.slice(2)
+const [resourceArg, catalogArg, historyArg] = process.argv.slice(2)
 if (!resourceArg || !catalogArg) {
   throw new Error(
     '用法：node apps/api/src/scripts/export-boldsite-display.ts <资源库目录> <新建目录快照>',
@@ -49,14 +49,52 @@ try {
     throw new Error('正式展陈规则或照片不完整：' + JSON.stringify(report))
   }
   const view = DisplayRulesViewSchema.parse(await rulesView(db.db))
+  const history = historyArg
+    ? (JSON.parse(await readFile(path.resolve(historyArg), 'utf8')) as {
+        views: unknown[]
+        sources: Record<string, string>
+        files: Record<string, { storageKey: string; sha256: string }>
+      })
+    : null
+  if (history && history.sources[view.version] !== version)
+    throw new Error('历史规则快照的现行工作簿与正式资源锁不一致')
+  const views = [
+    ...(history?.views ?? []).map((value) => DisplayRulesViewSchema.parse(value)),
+    view,
+  ].filter((value, i, all) => all.findIndex((v) => v.version === value.version) === i)
+  const versions = views
+    .map((value) => value.version)
+    .sort()
+    .reverse()
+  view.versions = versions
+  for (const value of views) value.versions = versions
   const table = schema.storedFiles
-  const ids = view.rules.photos.flatMap((photo) => (photo.fileId ? [photo.fileId] : []))
+  const ids = [
+    ...new Set(
+      views.flatMap((value) =>
+        value.rules.photos.flatMap((photo) => (photo.fileId ? [photo.fileId] : [])),
+      ),
+    ),
+  ]
   const bodies = await listDisplayBodies(db.db, roots)
   const bodyIds = bodies.bodies.map((body) => body.url.split('/').at(-1) ?? '')
-  const files = await db.db
+  const currentFiles = await db.db
     .select()
     .from(table)
     .where(inArray(table.id, [...ids, ...bodyIds]))
+  const files = currentFiles.map(({ id, root, storageKey, sha256, kind }) => ({
+    id,
+    root,
+    storageKey,
+    sha256,
+    kind,
+  }))
+  for (const id of ids) {
+    if (files.some((file) => file.id === id)) continue
+    const old = history?.files[id]
+    if (!old) throw new Error('历史展陈照片缺少来源哈希：' + id)
+    files.push({ id, root: 'resource', kind: 'display-photo', ...old })
+  }
   for (const f of files) {
     if (f.root !== 'resource' || !f.storageKey.startsWith(DISPLAY_RESOURCE_DIR + '/')) {
       throw new Error('图像不在正式展陈目录')
@@ -82,8 +120,13 @@ try {
     }
   }
   const trays: Record<string, string> = {}
-  for (const version of ['legacy', '2026'] as const) {
-    for (const module of view.rules.modules) {
+  const modules = [
+    ...new Map(
+      views.flatMap((value) => value.rules.modules).map((module) => [module.id, module]),
+    ).values(),
+  ]
+  for (const version of ['legacy', '2026', '2026-11-05'] as const) {
+    for (const module of modules) {
       try {
         const data = await innerTrayPicture(roots, version, module.id)
         const id = randomUUID()
@@ -104,7 +147,12 @@ try {
   await rename(pending, indexFile)
   await writeFile(
     path.join(catalog, 'display.json'),
-    JSON.stringify({ rules: view, bodies, trays }) + '\n',
+    JSON.stringify({
+      rules: view,
+      versions: Object.fromEntries(views.map((value) => [value.version, value])),
+      bodies,
+      trays,
+    }) + '\n',
     { flag: 'wx' },
   )
   console.log(

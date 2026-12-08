@@ -36,10 +36,15 @@ def display_record(request,db,node):
         raise ApiError(409,"INVALID_STATE","还没有导入展陈规则")
     project = project_row(db,node["projectId"])
     saved = db.execute("SELECT * FROM stage_displays WHERE nodeId=?",(node["id"],)).fetchone()
+    edits = json.loads(saved["edits"]) if saved else {}
+    exported = next(iter(records(db,node["id"],"display")), {}).get("ruleVersion")
+    selected = catalog.select_display_rules(edits.get("ruleVersion"), node["createdAt"], exported)
+    if saved:
+        edits["ruleVersion"] = selected["version"]
     computed = request.app.state.rules.run("stage-display",{
         "nodeId":node["id"],"layout":json.loads(node["layout"]),"space":resolve_space(db,node),
-        "market":project["market"],"siStyle":node["siStyle"],"rules":catalog.display_rules,
-        "edits":json.loads(saved["edits"]) if saved else None,
+        "market":project["market"],"siStyle":node["siStyle"],"rules":selected,
+        "edits":edits if saved else None,
         "cameras":[camera_json(c) for c in camera_rows(db,node["id"])],
         "images":render_images(request,db,node),
     })
@@ -59,6 +64,9 @@ def save_display(request: Request,nodeId: ResourceId,body: Annotated[dict,Body()
     edits = request.app.state.rules.run("display-update",body)["edits"]
     with request.app.state.db.connect(write=True) as db:
         node = render_node(db,nodeId,write=True)
+        prior = display_record(request,db,node)
+        selected = request.app.state.catalog.select_display_rules(edits.get("ruleVersion") or prior["ruleVersion"])
+        edits["ruleVersion"] = selected["version"]
         existing = db.execute("SELECT revision FROM stage_displays WHERE nodeId=?",(nodeId,)).fetchone()
         revision = existing["revision"] if existing else 0
         if expected != revision:
