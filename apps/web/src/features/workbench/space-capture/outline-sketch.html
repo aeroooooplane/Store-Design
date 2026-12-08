@@ -334,9 +334,17 @@
         text-decoration: underline;
         font-weight: 700;
       }
-      #space-entry-proposal svg {
+      #space-entry-proposal[data-interface-theme='dark'] {
+        color-scheme: dark;
+      }
+      #space-entry-proposal[data-interface-theme='light'],
+      #space-entry-proposal[data-interface-theme] svg {
         color-scheme: light;
+      }
+      #space-entry-proposal[data-interface-theme] svg {
         color: var(--entry-ink);
+      }
+      #space-entry-proposal svg {
         width: 100%;
         height: 100%;
         min-height: 0;
@@ -3213,8 +3221,16 @@
           const incoming = event.data.state
           preserveOpenings = event.data.preserveOpenings === true
           if (!Array.isArray(incoming?.points) || !Array.isArray(incoming.openings)) return
+          const applyTheme = (dark) => {
+            root.dataset.interfaceTheme = dark === true ? 'dark' : 'light'
+          }
+          applyTheme(event.data.dark)
           session = event.ports[0]
           session.onmessage = ({ data }) => {
+            if (data?.type === 'interface-theme') {
+              applyTheme(data.dark)
+              return
+            }
             if (data?.type !== 'submission-finished') return
             submitting = false
             error = typeof data.error === 'string' ? data.error : ''
