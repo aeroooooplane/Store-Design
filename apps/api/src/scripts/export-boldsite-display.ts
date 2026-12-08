@@ -68,6 +68,7 @@ try {
     .reverse()
   view.versions = versions
   for (const value of views) value.versions = versions
+  const currentView = views.find((value) => value.version === view.version)!
   const table = schema.storedFiles
   const ids = [
     ...new Set(
@@ -148,7 +149,7 @@ try {
   await writeFile(
     path.join(catalog, 'display.json'),
     JSON.stringify({
-      rules: view,
+      rules: currentView,
       versions: Object.fromEntries(views.map((value) => [value.version, value])),
       bodies,
       trays,

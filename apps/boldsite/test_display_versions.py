@@ -46,6 +46,14 @@ class DisplayVersionsTests(unittest.TestCase):
         with self.db.connect() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM display_tasks").fetchone()[0], 1)
 
+    def test_default_view_uses_registered_version_photo_ids(self):
+        canonical = {**self.new, "photos": [{"url": "/files/registered"}]}
+        (self.root / "display.json").write_text(json.dumps({
+            "rules": {**self.new, "photos": [{"url": "/files/import-only"}]},
+            "versions": {self.new["version"]: canonical},
+        }), encoding="utf-8")
+        self.assertEqual(Catalog(self.root).select_display_rules()["photos"], canonical["photos"])
+
     def test_rename_and_old_client_state_keep_inferred_version(self):
         with self.db.connect(write=True) as db:
             db.execute("INSERT INTO display_tasks(id,name,market,siStyle,state,createdAt,updatedAt) VALUES(?,?,?,?,?,?,?)",

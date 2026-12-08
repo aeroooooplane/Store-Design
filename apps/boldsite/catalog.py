@@ -33,6 +33,7 @@ class Catalog:
         self.display_versions = display.get("versions", {})
         if self.display_rules:
             self.display_versions.setdefault(self.display_rules["version"], self.display_rules)
+            self.display_rules = self.display_versions[self.display_rules["version"]]
         self.display_bodies = display.get("bodies", {"bodies": []})
         self.inner_trays = display.get("trays", {})
 
