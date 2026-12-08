@@ -100,21 +100,47 @@ function ShellPreview({
   )
 }
 
+function CasePlanPreview({ item, open }: { item: SimilarCase; open: () => void }) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <button
+      type="button"
+      className="similar-case-preview"
+      aria-label={'放大原始平面图 · ' + item.name}
+      onClick={open}
+    >
+      {failed ? (
+        <span>缩略图暂不可用，点击查看原图</span>
+      ) : (
+        <img
+          src={filePath(item.plan.fileId) + '?w=480'}
+          alt={item.name + '原始平面图'}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </button>
+  )
+}
+
 function CaseDetails({
   match,
   scaled,
   saved,
+  showPlan,
   toggle,
   close,
 }: {
   match: CaseMatch
   scaled: boolean
   saved: boolean
+  showPlan: boolean
   toggle: () => void
   close: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [media, setMedia] = useState<{ fileId: string; page: number } | null>(null)
+  const [media, setMedia] = useState(() => (showPlan ? match.item.plan : null))
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     const current = dialog.current
@@ -253,7 +279,7 @@ export function SimilarCasesPanel({
   const [references, setReferences] = useState(() => readReferences(key))
   const [savedLocally, setSavedLocally] = useState(true)
   const [broaden, setBroaden] = useState(false)
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<{ caseId: string; showPlan: boolean } | null>(null)
   const index = useQuery({
     queryKey: ['similar-store-cases'],
     queryFn: ({ signal }) => loadIndex(signal),
@@ -269,7 +295,7 @@ export function SimilarCasesPanel({
     () => (query ? rankCases(query, cases, broaden) : []),
     [query, cases, broaden],
   )
-  const openMatch = matches.find(({ item }) => item.id === selected)
+  const openMatch = matches.find(({ item }) => item.id === selected?.caseId)
 
   function toggle(id: string) {
     const next = references.includes(id)
@@ -326,8 +352,13 @@ export function SimilarCasesPanel({
           {matches.length ? (
             <ul className="similar-case-list">
               {matches.map((match) => (
-                <li key={match.item.id}>
-                  <button type="button" onClick={() => setSelected(match.item.id)}>
+                <li key={match.item.id} className="similar-case-card">
+                  <CasePlanPreview
+                    key={match.item.plan.fileId}
+                    item={match.item}
+                    open={() => setSelected({ caseId: match.item.id, showPlan: true })}
+                  />
+                  <div className="similar-case-summary">
                     <strong>{match.item.name}</strong>
                     <span>
                       {SHOP_TYPE_LABELS[match.item.shopType]} · {match.item.si ?? 'SI 未核实'}
@@ -343,7 +374,16 @@ export function SimilarCasesPanel({
                         {fitText(match.openingFit, '开口')}
                       </span>
                     )}
-                  </button>
+                    <button
+                      type="button"
+                      aria-label={
+                        (query.scaled ? '同尺度对比 · ' : '轮廓对比 · ') + match.item.name
+                      }
+                      onClick={() => setSelected({ caseId: match.item.id, showPlan: false })}
+                    >
+                      {query.scaled ? '同尺度对比' : '轮廓对比'}
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -374,12 +414,13 @@ export function SimilarCasesPanel({
         </details>
       )}
       {!savedLocally && <p role="status">浏览器未能保存参考标记。</p>}
-      {query && openMatch && (
+      {query && openMatch && selected && (
         <CaseDetails
           key={openMatch.item.id}
           match={openMatch}
           scaled={query.scaled}
           saved={references.includes(openMatch.item.id)}
+          showPlan={selected.showPlan}
           toggle={() => toggle(openMatch.item.id)}
           close={() => setSelected(null)}
         />
