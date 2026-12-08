@@ -1,4 +1,4 @@
-import { distance, isSimplePolygon, locatePoint, polygonArea } from '@store/shared'
+import { distance, isSimplePolygon, locatePoint, openingPieces, polygonArea } from '@store/shared'
 import type {
   Point,
   ShopType,
@@ -8,6 +8,7 @@ import type {
   SimilarCaseShell,
   Space,
 } from '@store/shared'
+import { matchingOpeningCoverage } from './opening-overlap.ts'
 
 interface Query extends SimilarCaseShell {
   shopType: ShopType
@@ -37,7 +38,6 @@ export interface CaseMatch {
   query: Prepared
   example: Prepared
   obstacleFit: number | null
-  openingFit: number | null
 }
 
 const grid = 28
@@ -47,16 +47,27 @@ type Transform = (point: Point) => [number, number]
 
 export function caseQuery(space: Space, shopType: ShopType, si: SiStyle): Query | null {
   if (polygonArea(space.boundary) < 1 || !isSimplePolygon(space.boundary)) return null
+  const openings: SimilarCaseOpening[] = [
+    ...space.entrances.map(({ a, b, kind }) => ({
+      a,
+      b,
+      kind: kind === 'main' ? ('main' as const) : ('open' as const),
+    })),
+    ...space.openEdges.map((edge) => ({ ...edge, kind: 'open' as const })),
+  ]
   return {
     shopType,
     si,
     scaled: space.calibration?.verified !== false,
     boundary: space.boundary,
     obstacles: space.obstacles.filter((item) => !item.addedLater).map((item) => item.polygon),
-    openings: [
-      ...space.entrances.filter((entry) => entry.kind === 'main'),
-      ...space.openEdges.map((edge) => ({ ...edge, kind: 'open' as const })),
-    ].map(({ a, b, kind }) => ({ a, b, kind: kind === 'main' ? 'main' : 'open' })),
+    openings: openings.flatMap((opening) =>
+      (openingPieces(space, opening) ?? [opening]).map(({ a, b }) => ({
+        a: [a[0], a[1]],
+        b: [b[0], b[1]],
+        kind: opening.kind,
+      })),
+    ),
   }
 }
 
@@ -166,11 +177,6 @@ function overlap(a: Uint8Array, b: Uint8Array, turn: (typeof turns)[number], mir
 interface Marker {
   point: Point
   size: number
-  kind?: SimilarCaseOpening['kind']
-}
-
-function midpoint(a: Point, b: Point): Point {
-  return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
 }
 
 function obstacleMarkers(items: Point[][] | null, major: number): Marker[] | null {
@@ -185,13 +191,9 @@ function obstacleMarkers(items: Point[][] | null, major: number): Marker[] | nul
   )
 }
 
-function openingMarkers(items: SimilarCaseOpening[] | null, major: number): Marker[] | null {
-  return (
-    items?.map(({ a, b, kind }) => {
-      const [x, y] = midpoint(a, b)
-      return { point: [x / major, y / major], size: distance(a, b) / major, kind }
-    }) ?? null
-  )
+function openingSpans(items: SimilarCaseOpening[], { major, minor }: Dimensions) {
+  const normalise = ([x, y]: Point): Point => [x / major, y / minor]
+  return items.map(({ a, b }) => ({ a: normalise(a), b: normalise(b) }))
 }
 
 function markerFit(a: Marker[] | null, b: Marker[] | null, transform: Transform) {
@@ -199,10 +201,9 @@ function markerFit(a: Marker[] | null, b: Marker[] | null, transform: Transform)
   if (!a.length && !b.length) return 1
   const transformed = b.map((item) => ({ ...item, point: transform(item.point) }))
   const fits = a.flatMap((left, i) =>
-    transformed.flatMap((right, j) => {
-      if (left.kind !== right.kind) return []
+    transformed.map((right, j) => {
       const error = distance(left.point, right.point) + Math.abs(left.size - right.size) * 0.6
-      return [{ i, j, score: Math.max(0, 1 - error / 0.35) }]
+      return { i, j, score: Math.max(0, 1 - error / 0.35) }
     }),
   )
   const matchedA = new Set<number>()
@@ -227,45 +228,57 @@ export function rankCases(
   const current = prepare(query)
   const a = current.size
   const aObstacles = obstacleMarkers(current.shell.obstacles, a.major)
-  const aOpenings = openingMarkers(current.shell.openings, a.major)
+  const aOpenings = openingSpans(current.shell.openings ?? [], a)
   const matches: CaseMatch[] = []
 
   for (const { item, prepared } of cases) {
     const crossType = query.shopType !== item.shopType
-    if (crossType && !includeOtherTypes) continue
+    if ((crossType && !includeOtherTypes) || prepared.shell.openings === null) continue
     const crossSi = Boolean(item.si && item.si !== query.si)
     const b = prepared.size
     const span = Math.sqrt(ratio(a.major, b.major) * ratio(a.minor, b.minor))
     const areaRatio = ratio(a.area, b.area)
     if (query.scaled && (span < 0.64 || areaRatio < 0.52)) continue
+    const canSwapAxes = Math.min(a.minor / a.major, b.minor / b.major) >= 0.88
     const bObstacles = obstacleMarkers(prepared.shell.obstacles, b.major)
-    const bOpenings = openingMarkers(prepared.shell.openings, b.major)
+    const bOpenings = openingSpans(prepared.shell.openings, b)
 
+    // Compare openings only among orientations that also align the footprint.
+    const validTurns = canSwapAxes ? turns : ([0, 2] as const)
+    const alignments = [false, true].flatMap((reflected) =>
+      validTurns.map((turn) => ({
+        turn,
+        reflected,
+        shape: overlap(current.mask, prepared.mask, turn, reflected),
+      })),
+    )
+    const bestShape = Math.max(...alignments.map(({ shape }) => shape))
+    const minimumShape = Math.max(query.scaled ? 0.57 : 0.68, bestShape - 0.1)
     let best: CaseMatch | undefined
-    for (const reflected of [false, true]) {
-      for (const turn of turns) {
-        const shape = overlap(current.mask, prepared.mask, turn, reflected)
-        if (shape < 0.57) continue
-        const transform = orientation(turn, reflected)
-        const obstacleFit = markerFit(aObstacles, bObstacles, transform)
-        const openingFit = markerFit(aOpenings, bOpenings, transform)
-        const shellFit = (obstacleFit ?? 0.5) * 0.55 + (openingFit ?? 0.5) * 0.45
-        const score = query.scaled
-          ? shape * 0.44 + span * 0.19 + areaRatio * 0.19 + shellFit * 0.18
-          : shape
-        if (score < (query.scaled ? 0.65 : 0.68) || (best && score <= best.score + 1e-8)) continue
-        best = {
-          item,
-          score,
-          shape,
-          reflected,
-          crossSi,
-          crossType,
-          query: current,
-          example: { ...prepared, shell: transformShell(prepared.shell, transform) },
-          obstacleFit,
-          openingFit,
-        }
+    for (const { turn, reflected, shape } of alignments) {
+      if (shape < minimumShape) continue
+      const transform = orientation(turn, reflected)
+      const openingFit = matchingOpeningCoverage(
+        aOpenings,
+        bOpenings.map(({ a, b }) => ({ a: transform(a), b: transform(b) })),
+      )
+      if (openingFit === null) continue
+      const obstacleFit = markerFit(aObstacles, bObstacles, transform)
+      const shellFit = (obstacleFit ?? 0.5) * 0.55 + openingFit * 0.45
+      const score = query.scaled
+        ? shape * 0.44 + span * 0.19 + areaRatio * 0.19 + shellFit * 0.18
+        : shape * 0.85 + openingFit * 0.15
+      if (score < (query.scaled ? 0.65 : 0.68) || (best && score <= best.score + 1e-8)) continue
+      best = {
+        item,
+        score,
+        shape,
+        reflected,
+        crossSi,
+        crossType,
+        query: current,
+        example: { ...prepared, shell: transformShell(prepared.shell, transform) },
+        obstacleFit,
       }
     }
     if (best) matches.push(best)

@@ -80,8 +80,8 @@ describe('similar case ranking', () => {
     const ranked = rankCases(
       query(),
       prepareCases([
-        example('unknown', { obstacles: null, openings: null }),
-        example('different', { obstacles: [], openings: [] }),
+        example('unknown', { obstacles: null }),
+        example('different', { obstacles: [] }),
         example('verified'),
       ]),
     )
@@ -89,6 +89,82 @@ describe('similar case ranking', () => {
     expect(ranked[0]?.obstacleFit).toBeCloseTo(1)
     expect(ranked[1]?.obstacleFit).toBeNull()
     expect(ranked[2]?.obstacleFit).toBe(0)
+  })
+
+  it('requires evidence of the same open sides and compatible spans', () => {
+    const ranked = rankCases(
+      query(),
+      prepareCases([
+        example('unverified-opening', { openings: null }),
+        example('closed', { openings: [] }),
+        example('wrong-side', { openings: [{ kind: 'main', a: [6, 0], b: [8, 0] }] }),
+        example('wrong-facing', { openings: [{ kind: 'main', a: [9, 3.9], b: [9, 5.9] }] }),
+        example('shifted', { openings: [{ kind: 'main', a: [5.1, 6], b: [6.8, 6] }] }),
+        example('too-narrow', { openings: [{ kind: 'main', a: [6.8, 6], b: [7.2, 6] }] }),
+        example('extra-side', {
+          openings: [
+            { kind: 'main', a: [6, 6], b: [8, 6] },
+            { kind: 'open', a: [0, 0], b: [1.2, 0] },
+          ],
+        }),
+        example('split-and-offset', {
+          openings: [
+            { kind: 'open', a: [6.1, 5.7], b: [7, 5.7] },
+            { kind: 'open', a: [7, 5.7], b: [8, 5.7] },
+          ],
+        }),
+      ]),
+    )
+    expect(ranked.map(({ item }) => item.id)).toEqual(['split-and-offset'])
+  })
+
+  it('compares an opening around a corner as spans on both sides', () => {
+    const roundCorner = query({ entrances: [], openEdges: [{ a: [9, 4], b: [7, 6] }] })
+    expect(roundCorner.openings).toHaveLength(2)
+    const ranked = rankCases(
+      roundCorner,
+      prepareCases([
+        example('both-sides', {
+          openings: [
+            { kind: 'open', a: [9, 4], b: [9, 6] },
+            { kind: 'open', a: [9, 6], b: [7, 6] },
+          ],
+        }),
+        example('one-side', { openings: [{ kind: 'open', a: [9, 4], b: [9, 6] }] }),
+      ]),
+    )
+    expect(ranked.map(({ item }) => item.id)).toEqual(['both-sides'])
+  })
+
+  it('does not rotate the short open side of a rectangle onto its long side', () => {
+    const boundary: [number, number][] = [
+      [0, 0],
+      [8, 0],
+      [8, 6],
+      [0, 6],
+    ]
+    const openLong = { kind: 'main' as const, a: boundary[2]!, b: boundary[3]! }
+    const openShort = { kind: 'open' as const, a: boundary[1]!, b: boundary[2]! }
+    const ranked = rankCases(
+      query({ boundary, entrances: [openLong] }),
+      prepareCases([
+        example('long-side', { boundary, openings: [openLong] }),
+        example('short-side', { boundary, openings: [openShort] }),
+      ]),
+    )
+    expect(ranked.map(({ item }) => item.id)).toEqual(['long-side'])
+  })
+
+  it('distinguishes a recorded closed shell from missing opening evidence', () => {
+    const ranked = rankCases(
+      query({ entrances: [] }),
+      prepareCases([
+        example('closed', { openings: [] }),
+        example('unknown', { openings: null }),
+        example('open'),
+      ]),
+    )
+    expect(ranked.map(({ item }) => item.id)).toEqual(['closed'])
   })
 
   it('filters different site forms by default, prefers same SI and never pads beyond three', () => {
@@ -116,7 +192,7 @@ describe('similar case ranking', () => {
       example('large', {
         boundary: outline.map(([x, y]) => [x * 2, y * 2]),
         obstacles: null,
-        openings: null,
+        openings: [{ kind: 'main', a: [12, 12], b: [16, 12] }],
       }),
     ])
     expect(rankCases(query(), library)).toEqual([])

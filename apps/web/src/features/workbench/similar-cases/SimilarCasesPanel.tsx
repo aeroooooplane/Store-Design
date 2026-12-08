@@ -16,7 +16,7 @@ const dimensions = ({ major, minor, area }: Dimensions) =>
   major.toFixed(1) + ' × ' + minor.toFixed(1) + ' m · ' + area.toFixed(1) + ' m²'
 
 function describe(match: CaseMatch, scaled: boolean) {
-  if (!scaled) return '当前比例未校准，仅比较轮廓。'
+  if (!scaled) return '当前比例未校准，按轮廓和开放边相对位置匹配。'
   const a = match.query.size
   const b = match.example.size
   const difference = Math.round(((b.area - a.area) / a.area) * 100)
@@ -100,27 +100,46 @@ function ShellPreview({
   )
 }
 
-function CasePlanPreview({ item, open }: { item: SimilarCase; open: () => void }) {
-  const [failed, setFailed] = useState(false)
+function ShellComparison({
+  match,
+  scaled,
+  compact = false,
+}: {
+  match: CaseMatch
+  scaled: boolean
+  compact?: boolean
+}) {
+  const { query, example } = match
+  const currentPoints = shellPoints(query.shell)
+  const casePoints = shellPoints(example.shell)
+  const commonFrame = scaled ? frame([...currentPoints, ...casePoints]) : null
   return (
-    <button
-      type="button"
-      className="similar-case-preview"
-      aria-label={'放大原始平面图 · ' + item.name}
-      onClick={open}
+    <span
+      className={'similar-case-compare' + (compact ? ' compact' : '')}
+      role="group"
+      aria-label={scaled ? '同尺度剪影对比' : '剪影对比（各自适配）'}
     >
-      {failed ? (
-        <span>缩略图暂不可用，点击查看原图</span>
-      ) : (
-        <img
-          src={filePath(item.plan.fileId) + '?w=480'}
-          alt={item.name + '原始平面图'}
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailed(true)}
+      <span className="similar-case-compare-current">
+        <span className="similar-case-caption">
+          当前空间{!compact && scaled && ' · ' + dimensions(query.size)}
+        </span>
+        <ShellPreview
+          shell={query.shell}
+          label="当前空间轮廓"
+          viewBox={commonFrame ?? frame(currentPoints)}
         />
-      )}
-    </button>
+      </span>
+      <span>
+        <span className="similar-case-caption">
+          案例剪影{!compact && scaled && ' · ' + dimensions(example.size)}
+        </span>
+        <ShellPreview
+          shell={example.shell}
+          label="历史案例轮廓"
+          viewBox={commonFrame ?? frame(casePoints)}
+        />
+      </span>
+    </span>
   )
 }
 
@@ -128,19 +147,17 @@ function CaseDetails({
   match,
   scaled,
   saved,
-  showPlan,
   toggle,
   close,
 }: {
   match: CaseMatch
   scaled: boolean
   saved: boolean
-  showPlan: boolean
   toggle: () => void
   close: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [media, setMedia] = useState(() => (showPlan ? match.item.plan : null))
+  const [media, setMedia] = useState<CaseMatch['item']['plan'] | null>(match.item.plan)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     const current = dialog.current
@@ -150,10 +167,7 @@ function CaseDetails({
     }
   }, [])
 
-  const { item, query, example } = match
-  const currentPoints = shellPoints(query.shell)
-  const casePoints = shellPoints(example.shell)
-  const commonFrame = scaled ? frame([...currentPoints, ...casePoints]) : null
+  const { item } = match
   const selectMedia = (next: typeof media) => {
     setFailed(false)
     setMedia(next)
@@ -222,24 +236,7 @@ function CaseDetails({
         </figure>
       ) : (
         <>
-          <div className="similar-case-compare">
-            <figure>
-              <figcaption>当前空间{scaled && ' · ' + dimensions(query.size)}</figcaption>
-              <ShellPreview
-                shell={query.shell}
-                label="当前空间轮廓"
-                viewBox={commonFrame ?? frame(currentPoints)}
-              />
-            </figure>
-            <figure>
-              <figcaption>历史案例{scaled && ' · ' + dimensions(example.size)}</figcaption>
-              <ShellPreview
-                shell={example.shell}
-                label="历史案例轮廓"
-                viewBox={commonFrame ?? frame(casePoints)}
-              />
-            </figure>
-          </div>
+          <ShellComparison match={match} scaled={scaled} />
           <p className="hint similar-case-legend">
             <span>灰色填充为固定结构</span>
             <span>绿色为主入口</span>
@@ -247,11 +244,7 @@ function CaseDetails({
           </p>
           <p>
             {describe(match, scaled)}
-            {scaled &&
-              ' · ' +
-                fitText(match.obstacleFit, '固定结构') +
-                ' · ' +
-                fitText(match.openingFit, '入口与开放边')}
+            {scaled && ' · ' + fitText(match.obstacleFit, '固定结构')}
           </p>
           <p className="hint">
             {scaled
@@ -279,7 +272,8 @@ export function SimilarCasesPanel({
   const [references, setReferences] = useState(() => readReferences(key))
   const [savedLocally, setSavedLocally] = useState(true)
   const [broaden, setBroaden] = useState(false)
-  const [selected, setSelected] = useState<{ caseId: string; showPlan: boolean } | null>(null)
+  const [comparedId, setComparedId] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
   const index = useQuery({
     queryKey: ['similar-store-cases'],
     queryFn: ({ signal }) => loadIndex(signal),
@@ -295,7 +289,8 @@ export function SimilarCasesPanel({
     () => (query ? rankCases(query, cases, broaden) : []),
     [query, cases, broaden],
   )
-  const openMatch = matches.find(({ item }) => item.id === selected?.caseId)
+  const openMatch = matches.find(({ item }) => item.id === selected)
+  const comparison = matches.find(({ item }) => item.id === comparedId) ?? matches[0]
 
   function toggle(id: string) {
     const next = references.includes(id)
@@ -343,52 +338,61 @@ export function SimilarCasesPanel({
               checked={broaden}
               onChange={(event) => {
                 setSelected(null)
+                setComparedId(null)
                 setBroaden(event.target.checked)
               }}
             />
             包含其他铺位形态
           </label>
-          {!query.scaled && <p className="hint">当前比例未校准，仅比较轮廓。</p>}
-          {matches.length ? (
-            <ul className="similar-case-list">
-              {matches.map((match) => (
-                <li key={match.item.id} className="similar-case-card">
-                  <CasePlanPreview
-                    key={match.item.plan.fileId}
-                    item={match.item}
-                    open={() => setSelected({ caseId: match.item.id, showPlan: true })}
-                  />
-                  <div className="similar-case-summary">
-                    <strong>{match.item.name}</strong>
-                    <span>
-                      {SHOP_TYPE_LABELS[match.item.shopType]} · {match.item.si ?? 'SI 未核实'}
-                      {match.crossSi ? ' · 跨 SI 结构参考' : ''}
-                      {match.crossType ? ' · 跨铺位形态' : ''}
-                      {references.includes(match.item.id) ? ' · 已标记' : ''}
-                    </span>
-                    {query.scaled && <span>{dimensions(match.example.size)}</span>}
-                    <span>{describe(match, query.scaled)}</span>
-                    {query.scaled && (
-                      <span>
-                        {fitText(match.obstacleFit, '固定结构')} ·{' '}
-                        {fitText(match.openingFit, '开口')}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      aria-label={
-                        (query.scaled ? '同尺度对比 · ' : '轮廓对比 · ') + match.item.name
-                      }
-                      onClick={() => setSelected({ caseId: match.item.id, showPlan: false })}
-                    >
-                      {query.scaled ? '同尺度对比' : '轮廓对比'}
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
+          {!query.scaled && <p className="hint">当前比例未校准，剪影各自适配画幅。</p>}
+          {comparison ? (
+            <>
+              {matches.length > 1 && (
+                <label className="similar-case-picker">
+                  案例
+                  <select
+                    value={comparison.item.id}
+                    onChange={(event) => setComparedId(event.target.value)}
+                  >
+                    {matches.map(({ item }) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <p className="similar-case-key">
+                {query.scaled && <span>同尺度对比</span>}
+                <span className="similar-case-key-main">主入口</span>
+                <span className="similar-case-key-open">开放边</span>
+              </p>
+              <button
+                type="button"
+                className="similar-case-card"
+                onClick={() => setSelected(comparison.item.id)}
+              >
+                <strong>{comparison.item.name}</strong>
+                <span>
+                  {SHOP_TYPE_LABELS[comparison.item.shopType]} · {comparison.item.si ?? 'SI 未核实'}
+                  {comparison.crossSi ? ' · 跨 SI 结构参考' : ''}
+                  {comparison.crossType ? ' · 跨铺位形态' : ''}
+                  {references.includes(comparison.item.id) ? ' · 已标记' : ''}
+                </span>
+                <ShellComparison match={comparison} scaled={query.scaled} compact />
+                {query.scaled && (
+                  <span>
+                    {describe(comparison, true)} · {fitText(comparison.obstacleFit, '固定结构')}
+                  </span>
+                )}
+                {comparison.reflected && <span>案例已镜像对齐</span>}
+                <span className="similar-case-plan-action">查看门店图纸</span>
+              </button>
+            </>
           ) : (
-            <p className="hint">暂未找到足够相似的案例。</p>
+            <p className="hint" role="status">
+              暂未找到轮廓和开放边均匹配的案例。
+            </p>
           )}
         </>
       )}
@@ -414,13 +418,12 @@ export function SimilarCasesPanel({
         </details>
       )}
       {!savedLocally && <p role="status">浏览器未能保存参考标记。</p>}
-      {query && openMatch && selected && (
+      {query && openMatch && (
         <CaseDetails
           key={openMatch.item.id}
           match={openMatch}
           scaled={query.scaled}
           saved={references.includes(openMatch.item.id)}
-          showPlan={selected.showPlan}
           toggle={() => toggle(openMatch.item.id)}
           close={() => setSelected(null)}
         />
