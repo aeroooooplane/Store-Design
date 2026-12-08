@@ -69,7 +69,7 @@ function fakeApi(
   nodes: DesignNode[],
   draft: Draft | null,
   assets: Asset[] = [],
-  options: { failCreate?: boolean } = {},
+  options: { failCreate?: boolean; failDraftSave?: boolean } = {},
 ) {
   const state = {
     nodes: [...nodes],
@@ -92,6 +92,7 @@ function fakeApi(
       return json(200, { drafts: [...state.drafts.values()] })
     }
     if (route === `PUT /api/v1/projects/${PID}/draft`) {
+      if (options.failDraftSave) return fail(500, 'SAVE_FAILED', '草稿保存失败')
       const put = body as Pick<Draft, 'baseNodeId' | 'layout'>
       const current = state.drafts.get(put.baseNodeId)
       if (current && ifMatch === null) return fail(428, 'REVISION_REQUIRED')
@@ -828,6 +829,30 @@ describe('Workbench', () => {
     )
   })
 
+  it.each([false, true])(
+    '工具栏修改墙面先保存草稿，保存失败=%s 时保护当前编辑',
+    async (failDraftSave) => {
+      server = fakeApi([designNode(S1, null), designNode(P1, S1, { name: '方案 A' })], null, [], {
+        failDraftSave,
+      })
+      const { container } = renderWorkbench('?node=' + P1)
+      await screen.findByRole('heading', { name: '方案 A' })
+      fireEvent.click(screen.getByRole('button', { name: '平面' }))
+      fireEvent.pointerDown(container.querySelector('.view-main [data-item-id="island_table-1"]')!)
+      fireEvent.keyDown(screen.getByLabelText(/平面画布/), { key: 'ArrowRight' })
+      fireEvent.click(screen.getByRole('button', { name: '修改墙面' }))
+      if (failDraftSave) {
+        await waitFor(() => expect(container.querySelector('.save-state.error')).toBeTruthy())
+        expect(screen.queryByTitle('空间画布')).toBeNull()
+        expect(screen.getByRole('heading', { name: '方案 A' })).toBeTruthy()
+      } else {
+        const canvas = await connectSpaceCanvas()
+        expect(canvas.submitLabel).toBe('保存到当前节点')
+        expect(server.state.drafts.get(P1)?.layout.items[0]?.cx).toBeCloseTo(4.01)
+      }
+    },
+  )
+
   it('offers space information and partition drawing without any model controls', async () => {
     server = fakeApi([designNode(S1, null, { name: '空间 A', layout: layout([table]) })], null)
     const { container } = renderWorkbench('?node=' + S1)
@@ -839,7 +864,17 @@ describe('Workbench', () => {
     expect(tabs()).toEqual(['历史', '空间', '模型', '视角'])
     fireEvent.click(editFixtures)
     expect(tabs()).toEqual(['历史', '空间', '模型', '视角'])
-    expect(screen.getByRole('button', { name: '画空心隔板' })).toBeTruthy()
+    const actions = screen.getByRole('group', { name: '墙面与隔板' })
+    expect(
+      within(actions)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['修改墙面', '修改空心隔板'])
+    const editPartition = within(actions).getByRole('button', { name: '修改空心隔板' })
+    fireEvent.click(editPartition)
+    expect(editPartition.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.keyDown(screen.getByLabelText(/平面画布/), { key: 'Escape' })
+    expect(editPartition.getAttribute('aria-pressed')).toBe('false')
     expect(container.querySelector('.model-picker')).toBeNull()
     const item = container.querySelector('[data-item-id="island_table-1"]') as Element
     expect(item).toBeTruthy()

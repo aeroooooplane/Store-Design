@@ -268,6 +268,8 @@ export function Workbench({ project }: { project: Project }) {
       panel={activePanel}
       setPanel={(kind) => setPanel({ nodeId: selectedId, kind })}
       onSelect={select}
+      onEditSpace={() => void openEditSpace()}
+      editSpaceDisabled={changingSpace}
       onSpaceCopied={openPlacement}
       onSpaceSiSwitched={(id, manual) => {
         const remembered = selectedId ? viewMemory.current.get(selectedId) : undefined
@@ -475,6 +477,8 @@ interface NodePanelProps {
   panel: Panel
   setPanel: (panel: Panel) => void
   onSelect: (nodeId: string) => void
+  onEditSpace: () => void
+  editSpaceDisabled: boolean
   onSpaceCopied: (nodeId: string) => void
   onSpaceSiSwitched: (nodeId: string, manual: boolean) => void
   registerSiSwitch: (swap: SiSwitch | null) => void
@@ -491,6 +495,8 @@ function NodePanel({
   panel,
   setPanel,
   onSelect,
+  onEditSpace,
+  editSpaceDisabled,
   onSpaceCopied,
   onSpaceSiSwitched,
   registerSiSwitch,
@@ -585,6 +591,8 @@ function NodePanel({
       draft={draft}
       assets={assets}
       onNodeCreated={onSelect}
+      onEditSpace={onEditSpace}
+      editSpaceDisabled={editSpaceDisabled}
       onSpaceCopied={onSpaceCopied}
       onSpaceSiSwitched={(id) => onSpaceSiSwitched(id, true)}
       onRegisterSiSwitch={registerSiSwitch}
