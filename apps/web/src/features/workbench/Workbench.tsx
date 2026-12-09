@@ -38,6 +38,7 @@ import { FacadeCard, FacadeEditor } from '../facade/FacadeEditor.tsx'
 import { CeilingCard } from './CeilingCard.tsx'
 import { CeilingPreviewContext } from './ceiling-preview.ts'
 import { HardscapeEditProvider, useHardscapeEdit, usePlanHardscape } from './hardscape-edit.tsx'
+import type { HardscapeHandle } from './hardscape-edit.tsx'
 import { StagePanel } from './StagePanel.tsx'
 import { flattenTree } from './tree.ts'
 import { LeftTabContext, WorkbenchInfoContext, WorkbenchLayout } from './WorkbenchLayout.tsx'
@@ -92,6 +93,7 @@ export function Workbench({ project }: { project: Project }) {
   // The 3D view and plan/3D choice of each space, kept while moving between its steps.
   const viewMemory = useRef(new Map<string, ViewState>())
   const [siNotice, setSiNotice] = useState<string | null>(null)
+  const hardscapeController = useRef<HardscapeHandle>(null)
   const [shownCeilings, setShownCeilings] = useState<ReadonlySet<string>>(() => new Set())
   // The left tab, kept while moving between steps; null means the stage decides.
   const [leftTab, setLeftTab] = useState<LeftTab | null>(null)
@@ -323,7 +325,10 @@ export function Workbench({ project }: { project: Project }) {
                 shop={cardSpaceData.shopType ?? project.shopType}
                 siStyle={shownSi}
                 market={project.market}
-                onEdit={() => void openEditSpace('edit-facade')}
+                onEdit={() => {
+                  if (hardscapeController.current) hardscapeController.current.select('facade')
+                  else void openEditSpace('edit-facade')
+                }}
                 disabled={changingSpace}
               />
             ),
@@ -355,6 +360,7 @@ export function Workbench({ project }: { project: Project }) {
                 selected?.kind !== 'render' &&
                 (activePanel === 'view' || activePanel === 'manual') ? (
                   <HardscapeEditProvider
+                    controllerRef={hardscapeController}
                     key={selectedId}
                     project={project}
                     nodeId={selectedId}

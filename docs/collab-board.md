@@ -140,6 +140,8 @@ UI #145：圆点径向历史图已完成实现与验收（专项 21 项、全仓
 
 ## 3. 进行中的工作（开工前登记，完成后删除该行）
 
+硬装旧入口补齐（2026-12-09，IU）：codex/hardscape-entry-fix-20261209；拟 Workbench.tsx、hardscape-edit.tsx、FacadeEditor/FacadeCard、hardscape-plan.css局部提示占位及对应专项；已向硬装及经理报备，硬装窗口及经理已确认此补丁由 IU 单独修改。新建门头和左栏入口统一右卡，保留用户旧表单输入；无迁移，平面导出CSS不动。
+
 天花／门头紧凑属性卡（2026-12-09，IU）：codex/hardscape-properties-ui-20261209；认领新增 apps/web/src/features/hardscape-properties/ 的 UI、局部样式和测试。Workbench、PlanEditor、选中／保存撤销及领域字段由硬装优化窗口认领，接口待双方确认；无迁移，不改平面导出。
 
 > 2026-12-08 Codex UI：`codex/wall-action-labels-20261208`，按用户纠正工具栏命名：修改空间对应空间编辑器，修改墙面对应空心隔板。仅 EditorToolbar.tsx 文案和对应 Workbench 测试，不改接线、样式、几何或导出。已报备；29项专项、1250项全仓、静态／类型／格式及六宽度只读浏览器通过，待PR/CI。
