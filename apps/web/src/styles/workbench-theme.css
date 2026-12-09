@@ -7,6 +7,43 @@
   margin-inline-start: auto;
   padding: 0;
   color: var(--muted);
+  touch-action: manipulation;
+}
+
+.workbench-theme-icon-dark,
+:root[data-workbench-dark] .workbench-theme-icon-light {
+  display: none;
+}
+
+:root[data-workbench-dark] .workbench-theme-icon-dark {
+  display: block;
+}
+
+:root[data-workbench-theme-ripple]::view-transition {
+  pointer-events: none;
+}
+
+:root[data-workbench-theme-ripple]::view-transition-group(root) {
+  animation: none;
+}
+
+:root[data-workbench-theme-ripple]::view-transition-old(root),
+:root[data-workbench-theme-ripple]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root[data-workbench-theme-ripple]::view-transition-new(root) {
+  /* The frame loop releases the snapshots after the last click finishes. */
+  animation: workbench-theme-ripple-hold 500ms linear infinite;
+  clip-path: var(--workbench-theme-ripple-clip, circle(0));
+}
+
+@keyframes workbench-theme-ripple-hold {
+  from,
+  to {
+    opacity: 1;
+  }
 }
 
 :root[data-workbench-dark] {
