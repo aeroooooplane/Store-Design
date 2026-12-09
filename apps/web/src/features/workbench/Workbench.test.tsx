@@ -1041,4 +1041,16 @@ describe('left facade entry', () => {
     expect(within(card).getByLabelText('门头总宽')).toBeTruthy()
     expect(within(card).getByRole('status').textContent).toBe('未保存')
   })
+  it('keeps the existing full-settings entry available in the render stage', async () => {
+    server = fakeApi(
+      [designNode(S1, null), designNode(P1, S1), designNode(P2, P1, { kind: 'render' })],
+      null,
+    )
+    renderWorkbench(`?node=${P2}`)
+    fireEvent.click(await screen.findByRole('tab', { name: '空间' }))
+    const entry = await screen.findByRole('button', { name: '设置门头' })
+    expect(entry.hasAttribute('disabled')).toBe(false)
+    fireEvent.click(entry)
+    expect(await screen.findByRole('region', { name: '门头设置' })).toBeTruthy()
+  })
 })

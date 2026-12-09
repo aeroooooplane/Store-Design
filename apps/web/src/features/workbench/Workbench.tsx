@@ -325,8 +325,11 @@ export function Workbench({ project }: { project: Project }) {
                 shop={cardSpaceData.shopType ?? project.shopType}
                 siStyle={shownSi}
                 market={project.market}
-                onEdit={() => hardscapeController.current?.select('facade')}
-                disabled={changingSpace || selected?.kind === 'render'}
+                onEdit={() => {
+                  if (hardscapeController.current) hardscapeController.current.select('facade')
+                  else void openEditSpace('edit-facade')
+                }}
+                disabled={changingSpace}
               />
             ),
           ceiling: !creatingSpace && selectedId && cardSpaceData && (
