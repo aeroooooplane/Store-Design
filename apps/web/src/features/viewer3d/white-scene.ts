@@ -417,7 +417,8 @@ export class WhiteScene {
       const surfaceName = mesh.userData['surface'] as RoomSurface | undefined
       if (mesh instanceof THREE.Mesh && surfaceName) {
         if (mesh.userData['contextFloor']) {
-          if (floor) matchContextFloor(mesh.material, floor)
+          if (floor && mesh.material instanceof THREE.MeshStandardMaterial)
+            matchContextFloor(mesh.material, floor)
           continue
         }
         if (
