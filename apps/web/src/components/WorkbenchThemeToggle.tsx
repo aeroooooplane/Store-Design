@@ -6,7 +6,13 @@ import '../styles/workbench-theme.css'
 
 // Retain the original storage key so existing theme choices carry over.
 const STORAGE_KEY = 'store-design.directory-theme'
-const THEMED_ROUTES = ['/', '/display', '/projects/:projectId', '/projects/:projectId/design']
+const THEMED_ROUTES = [
+  '/',
+  '/display',
+  '/display/:taskId',
+  '/projects/:projectId',
+  '/projects/:projectId/design',
+]
 
 export function WorkbenchThemeToggle() {
   const { pathname } = useLocation()

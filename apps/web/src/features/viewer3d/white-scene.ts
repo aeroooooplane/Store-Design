@@ -163,6 +163,7 @@ export class WhiteScene {
 
   private readonly canvas: HTMLCanvasElement
   private readonly compositionCanvas: HTMLCanvasElement | undefined
+  private readonly viewportBackground = new THREE.Color(SCENE_BACKGROUND)
   private liveBackground: { background: RenderBackground; photo: HTMLImageElement } | null = null
   private pendingPhoto: { url: string; photo: Promise<HTMLImageElement> } | null = null
   private backgroundRevision = 0
@@ -911,12 +912,28 @@ export class WhiteScene {
     }
   }
 
+  setViewportBackground(color: string) {
+    this.viewportBackground.set(color || SCENE_BACKGROUND)
+    this.requestRender()
+  }
+
+  /** The interface background never replaces the capture or photo-composite background. */
+  private renderViewport(hideWalls: boolean) {
+    const original = this.scene.background
+    this.scene.background = this.viewportBackground
+    try {
+      if (hideWalls) this.renderLayer(this.camera, { hideWalls: true })
+      else this.renderer.render(this.scene, this.camera)
+    } finally {
+      this.scene.background = original
+    }
+  }
+
   private renderLive() {
     const output = this.compositionCanvas
     if (!output || !this.liveBackground) {
       if (output) output.style.visibility = 'hidden'
-      if (this.hideBoundaryWalls) this.renderLayer(this.camera, { hideWalls: true })
-      else this.renderer.render(this.scene, this.camera)
+      this.renderViewport(this.hideBoundaryWalls)
       return
     }
     const { background, photo } = this.liveBackground
@@ -926,7 +943,7 @@ export class WhiteScene {
     const context = output.getContext('2d')
     if (!context) {
       output.style.visibility = 'hidden'
-      this.renderer.render(this.scene, this.camera)
+      this.renderViewport(false)
       return
     }
     this.renderLayer(this.camera, {

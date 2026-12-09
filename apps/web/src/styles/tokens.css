@@ -15,7 +15,8 @@
   .background-canvas,
   .view-mini,
   .render-empty,
-  .display-viewport
+  .display-viewport,
+  .table3d-picture
 ) {
   color: var(--ink);
   color-scheme: light;
