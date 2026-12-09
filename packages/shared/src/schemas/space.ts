@@ -50,6 +50,11 @@ export const CalibrationSchema = z.object({
  */
 export const CeilingKindSchema = z.enum(['film', 'linear', 'frame', 'none'])
 export type CeilingKind = z.output<typeof CeilingKindSchema>
+export const CeilingLayoutSchema = z.object({
+  direction: z.enum(['parallel', 'perpendicular']).optional(),
+  filmPanelCount: z.int().min(1).max(100).optional(),
+})
+export type CeilingLayout = z.output<typeof CeilingLayoutSchema>
 
 export const SpaceSchema = z.object({
   schemaVersion: z.literal(1),
@@ -63,6 +68,7 @@ export const SpaceSchema = z.object({
   facade: FacadeConfigSchema.optional(),
   /** A saved construction choice. An omitted choice follows the current node's SI. */
   ceiling: CeilingKindSchema.optional(),
+  ceilingLayout: CeilingLayoutSchema.optional(),
   obstacles: z.array(ObstacleSchema).max(100).default([]),
   calibration: CalibrationSchema.nullable().default(null),
 })
@@ -227,6 +233,7 @@ function roundFacade(facade: FacadeConfig): FacadeConfig {
     fasciaHeight: roundM(value.fasciaHeight),
     screenInset: roundM(value.screenInset),
     screenWidth: optional(value.screenWidth),
+    logoHeight: optional(value.logoHeight),
   })
   if (isStraightFacade(facade)) return straight(facade)
   if (facade.kind === 'corner') {

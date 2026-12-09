@@ -60,6 +60,29 @@ describe('SI ceilings', () => {
     })
   })
 
+  it('persists direction and divides the usable width into the specified equal membranes', () => {
+    const space = SpaceSchema.parse({
+      ...room,
+      ceilingLayout: { direction: 'parallel', filmPanelCount: 4 },
+    })
+    const film = ceilingModel(space, 'side_hall', 'SI1.0').parts.filter(
+      (part) => part.finish === 'film',
+    )
+    const intervals = film
+      .map(({ polygon }) => {
+        const z = polygon.map((point) => point[1])
+        return [Math.min(...z), Math.max(...z)] as const
+      })
+      .sort((a, b) => a[0] - b[0])
+    expect(intervals).toHaveLength(4)
+    expect(intervals[0]![0]).toBeCloseTo(0.2)
+    expect(intervals[3]![1]).toBeCloseTo(5.8)
+    for (const [index, [low, high]] of intervals.entries()) {
+      expect(high - low).toBeCloseTo(1.25)
+      if (index) expect(low - intervals[index - 1]![1]).toBeCloseTo(0.2)
+    }
+  })
+
   it.each(['SI1.0', 'SI2.0'] as const)('closes the film and cap with black lining in %s', (si) => {
     const { parts } = ceilingModel(room, 'side_hall', si)
     const panelCount = parts.filter((part) => part.finish === 'film').length

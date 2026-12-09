@@ -38,6 +38,7 @@ type FaceDraft = SpanDraft &
     screenInset: string
     screenWidth: string
     logo: boolean
+    logoHeight?: number | undefined
   }
 type SlotDraft = { offset: string; width: string; clearHeight: string; screenWidth: string }
 export type DoubleDraft = SpanDraft &
@@ -137,6 +138,7 @@ export function initialFormDraft(space: Space, kind: Exclude<FacadeKind, 'straig
       si1: face.si1,
       si2: face.si2,
       logo: face.logo,
+      logoHeight: face.logoHeight,
     })
     if (stored?.kind === kind)
       return { kind, faces: [wrap(stored.faces[0]), wrap(stored.faces[1])] }
@@ -215,6 +217,7 @@ export function parseFormDraft(space: Space, draft: FormsDraft): FacadeConfig | 
         screenWidth: optional(face.screenWidth),
         screenInset: metres(face.screenInset),
         logo: face.logo,
+        logoHeight: face.logoHeight,
       })),
     })
     return result.data

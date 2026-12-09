@@ -139,6 +139,8 @@ export interface Viewer3DHandle {
 
 interface Viewer3DProps {
   space: Space
+  /** Before saving, use the edited ceiling and facade without rebuilding the room or camera. */
+  previewSpace?: Space | undefined
   shopType: ShopType
   layout: Layout
   assets: ReadonlyMap<string, Asset>
@@ -182,6 +184,7 @@ interface Viewer3DProps {
  */
 export function Viewer3D({
   space,
+  previewSpace = space,
   shopType,
   layout,
   assets,
@@ -221,7 +224,14 @@ export function Viewer3D({
   const [backgroundError, setBackgroundError] = useState<string | null>(null)
   const [facadeVisible, setFacadeVisible] = useState(true)
   const wantsCeiling = useCeilingPreview()
-  const ceilingVisible = wantsCeiling && effectiveCeiling(space, shopType, siStyle) !== 'none'
+  const previewCeiling = effectiveCeiling(previewSpace, shopType, siStyle)
+  const ceilingVisible = wantsCeiling && previewCeiling !== 'none'
+  const ceilingSpace =
+    previewSpace.ceilingLayout === space.ceilingLayout &&
+    previewCeiling === effectiveCeiling(space, shopType, siStyle)
+      ? space
+      : previewSpace
+  const facadeSpace = previewSpace.facade === space.facade ? space : previewSpace
   const views = useMemo(
     () => facadeViews(space, shopType, siStyle, market),
     [space, shopType, siStyle, market],
@@ -285,7 +295,13 @@ export function Viewer3D({
       viewedSpace.current === null
         ? (startView.current ?? (preferFacadeView ? views[0]?.view : null))
         : null
-    sceneRef.current?.setRoom(space, shopType, viewedSpace.current !== space && !start)
+    const previous = viewedSpace.current
+    const changedRoom =
+      !previous ||
+      previous.height !== space.height ||
+      JSON.stringify([previous.boundary, previous.entrances]) !==
+        JSON.stringify([space.boundary, space.entrances])
+    sceneRef.current?.setRoom(space, shopType, changedRoom && !start)
     if (start) sceneRef.current?.showView(start)
     viewedSpace.current = space
   }, [space, shopType, preferFacadeView, views])
@@ -299,16 +315,16 @@ export function Viewer3D({
   }, [layout.fixtures, layout.items])
 
   useEffect(() => {
-    sceneRef.current?.setFacade(space, shopType, siStyle, market)
-  }, [space, shopType, siStyle, market])
+    sceneRef.current?.setFacade(facadeSpace, shopType, siStyle, market)
+  }, [facadeSpace, shopType, siStyle, market])
 
   useEffect(() => {
     sceneRef.current?.setFacadeVisible(facadeVisible)
   }, [facadeVisible])
 
   useEffect(() => {
-    sceneRef.current?.setCeiling(space, shopType, siStyle, ceilingVisible)
-  }, [space, shopType, siStyle, ceilingVisible])
+    sceneRef.current?.setCeiling(ceilingSpace, shopType, siStyle, ceilingVisible)
+  }, [ceilingSpace, shopType, siStyle, ceilingVisible])
 
   useEffect(() => {
     let active = true

@@ -850,6 +850,7 @@ export interface paths {
                                                 fasciaHeight: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
+                                                logoHeight?: number;
                                                 si1?: {
                                                     /** @enum {string} */
                                                     grade?: "S" | "A1" | "A2" | "B";
@@ -879,6 +880,7 @@ export interface paths {
                                                 fasciaHeight: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
+                                                logoHeight?: number;
                                                 si1?: {
                                                     /** @enum {string} */
                                                     grade?: "S" | "A1" | "A2" | "B";
@@ -906,6 +908,7 @@ export interface paths {
                                         ];
                                         fasciaHeight: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -978,6 +981,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -993,6 +997,11 @@ export interface paths {
                                     };
                                     /** @enum {string} */
                                     ceiling?: "film" | "linear" | "frame" | "none";
+                                    ceilingLayout?: {
+                                        /** @enum {string} */
+                                        direction?: "parallel" | "perpendicular";
+                                        filmPanelCount?: number;
+                                    };
                                     /** @default [] */
                                     obstacles: {
                                         /** @enum {string} */
@@ -1516,6 +1525,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -1545,6 +1555,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -1572,6 +1583,7 @@ export interface paths {
                                 ];
                                 fasciaHeight: number;
                                 screenInset: number;
+                                logoHeight?: number;
                                 si1?: {
                                     /** @enum {string} */
                                     grade?: "S" | "A1" | "A2" | "B";
@@ -1644,6 +1656,7 @@ export interface paths {
                                 fasciaHeight: number;
                                 screenWidth?: number;
                                 screenInset: number;
+                                logoHeight?: number;
                                 si1?: {
                                     /** @enum {string} */
                                     grade?: "S" | "A1" | "A2" | "B";
@@ -1659,6 +1672,11 @@ export interface paths {
                             };
                             /** @enum {string} */
                             ceiling?: "film" | "linear" | "frame" | "none";
+                            ceilingLayout?: {
+                                /** @enum {string} */
+                                direction?: "parallel" | "perpendicular";
+                                filmPanelCount?: number;
+                            };
                             /** @default [] */
                             obstacles?: {
                                 /** @enum {string} */
@@ -1872,6 +1890,7 @@ export interface paths {
                                                 fasciaHeight: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
+                                                logoHeight?: number;
                                                 si1?: {
                                                     /** @enum {string} */
                                                     grade?: "S" | "A1" | "A2" | "B";
@@ -1901,6 +1920,7 @@ export interface paths {
                                                 fasciaHeight: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
+                                                logoHeight?: number;
                                                 si1?: {
                                                     /** @enum {string} */
                                                     grade?: "S" | "A1" | "A2" | "B";
@@ -1928,6 +1948,7 @@ export interface paths {
                                         ];
                                         fasciaHeight: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -2000,6 +2021,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -2015,6 +2037,11 @@ export interface paths {
                                     };
                                     /** @enum {string} */
                                     ceiling?: "film" | "linear" | "frame" | "none";
+                                    ceilingLayout?: {
+                                        /** @enum {string} */
+                                        direction?: "parallel" | "perpendicular";
+                                        filmPanelCount?: number;
+                                    };
                                     /** @default [] */
                                     obstacles: {
                                         /** @enum {string} */
@@ -2303,6 +2330,7 @@ export interface paths {
                                             fasciaHeight: number;
                                             screenWidth?: number;
                                             screenInset: number;
+                                            logoHeight?: number;
                                             si1?: {
                                                 /** @enum {string} */
                                                 grade?: "S" | "A1" | "A2" | "B";
@@ -2332,6 +2360,7 @@ export interface paths {
                                             fasciaHeight: number;
                                             screenWidth?: number;
                                             screenInset: number;
+                                            logoHeight?: number;
                                             si1?: {
                                                 /** @enum {string} */
                                                 grade?: "S" | "A1" | "A2" | "B";
@@ -2359,6 +2388,7 @@ export interface paths {
                                     ];
                                     fasciaHeight: number;
                                     screenInset: number;
+                                    logoHeight?: number;
                                     si1?: {
                                         /** @enum {string} */
                                         grade?: "S" | "A1" | "A2" | "B";
@@ -2431,6 +2461,7 @@ export interface paths {
                                     fasciaHeight: number;
                                     screenWidth?: number;
                                     screenInset: number;
+                                    logoHeight?: number;
                                     si1?: {
                                         /** @enum {string} */
                                         grade?: "S" | "A1" | "A2" | "B";
@@ -2446,6 +2477,11 @@ export interface paths {
                                 };
                                 /** @enum {string} */
                                 ceiling?: "film" | "linear" | "frame" | "none";
+                                ceilingLayout?: {
+                                    /** @enum {string} */
+                                    direction?: "parallel" | "perpendicular";
+                                    filmPanelCount?: number;
+                                };
                                 /** @default [] */
                                 obstacles: {
                                     /** @enum {string} */
@@ -2723,6 +2759,7 @@ export interface paths {
                                             fasciaHeight: number;
                                             screenWidth?: number;
                                             screenInset: number;
+                                            logoHeight?: number;
                                             si1?: {
                                                 /** @enum {string} */
                                                 grade?: "S" | "A1" | "A2" | "B";
@@ -2752,6 +2789,7 @@ export interface paths {
                                             fasciaHeight: number;
                                             screenWidth?: number;
                                             screenInset: number;
+                                            logoHeight?: number;
                                             si1?: {
                                                 /** @enum {string} */
                                                 grade?: "S" | "A1" | "A2" | "B";
@@ -2779,6 +2817,7 @@ export interface paths {
                                     ];
                                     fasciaHeight: number;
                                     screenInset: number;
+                                    logoHeight?: number;
                                     si1?: {
                                         /** @enum {string} */
                                         grade?: "S" | "A1" | "A2" | "B";
@@ -2851,6 +2890,7 @@ export interface paths {
                                     fasciaHeight: number;
                                     screenWidth?: number;
                                     screenInset: number;
+                                    logoHeight?: number;
                                     si1?: {
                                         /** @enum {string} */
                                         grade?: "S" | "A1" | "A2" | "B";
@@ -2866,6 +2906,11 @@ export interface paths {
                                 };
                                 /** @enum {string} */
                                 ceiling?: "film" | "linear" | "frame" | "none";
+                                ceilingLayout?: {
+                                    /** @enum {string} */
+                                    direction?: "parallel" | "perpendicular";
+                                    filmPanelCount?: number;
+                                };
                                 /** @default [] */
                                 obstacles: {
                                     /** @enum {string} */
@@ -3123,6 +3168,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -3152,6 +3198,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -3179,6 +3226,7 @@ export interface paths {
                                 ];
                                 fasciaHeight: number;
                                 screenInset: number;
+                                logoHeight?: number;
                                 si1?: {
                                     /** @enum {string} */
                                     grade?: "S" | "A1" | "A2" | "B";
@@ -3251,6 +3299,7 @@ export interface paths {
                                 fasciaHeight: number;
                                 screenWidth?: number;
                                 screenInset: number;
+                                logoHeight?: number;
                                 si1?: {
                                     /** @enum {string} */
                                     grade?: "S" | "A1" | "A2" | "B";
@@ -3266,6 +3315,11 @@ export interface paths {
                             };
                             /** @enum {string} */
                             ceiling?: "film" | "linear" | "frame" | "none";
+                            ceilingLayout?: {
+                                /** @enum {string} */
+                                direction?: "parallel" | "perpendicular";
+                                filmPanelCount?: number;
+                            };
                             /** @default [] */
                             obstacles?: {
                                 /** @enum {string} */
@@ -3367,6 +3421,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -3396,6 +3451,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -3423,6 +3479,7 @@ export interface paths {
                                 ];
                                 fasciaHeight: number;
                                 screenInset: number;
+                                logoHeight?: number;
                                 si1?: {
                                     /** @enum {string} */
                                     grade?: "S" | "A1" | "A2" | "B";
@@ -3495,6 +3552,7 @@ export interface paths {
                                 fasciaHeight: number;
                                 screenWidth?: number;
                                 screenInset: number;
+                                logoHeight?: number;
                                 si1?: {
                                     /** @enum {string} */
                                     grade?: "S" | "A1" | "A2" | "B";
@@ -3510,6 +3568,11 @@ export interface paths {
                             };
                             /** @enum {string} */
                             ceiling?: "film" | "linear" | "frame" | "none";
+                            ceilingLayout?: {
+                                /** @enum {string} */
+                                direction?: "parallel" | "perpendicular";
+                                filmPanelCount?: number;
+                            };
                             /** @default [] */
                             obstacles?: {
                                 /** @enum {string} */
@@ -3641,6 +3704,7 @@ export interface paths {
                                                 fasciaHeight: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
+                                                logoHeight?: number;
                                                 si1?: {
                                                     /** @enum {string} */
                                                     grade?: "S" | "A1" | "A2" | "B";
@@ -3670,6 +3734,7 @@ export interface paths {
                                                 fasciaHeight: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
+                                                logoHeight?: number;
                                                 si1?: {
                                                     /** @enum {string} */
                                                     grade?: "S" | "A1" | "A2" | "B";
@@ -3697,6 +3762,7 @@ export interface paths {
                                         ];
                                         fasciaHeight: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -3769,6 +3835,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -3784,6 +3851,11 @@ export interface paths {
                                     };
                                     /** @enum {string} */
                                     ceiling?: "film" | "linear" | "frame" | "none";
+                                    ceilingLayout?: {
+                                        /** @enum {string} */
+                                        direction?: "parallel" | "perpendicular";
+                                        filmPanelCount?: number;
+                                    };
                                     /** @default [] */
                                     obstacles: {
                                         /** @enum {string} */
@@ -4070,6 +4142,7 @@ export interface paths {
                                             fasciaHeight: number;
                                             screenWidth?: number;
                                             screenInset: number;
+                                            logoHeight?: number;
                                             si1?: {
                                                 /** @enum {string} */
                                                 grade?: "S" | "A1" | "A2" | "B";
@@ -4099,6 +4172,7 @@ export interface paths {
                                             fasciaHeight: number;
                                             screenWidth?: number;
                                             screenInset: number;
+                                            logoHeight?: number;
                                             si1?: {
                                                 /** @enum {string} */
                                                 grade?: "S" | "A1" | "A2" | "B";
@@ -4126,6 +4200,7 @@ export interface paths {
                                     ];
                                     fasciaHeight: number;
                                     screenInset: number;
+                                    logoHeight?: number;
                                     si1?: {
                                         /** @enum {string} */
                                         grade?: "S" | "A1" | "A2" | "B";
@@ -4198,6 +4273,7 @@ export interface paths {
                                     fasciaHeight: number;
                                     screenWidth?: number;
                                     screenInset: number;
+                                    logoHeight?: number;
                                     si1?: {
                                         /** @enum {string} */
                                         grade?: "S" | "A1" | "A2" | "B";
@@ -4213,6 +4289,11 @@ export interface paths {
                                 };
                                 /** @enum {string} */
                                 ceiling?: "film" | "linear" | "frame" | "none";
+                                ceilingLayout?: {
+                                    /** @enum {string} */
+                                    direction?: "parallel" | "perpendicular";
+                                    filmPanelCount?: number;
+                                };
                                 /** @default [] */
                                 obstacles: {
                                     /** @enum {string} */
@@ -4494,6 +4575,7 @@ export interface paths {
                                             fasciaHeight: number;
                                             screenWidth?: number;
                                             screenInset: number;
+                                            logoHeight?: number;
                                             si1?: {
                                                 /** @enum {string} */
                                                 grade?: "S" | "A1" | "A2" | "B";
@@ -4523,6 +4605,7 @@ export interface paths {
                                             fasciaHeight: number;
                                             screenWidth?: number;
                                             screenInset: number;
+                                            logoHeight?: number;
                                             si1?: {
                                                 /** @enum {string} */
                                                 grade?: "S" | "A1" | "A2" | "B";
@@ -4550,6 +4633,7 @@ export interface paths {
                                     ];
                                     fasciaHeight: number;
                                     screenInset: number;
+                                    logoHeight?: number;
                                     si1?: {
                                         /** @enum {string} */
                                         grade?: "S" | "A1" | "A2" | "B";
@@ -4622,6 +4706,7 @@ export interface paths {
                                     fasciaHeight: number;
                                     screenWidth?: number;
                                     screenInset: number;
+                                    logoHeight?: number;
                                     si1?: {
                                         /** @enum {string} */
                                         grade?: "S" | "A1" | "A2" | "B";
@@ -4637,6 +4722,11 @@ export interface paths {
                                 };
                                 /** @enum {string} */
                                 ceiling?: "film" | "linear" | "frame" | "none";
+                                ceilingLayout?: {
+                                    /** @enum {string} */
+                                    direction?: "parallel" | "perpendicular";
+                                    filmPanelCount?: number;
+                                };
                                 /** @default [] */
                                 obstacles: {
                                     /** @enum {string} */
@@ -7278,6 +7368,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -7307,6 +7398,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -7334,6 +7426,7 @@ export interface paths {
                                 ];
                                 fasciaHeight: number;
                                 screenInset: number;
+                                logoHeight?: number;
                                 si1?: {
                                     /** @enum {string} */
                                     grade?: "S" | "A1" | "A2" | "B";
@@ -7406,6 +7499,7 @@ export interface paths {
                                 fasciaHeight: number;
                                 screenWidth?: number;
                                 screenInset: number;
+                                logoHeight?: number;
                                 si1?: {
                                     /** @enum {string} */
                                     grade?: "S" | "A1" | "A2" | "B";
@@ -7421,6 +7515,11 @@ export interface paths {
                             };
                             /** @enum {string} */
                             ceiling?: "film" | "linear" | "frame" | "none";
+                            ceilingLayout?: {
+                                /** @enum {string} */
+                                direction?: "parallel" | "perpendicular";
+                                filmPanelCount?: number;
+                            };
                             /** @default [] */
                             obstacles?: {
                                 /** @enum {string} */
@@ -7548,6 +7647,7 @@ export interface paths {
                                             fasciaHeight: number;
                                             screenWidth?: number;
                                             screenInset: number;
+                                            logoHeight?: number;
                                             si1?: {
                                                 /** @enum {string} */
                                                 grade?: "S" | "A1" | "A2" | "B";
@@ -7577,6 +7677,7 @@ export interface paths {
                                             fasciaHeight: number;
                                             screenWidth?: number;
                                             screenInset: number;
+                                            logoHeight?: number;
                                             si1?: {
                                                 /** @enum {string} */
                                                 grade?: "S" | "A1" | "A2" | "B";
@@ -7604,6 +7705,7 @@ export interface paths {
                                     ];
                                     fasciaHeight: number;
                                     screenInset: number;
+                                    logoHeight?: number;
                                     si1?: {
                                         /** @enum {string} */
                                         grade?: "S" | "A1" | "A2" | "B";
@@ -7676,6 +7778,7 @@ export interface paths {
                                     fasciaHeight: number;
                                     screenWidth?: number;
                                     screenInset: number;
+                                    logoHeight?: number;
                                     si1?: {
                                         /** @enum {string} */
                                         grade?: "S" | "A1" | "A2" | "B";
@@ -7691,6 +7794,11 @@ export interface paths {
                                 };
                                 /** @enum {string} */
                                 ceiling?: "film" | "linear" | "frame" | "none";
+                                ceilingLayout?: {
+                                    /** @enum {string} */
+                                    direction?: "parallel" | "perpendicular";
+                                    filmPanelCount?: number;
+                                };
                                 /** @default [] */
                                 obstacles: {
                                     /** @enum {string} */
@@ -7927,6 +8035,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -7956,6 +8065,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -7983,6 +8093,7 @@ export interface paths {
                                 ];
                                 fasciaHeight: number;
                                 screenInset: number;
+                                logoHeight?: number;
                                 si1?: {
                                     /** @enum {string} */
                                     grade?: "S" | "A1" | "A2" | "B";
@@ -8055,6 +8166,7 @@ export interface paths {
                                 fasciaHeight: number;
                                 screenWidth?: number;
                                 screenInset: number;
+                                logoHeight?: number;
                                 si1?: {
                                     /** @enum {string} */
                                     grade?: "S" | "A1" | "A2" | "B";
@@ -8070,6 +8182,11 @@ export interface paths {
                             };
                             /** @enum {string} */
                             ceiling?: "film" | "linear" | "frame" | "none";
+                            ceilingLayout?: {
+                                /** @enum {string} */
+                                direction?: "parallel" | "perpendicular";
+                                filmPanelCount?: number;
+                            };
                             /** @default [] */
                             obstacles?: {
                                 /** @enum {string} */
@@ -9979,6 +10096,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -10008,6 +10126,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -10035,6 +10154,7 @@ export interface paths {
                                 ];
                                 fasciaHeight: number;
                                 screenInset: number;
+                                logoHeight?: number;
                                 si1?: {
                                     /** @enum {string} */
                                     grade?: "S" | "A1" | "A2" | "B";
@@ -10107,6 +10227,7 @@ export interface paths {
                                 fasciaHeight: number;
                                 screenWidth?: number;
                                 screenInset: number;
+                                logoHeight?: number;
                                 si1?: {
                                     /** @enum {string} */
                                     grade?: "S" | "A1" | "A2" | "B";
@@ -10122,6 +10243,11 @@ export interface paths {
                             };
                             /** @enum {string} */
                             ceiling?: "film" | "linear" | "frame" | "none";
+                            ceilingLayout?: {
+                                /** @enum {string} */
+                                direction?: "parallel" | "perpendicular";
+                                filmPanelCount?: number;
+                            };
                             /** @default [] */
                             obstacles?: {
                                 /** @enum {string} */
@@ -10328,6 +10454,7 @@ export interface paths {
                                                 fasciaHeight: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
+                                                logoHeight?: number;
                                                 si1?: {
                                                     /** @enum {string} */
                                                     grade?: "S" | "A1" | "A2" | "B";
@@ -10357,6 +10484,7 @@ export interface paths {
                                                 fasciaHeight: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
+                                                logoHeight?: number;
                                                 si1?: {
                                                     /** @enum {string} */
                                                     grade?: "S" | "A1" | "A2" | "B";
@@ -10384,6 +10512,7 @@ export interface paths {
                                         ];
                                         fasciaHeight: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -10456,6 +10585,7 @@ export interface paths {
                                         fasciaHeight: number;
                                         screenWidth?: number;
                                         screenInset: number;
+                                        logoHeight?: number;
                                         si1?: {
                                             /** @enum {string} */
                                             grade?: "S" | "A1" | "A2" | "B";
@@ -10471,6 +10601,11 @@ export interface paths {
                                     };
                                     /** @enum {string} */
                                     ceiling?: "film" | "linear" | "frame" | "none";
+                                    ceilingLayout?: {
+                                        /** @enum {string} */
+                                        direction?: "parallel" | "perpendicular";
+                                        filmPanelCount?: number;
+                                    };
                                     /** @default [] */
                                     obstacles: {
                                         /** @enum {string} */

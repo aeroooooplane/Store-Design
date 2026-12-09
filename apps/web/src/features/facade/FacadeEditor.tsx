@@ -97,7 +97,7 @@ type Dimensions = Record<
   | 'screenWidth',
   string
 >
-type Settings = Pick<Facade, 'si1' | 'si2'>
+type Settings = Pick<Facade, 'si1' | 'si2' | 'logoHeight'>
 
 function initialDraft(space: Space) {
   const facade = space.facade && isStraightFacade(space.facade) ? space.facade : undefined
@@ -119,6 +119,7 @@ function initialDraft(space: Space) {
     settings: {
       ...(facade?.si1 ? { si1: facade.si1 } : {}),
       ...(facade?.si2 ? { si2: facade.si2 } : {}),
+      ...(facade?.logoHeight === undefined ? {} : { logoHeight: facade.logoHeight }),
     },
   }
 }
@@ -129,6 +130,7 @@ function parseFacade(space: Space, edge: number, dims: Dimensions, settings: Set
   if (!span) return { error: '门头起点和总宽必须落在同一条直边上。' }
   const parsed = FacadeSchema.safeParse({
     ...span,
+    ...(settings.logoHeight === undefined ? {} : { logoHeight: settings.logoHeight }),
     ...(settings.si1?.grade || settings.si1?.preset ? { si1: settings.si1 } : {}),
     ...(settings.si2?.grade || settings.si2?.preset ? { si2: settings.si2 } : {}),
     openingWidth: metres('openingWidth'),

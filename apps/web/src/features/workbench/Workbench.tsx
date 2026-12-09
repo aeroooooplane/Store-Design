@@ -37,6 +37,7 @@ import { SpaceCaptureEditor } from './space-capture/SpaceCaptureEditor.tsx'
 import { FacadeCard, FacadeEditor } from '../facade/FacadeEditor.tsx'
 import { CeilingCard } from './CeilingCard.tsx'
 import { CeilingPreviewContext } from './ceiling-preview.ts'
+import { HardscapeEditProvider, useHardscapeEdit, usePlanHardscape } from './hardscape-edit.tsx'
 import { StagePanel } from './StagePanel.tsx'
 import { flattenTree } from './tree.ts'
 import { LeftTabContext, WorkbenchInfoContext, WorkbenchLayout } from './WorkbenchLayout.tsx'
@@ -347,7 +348,27 @@ export function Workbench({ project }: { project: Project }) {
         <LeftTabContext.Provider value={{ tab: leftTab, setTab: setLeftTab }}>
           <ViewMemoryContext.Provider value={viewMemory.current}>
             <CeilingPreviewContext.Provider value={ceilingVisible}>
-              <HistoryViewProvider key={project.id}>{content}</HistoryViewProvider>
+              <HistoryViewProvider key={project.id}>
+                {!creatingSpace &&
+                selectedId &&
+                cardSpaceData &&
+                selected?.kind !== 'render' &&
+                (activePanel === 'view' || activePanel === 'manual') ? (
+                  <HardscapeEditProvider
+                    key={selectedId}
+                    project={project}
+                    nodeId={selectedId}
+                    space={cardSpaceData}
+                    si={shownSi}
+                    flush={async () => (await saveCurrentNode.current?.()) ?? true}
+                    onAdvancedFacade={() => void openEditSpace('edit-facade')}
+                  >
+                    {content}
+                  </HardscapeEditProvider>
+                ) : (
+                  content
+                )}
+              </HistoryViewProvider>
             </CeilingPreviewContext.Provider>
           </ViewMemoryContext.Provider>
         </LeftTabContext.Provider>
@@ -746,6 +767,8 @@ function StagePreview({
   const [mode, setMode] = useState<'plan' | '3d'>(() => remembered.current.view.space ?? 'plan')
   const [opened, setOpened] = useState(mode === '3d')
   const layout = node.layout ?? EMPTY_LAYOUT
+  const hardscape = useHardscapeEdit()
+  const planHardscape = usePlanHardscape(nodeSiStyle(node, project.siStyle))
 
   useEffect(() => {
     if (opened || !('requestIdleCallback' in window)) return
@@ -764,7 +787,12 @@ function StagePreview({
   return (
     <WorkbenchLayout
       left={left}
-      right={right}
+      right={
+        <>
+          {hardscape?.card}
+          {right}
+        </>
+      }
       center={
         <section className="wb-card">
           <NodeHeading node={node} />
@@ -780,7 +808,9 @@ function StagePreview({
           </div>
           <div className="space-summary" hidden={mode !== 'plan'}>
             <PlanView
-              space={space}
+              space={hardscape?.preview ?? space}
+              hardscape={planHardscape}
+              onBackgroundPointerDown={hardscape?.deselect}
               shopType={space.shopType ?? project.shopType}
               layout={node.layout}
               assets={assets}
@@ -792,6 +822,7 @@ function StagePreview({
               <Suspense fallback={<p className="notice">正在载入三维…</p>}>
                 <Viewer3D
                   space={space}
+                  previewSpace={hardscape?.preview}
                   shopType={space.shopType ?? project.shopType}
                   layout={layout}
                   assets={assets}
