@@ -34,6 +34,15 @@
   --directory-row-hover: #30302d;
 }
 
+.app-brand .app-logo-dark,
+:root[data-workbench-dark] .app-logo-light {
+  display: none;
+}
+
+:root[data-workbench-dark] .app-brand .app-logo-dark {
+  display: block;
+}
+
 :root[data-workbench-dark] .app-nav-link.active,
 :root[data-workbench-dark] .workbench-theme-toggle,
 :root[data-workbench-dark] .tag.si-2 {
@@ -43,6 +52,19 @@
 :root[data-workbench-dark] :is(button.primary, a.button.primary),
 :root[data-workbench-dark] ::selection {
   color: var(--brand-ink);
+}
+
+:root[data-workbench-dark] .agent-dock-toggle {
+  --accent: #fff;
+  --accent-hover: #f1efeb;
+
+  & .brand-face-walls {
+    stroke: currentColor;
+  }
+
+  & .brand-face-eyes rect {
+    fill: currentColor;
+  }
 }
 
 :root[data-workbench-dark] .tabs button[aria-pressed='true'] {

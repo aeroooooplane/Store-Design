@@ -66,8 +66,15 @@ export function AppLayout() {
         {/* The name stays readable when narrow screens hide the text next to the logo. */}
         <NavLink to="/" className="app-brand" end aria-label="门店空间设计工作台">
           <img
-            className="app-logo"
+            className="app-logo app-logo-light"
             src={`${import.meta.env.BASE_URL}favicon.svg`}
+            alt=""
+            width={28}
+            height={28}
+          />
+          <img
+            className="app-logo app-logo-dark"
+            src={`${import.meta.env.BASE_URL}favicon-dark.svg`}
             alt=""
             width={28}
             height={28}
