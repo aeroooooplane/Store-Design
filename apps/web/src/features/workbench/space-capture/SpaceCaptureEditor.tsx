@@ -89,7 +89,7 @@ export function SpaceCaptureEditor({
         type: 'store-space-capture',
         dark: document.documentElement.hasAttribute('data-workbench-dark'),
         submitLabel,
-        state: { ...source.sketch, ortho: false },
+        state: source.sketch,
         preserveOpenings: initial !== undefined,
         fixedObstacles: source.fixedObstacles.map(({ obstacle }) =>
           obstacle.polygon.map(([x, z]) => [x * 1000, z * 1000]),
