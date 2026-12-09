@@ -1,5 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { CSSProperties, KeyboardEvent, PointerEventHandler, ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { Link } from 'react-router'
 import { AGENT_MAX_TEXT } from '@store/shared'
@@ -20,6 +20,9 @@ import {
 } from './queries.ts'
 import { AgentMarkdown } from './AgentMarkdown.tsx'
 import { AgentSelectionContext, useAgentSelection } from './selection.ts'
+
+import { resizeEdges, useAgentWindow } from './useAgentWindow.ts'
+import './agent-window.css'
 
 const TOOL_LABELS: Record<string, string> = {
   get_state: '查看状态',
@@ -75,8 +78,20 @@ interface AgentDockProps {
 /** The design assistant, folded into a button at the bottom right until opened. */
 export function AgentDock({ projectId, nodeId, onSelect, assets = [] }: AgentDockProps) {
   const [open, setOpen] = useState(false)
+  const floating = useAgentWindow(open)
   return (
-    <div className="agent-dock">
+    <div
+      ref={floating.ref}
+      className={`agent-dock agent-floating${floating.active ? ' is-moving' : ''}`}
+      style={
+        {
+          ...floating.position,
+          '--agent-width': `${floating.size.width}px`,
+          '--agent-height': `${floating.size.height}px`,
+        } as CSSProperties
+      }
+      {...floating.events}
+    >
       {/* The catalogue is already loaded by the workbench; pass it down instead of fetching again. */}
       <AgentCatalogContext.Provider value={assets}>
         {open ? (
@@ -85,9 +100,46 @@ export function AgentDock({ projectId, nodeId, onSelect, assets = [] }: AgentDoc
             nodeId={nodeId}
             onSelect={onSelect}
             onClose={() => setOpen(false)}
+            onDragStart={(event) => {
+              if (!(event.target as HTMLElement).closest('button, select, input, textarea, a'))
+                floating.start(event)
+            }}
+            resizeHandles={resizeEdges.map((edge) => (
+              <button
+                key={edge}
+                type="button"
+                className={`agent-resize agent-resize-${edge}`}
+                aria-label={edge === 'se' ? '调整设计助理大小' : `调整设计助理大小 ${edge}`}
+                tabIndex={edge === 'se' ? 0 : -1}
+                title={edge === 'se' ? '拖动调整大小，方向键微调' : undefined}
+                onPointerDown={(event) => floating.start(event, edge)}
+                onKeyDown={(event) => {
+                  const step = event.shiftKey ? 40 : 10
+                  const delta: Record<string, [number, number]> = {
+                    ArrowLeft: [-step, 0],
+                    ArrowRight: [step, 0],
+                    ArrowUp: [0, -step],
+                    ArrowDown: [0, step],
+                  }
+                  const change = delta[event.key]
+                  if (edge === 'se' && change) {
+                    event.preventDefault()
+                    floating.resizeWithKeyboard(...change)
+                  }
+                }}
+              />
+            ))}
           />
         ) : (
-          <button type="button" className="primary agent-dock-toggle" onClick={() => setOpen(true)}>
+          <button
+            type="button"
+            className="primary agent-dock-toggle"
+            title="点击打开，拖动移动"
+            onPointerDown={(event) => floating.start(event)}
+            onClick={(event) => {
+              if (floating.allowClick(event.detail === 0)) setOpen(true)
+            }}
+          >
             <BrandFace size={22} plate={false} />
             设计助理
           </button>
@@ -102,7 +154,13 @@ function AgentPanel({
   nodeId,
   onSelect,
   onClose,
-}: AgentDockProps & { onClose: () => void }) {
+  onDragStart,
+  resizeHandles,
+}: AgentDockProps & {
+  onClose: () => void
+  onDragStart: PointerEventHandler
+  resizeHandles: ReactNode
+}) {
   const overview = useAiOverview()
   const sessions = useAgentSessions(projectId)
   const create = useCreateSession(projectId)
@@ -209,7 +267,8 @@ function AgentPanel({
   const error = send.error ?? create.error ?? undo.error ?? messages.error
   return (
     <section className="agent-panel" aria-label="设计助理">
-      <header className="agent-head">
+      {resizeHandles}
+      <header className="agent-head" onPointerDown={onDragStart} title="拖动标题栏移动">
         <BrandFace mood={send.error ? 'error' : 'idle'} />
         <h2>设计助理</h2>
         {sessions.data && sessions.data.length > 0 ? (
