@@ -61,10 +61,6 @@
   & .brand-face-walls {
     stroke: currentColor;
   }
-
-  & .brand-face-eyes rect {
-    fill: currentColor;
-  }
 }
 
 :root[data-workbench-dark] .tabs button[aria-pressed='true'] {
