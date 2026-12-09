@@ -69,7 +69,7 @@ function fakeApi(
   nodes: DesignNode[],
   draft: Draft | null,
   assets: Asset[] = [],
-  options: { failCreate?: boolean; failDraftSave?: boolean } = {},
+  options: { failCreate?: boolean; failDraftSave?: boolean; failSpaceSave?: boolean } = {},
 ) {
   const state = {
     nodes: [...nodes],
@@ -145,6 +145,7 @@ function fakeApi(
 
     const spaceEdit = /^PATCH \/api\/v1\/nodes\/([^/]+)\/space$/.exec(route)
     if (spaceEdit) {
+      if (options.failSpaceSave) return fail(500, 'SPACE_SAVE_FAILED', '门头保存失败')
       const row = state.nodes.find((node) => node.id === spaceEdit[1])
       const prior = row && effectiveSpace(row)
       if (!row || !prior) return fail(404, 'NOT_FOUND')
@@ -987,5 +988,57 @@ describe('Workbench', () => {
     )
     expect(server.state.drafts.get(P1)?.layout.items[0]?.cx).toBe(4.1)
     expect(server.calls.some((c) => c.method === 'DELETE')).toBe(false)
+  })
+})
+
+describe('left facade entry', () => {
+  async function openFromLeft() {
+    fireEvent.click(await screen.findByRole('tab', { name: '空间' }))
+    fireEvent.click(await screen.findByRole('button', { name: '设置门头' }))
+    return screen.findByRole('region', { name: '门头' })
+  }
+  it('creates a facade preview from the left entry in a new space without opening the large editor or saving', async () => {
+    server = fakeApi([designNode(S1, null)], null)
+    const original = structuredClone(server.state.nodes)
+    renderWorkbench(`?node=${S1}`)
+    const card = await openFromLeft()
+    expect(within(card).getByLabelText('门头形态')).toBeTruthy()
+    expect(within(card).getByLabelText('门头总宽')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: '门头设置' })).toBeNull()
+    expect(document.querySelector('.wb-center svg.plan')).toBeTruthy()
+    expect(server.state.nodes).toEqual(original)
+    fireEvent.click(within(card).getByRole('button', { name: '取消选中门头' }))
+    expect(screen.queryByRole('region', { name: '门头' })).toBeNull()
+    expect(server.state.nodes).toEqual(original)
+  })
+  it('saves first-time creation from the plan sidebar and reopens the stored values', async () => {
+    server = fakeApi([designNode(S1, null), designNode(P1, S1)], null)
+    renderWorkbench(`?node=${P1}`)
+    let card = await openFromLeft()
+    const height = within(card).getByLabelText('门楣面高')
+    fireEvent.change(height, { target: { value: '550' } })
+    height.focus()
+    fireEvent.keyDown(height, { key: 'Enter' })
+    fireEvent.click(within(card).getByRole('button', { name: '保存' }))
+    await waitFor(() =>
+      expect(server.state.nodes.find((n) => n.id === P1)?.space?.facade).toBeTruthy(),
+    )
+    expect(server.state.nodes.find((n) => n.id === S1)?.space?.facade).toBeUndefined()
+    await waitFor(() => expect(within(card).getByRole('status').textContent).toBe('已保存'))
+    fireEvent.click(within(card).getByRole('button', { name: '取消选中门头' }))
+    card = await openFromLeft()
+    expect(within(card).getByLabelText<HTMLInputElement>('门楣面高').value).toBe('550')
+    expect(screen.queryByRole('region', { name: '门头设置' })).toBeNull()
+  })
+  it('keeps a failed initial facade draft editable without overwriting the saved space', async () => {
+    server = fakeApi([designNode(S1, null), designNode(P1, S1)], null, [], { failSpaceSave: true })
+    const original = structuredClone(server.state.nodes)
+    renderWorkbench(`?node=${P1}`)
+    const card = await openFromLeft()
+    fireEvent.click(within(card).getByRole('button', { name: '保存' }))
+    expect(await within(card).findByRole('alert')).toBeTruthy()
+    expect(server.state.nodes).toEqual(original)
+    expect(within(card).getByLabelText('门头总宽')).toBeTruthy()
+    expect(within(card).getByRole('status').textContent).toBe('未保存')
   })
 })

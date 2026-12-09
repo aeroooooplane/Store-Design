@@ -1,7 +1,17 @@
-import { createContext, useContext, useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useImperativeHandle,
+  useMemo,
+  useState,
+} from 'react'
+import type { ReactNode, Ref } from 'react'
 import {
   CeilingKindSchema,
+  FACADE_KIND_LABELS,
+  facadeKind,
+  supportsFacade,
   FacadeConfigSchema,
   ceilingChoices,
   ceilingLabel,
@@ -18,18 +28,21 @@ import {
   reviewFacade,
   reviewFacadeConfig,
 } from '@store/shared'
-import type { Facade, Market, Project, ShopType, SiStyle, Space } from '@store/shared'
+import type { Facade, FacadeKind, Market, Project, ShopType, SiStyle, Space } from '@store/shared'
 import {
   HardscapeNumberField,
   HardscapePropertiesCard,
   HardscapeSection,
   HardscapeSelectField,
 } from '../hardscape-properties/HardscapePropertiesCard.tsx'
+import { initialFacade } from '../facade/facade-initial.ts'
 import { FacadeStyleFields } from '../facade/FacadeFields.tsx'
 import { ceilingModel } from '../viewer3d/ceiling-geometry.ts'
 import type { HardscapeKind } from './PlanView.tsx'
 import { useUpdateNodeSpace } from './api.ts'
 import { useCeilingPreview } from './ceiling-preview.ts'
+
+export type HardscapeHandle = { select: (kind: HardscapeKind) => void }
 
 type Update = (change: (space: Space) => Space) => void
 type HardscapeState = {
@@ -52,6 +65,7 @@ export function HardscapeEditProvider({
   si,
   flush,
   onAdvancedFacade,
+  controllerRef,
   children,
 }: {
   project: Project
@@ -60,6 +74,7 @@ export function HardscapeEditProvider({
   si: SiStyle
   flush: () => Promise<boolean>
   onAdvancedFacade: () => void
+  controllerRef?: Ref<HardscapeHandle>
   children: ReactNode
 }) {
   const [selected, setSelected] = useState<HardscapeKind | null>(null)
@@ -70,12 +85,24 @@ export function HardscapeEditProvider({
   const pending = changes.at(-1)
   const preview = pending ?? space
   const shop = space.shopType ?? project.shopType
-  const select = (kind: HardscapeKind) => {
-    if (selected === kind || saving) return
-    setChanges([])
-    setSaveError('')
-    setSelected(kind)
-  }
+  const select = useCallback(
+    (kind: HardscapeKind) => {
+      if (selected === kind || saving) return
+      const facade =
+        kind === 'facade' && !space.facade
+          ? initialFacade(space, shop === 'island' ? 'island_hanging' : 'straight')
+          : undefined
+      setChanges(facade ? [{ ...space, facade }] : [])
+      setSaveError(
+        kind === 'facade' && !space.facade && !facade
+          ? '当前轮廓无法自动定位门头，请核对空间或选择其他形态。'
+          : '',
+      )
+      setSelected(kind)
+    },
+    [selected, saving, space, shop],
+  )
+  useImperativeHandle(controllerRef, () => ({ select }), [select])
   const deselect = () => {
     if (!selected || saving) return
     setChanges([])
@@ -120,6 +147,7 @@ export function HardscapeEditProvider({
     <HardscapePropertiesCard
       kind={selected}
       dirty={!!pending}
+      status={selected === 'facade' && !preview.facade ? '尚未设置' : undefined}
       busy={saving}
       canUndo={!!pending}
       error={saveError || validation}
@@ -134,6 +162,15 @@ export function HardscapeEditProvider({
           space={preview}
           si={si}
           market={project.market}
+          shop={shop}
+          onKindChange={(kind) => {
+            const facade = initialFacade(space, kind)
+            if (!facade) {
+              setSaveError('当前轮廓无法定位此门头形态，请核对空间。')
+              return
+            }
+            change((current) => ({ ...current, facade }))
+          }}
           change={change}
           onAdvanced={pending ? undefined : onAdvancedFacade}
         />
@@ -264,19 +301,45 @@ function FacadeFields({
   space,
   si,
   market,
+  shop,
+  onKindChange,
   change,
   onAdvanced,
 }: {
   space: Space
   si: SiStyle
   market: Market
+  shop: ShopType
+  onKindChange: (kind: FacadeKind) => void
   change: Update
   onAdvanced: (() => void) | undefined
 }) {
   const [side, setSide] = useState<0 | 1>(0)
   const [positionError, setPositionError] = useState('')
   const facade = space.facade
-  if (!facade) return null
+  const kinds: FacadeKind[] = ['straight', 'corner', 'double', 'island_hanging']
+  const picker = (
+    <HardscapeSection title="形态">
+      <HardscapeSelectField
+        label="门头形态"
+        value={facade ? facadeKind(facade) : ''}
+        onChange={(event) => {
+          const next = kinds.find((kind) => kind === event.target.value)
+          if (next) onKindChange(next)
+        }}
+      >
+        {!facade && <option value="">选择门头形态</option>}
+        {kinds
+          .filter((kind) => supportsFacade(shop, kind))
+          .map((kind) => (
+            <option key={kind} value={kind}>
+              {FACADE_KIND_LABELS[kind]}
+            </option>
+          ))}
+      </HardscapeSelectField>
+    </HardscapeSection>
+  )
+  if (!facade) return picker
   const corner = 'kind' in facade && facade.kind === 'corner' ? facade : undefined
   const face = corner ? corner.faces[side] : isStraightFacade(facade) ? facade : undefined
   const span = face && facadeRun(space.boundary, face)
@@ -309,6 +372,7 @@ function FacadeFields({
     )
   return (
     <>
+      {picker}
       <HardscapeSection title="定位">
         {corner && (
           <HardscapeSelectField
@@ -415,9 +479,11 @@ function FacadeFields({
           )}
         </HardscapeSection>
       )}
-      {!!reviewFacadeConfig(space, facade, si, market)?.issues.length && (
-        <p className="hint">当前尺寸或款式含待复核项，请在完整设置查看。</p>
-      )}
+      <p className="hint hardscape-facade-review">
+        {reviewFacadeConfig(space, facade, si, market)?.issues.length
+          ? '当前尺寸或款式含待复核项，请在完整设置查看。'
+          : null}
+      </p>
       <button type="button" onClick={onAdvanced} disabled={!onAdvanced}>
         更多门头设置
       </button>
