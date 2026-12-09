@@ -27,7 +27,15 @@ export function WorkbenchThemeToggle() {
 
   useLayoutEffect(() => {
     const root = document.documentElement
-    root.toggleAttribute('data-workbench-dark', themed && dark)
+    const darkActive = themed && dark
+    root.toggleAttribute('data-workbench-dark', darkActive)
+
+    const favicon = document.querySelector<HTMLLinkElement>('#workbench-favicon')
+    if (favicon) {
+      const filename = darkActive ? 'favicon-dark.svg' : 'favicon.svg'
+      favicon.href = new URL(filename, favicon.href).href
+    }
+
     return () => root.removeAttribute('data-workbench-dark')
   }, [dark, themed])
 
