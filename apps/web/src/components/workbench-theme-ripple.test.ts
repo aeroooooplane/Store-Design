@@ -8,8 +8,13 @@ const clipProperty = '--workbench-theme-ripple-clip'
 function setup(reduce = false) {
   let time = 0
   let frame: FrameRequestCallback | undefined
-  const ready = Promise.withResolvers<void>()
-  const finished = Promise.withResolvers<void>()
+  let resolveReady!: () => void
+  let rejectReady!: (reason: Error) => void
+  const ready = new Promise<void>((resolve, reject) => {
+    resolveReady = resolve
+    rejectReady = reject
+  })
+  const finished = new Promise<void>(() => {})
   const skipTransition = vi.fn()
   const start = vi.fn<(update: () => void) => object>()
   const toggle = document.createElement('button')
@@ -33,12 +38,7 @@ function setup(reduce = false) {
   })
   start.mockImplementation((update) => {
     update()
-    return {
-      ready: ready.promise,
-      finished: finished.promise,
-      updateCallbackDone: Promise.resolve(),
-      skipTransition,
-    }
+    return { ready, finished, updateCallbackDone: Promise.resolve(), skipTransition }
   })
   const original = Object.getOwnPropertyDescriptor(document, 'startViewTransition')
   Object.defineProperty(document, 'startViewTransition', { configurable: true, value: start })
@@ -49,7 +49,7 @@ function setup(reduce = false) {
     activate,
     settle,
     skipTransition,
-    ready,
+    ready: { promise: ready, resolve: resolveReady, reject: rejectReady },
     animation: startWorkbenchThemeRipple(toggle, capture, settle),
     tick(next: number) {
       time = next
