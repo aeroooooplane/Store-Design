@@ -2102,7 +2102,29 @@
           })
           columnAngle.value = columnRotation(active.rotation ?? 0)
         }
+        let publishPreview = false
+        let previewKey
+        let previewTimer
+        function notifyPreview() {
+          if (!session || !publishPreview || drag) return
+          const key = state.closed
+            ? JSON.stringify([
+                state.shop,
+                state.points,
+                state.columns,
+                state.openings,
+                state.mainEdge,
+              ])
+            : 'open'
+          if (key === previewKey) return
+          previewKey = key
+          clearTimeout(previewTimer)
+          previewTimer = setTimeout(() => {
+            session.postMessage({ type: 'preview', state })
+          }, 150)
+        }
         function render() {
+          notifyPreview()
           const vertexSelected = selectedVertex >= 0
           const minVertices = state.points.length <= 3
           root.querySelector('[data-node-actions]').hidden = !vertexSelected
@@ -3222,6 +3244,7 @@
             return
           const incoming = event.data.state
           preserveOpenings = event.data.preserveOpenings === true
+          publishPreview = event.data.publishPreview === true
           if (!Array.isArray(incoming?.points) || !Array.isArray(incoming.openings)) return
           const applyTheme = (dark) => {
             document.documentElement.dataset.interfaceTheme = dark === true ? 'dark' : 'light'
