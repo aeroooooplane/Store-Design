@@ -56,9 +56,11 @@
   font-size: 13px;
 }
 
-.hardscape-field > label {
+.hardscape-field > label,
+.hardscape-fields > label {
   margin: 0;
   color: var(--ink);
+  word-break: keep-all;
 }
 
 .hardscape-field select,
