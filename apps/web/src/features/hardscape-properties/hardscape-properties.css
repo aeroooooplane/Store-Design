@@ -49,7 +49,7 @@
 
 .hardscape-field {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 76px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -68,7 +68,7 @@
 }
 
 .hardscape-field.has-action {
-  grid-template-columns: 64px minmax(0, 1fr) auto;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
 }
 
 .hardscape-number {
@@ -130,11 +130,28 @@
 @container (max-width: 260px) {
   .hardscape-field,
   .hardscape-field.has-action {
-    grid-template-columns: 56px minmax(0, 1fr);
+    grid-template-columns: 76px minmax(0, 1fr);
   }
 
   .hardscape-field.has-action > :last-child {
     grid-column: 2;
     justify-self: end;
   }
+}
+
+/* Existing facade style fields can be slotted into the same aligned rows. */
+.hardscape-fields > label {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.hardscape-fields > label select {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
 }
