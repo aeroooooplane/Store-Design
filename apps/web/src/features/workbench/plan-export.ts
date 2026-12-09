@@ -24,7 +24,19 @@ const STYLE_PROPS = [
  * width as on screen.
  */
 export function standaloneSvg(svg: SVGSVGElement, outputWidth: number): string {
+  // Use the original paper palette when inlining computed styles for an export.
+  if (svg.hasAttribute('data-plan-export')) return serializePlan(svg, outputWidth)
+  svg.setAttribute('data-plan-export', '')
+  try {
+    return serializePlan(svg, outputWidth)
+  } finally {
+    svg.removeAttribute('data-plan-export')
+  }
+}
+
+function serializePlan(svg: SVGSVGElement, outputWidth: number): string {
   const clone = svg.cloneNode(true) as SVGSVGElement
+  clone.removeAttribute('data-plan-export')
   const shown = svg.getBoundingClientRect().width || outputWidth
   const scale = outputWidth / shown
   const source = [svg, ...svg.querySelectorAll('*')]

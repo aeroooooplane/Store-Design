@@ -244,9 +244,17 @@ export function Viewer3D({
       if (entry) scene.resize(entry.contentRect.width, entry.contentRect.height)
     })
     observer.observe(canvas)
+    const syncViewportBackground = () => {
+      const color = getComputedStyle(canvas).getPropertyValue('--viewport-background').trim()
+      scene.setViewportBackground(color)
+    }
+    const theme = new MutationObserver(syncViewportBackground)
+    theme.observe(document.documentElement, { attributeFilter: ['data-workbench-dark'] })
+    syncViewportBackground()
     readyCallback.current?.()
     return () => {
       observer.disconnect()
+      theme.disconnect()
       // A view set from outside (a camera shown) is the last one too.
       viewCallback.current?.(scene.currentView())
       scene.dispose()
