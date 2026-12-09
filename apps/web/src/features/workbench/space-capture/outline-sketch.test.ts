@@ -47,10 +47,10 @@ function mountCanvas(overrides: Partial<SpaceSketch> = {}) {
     ports: [{ postMessage: submit }],
   })
   frame.dispatchEvent(message)
-  const locate = (node: number) => doc.querySelector(`[data-node-mark="${node}"]`)!
-  const anchorX = Number(locate(0).getAttribute('cx'))
-  const anchorY = Number(locate(0).getAttribute('cy'))
-  const scale = (Number(locate(1).getAttribute('cx')) - anchorX) / 8000
+  const grid = doc.querySelector('#space-entry-grid')!
+  const anchorX = Number(grid.getAttribute('x'))
+  const anchorY = Number(grid.getAttribute('y'))
+  const scale = Number(grid.getAttribute('width')) / 100
   function pointer(type: string, x: number, y: number, target: Element = svg, altKey = false) {
     const event = new MouseEvent(type, {
       clientX: anchorX + x * scale,
@@ -60,21 +60,87 @@ function mountCanvas(overrides: Partial<SpaceSketch> = {}) {
     })
     target.dispatchEvent(Object.assign(event, { pointerId: 1, pointerType: 'mouse' }))
   }
+  function save() {
+    doc.querySelector<HTMLButtonElement>('[data-action="next"]')!.click()
+    return submit.mock.lastCall?.[0].state
+  }
   return {
     pointer,
     doc,
+    at: (x: number, y: number) => [anchorX + x * scale, anchorY + y * scale],
+    save,
     snap: () => doc.querySelector('.column-wall-snap'),
     alt: (held: boolean) =>
       frame.dispatchEvent(
         new KeyboardEvent(held ? 'keydown' : 'keyup', { key: 'Alt', altKey: held }),
       ),
     click: (selector: string) => doc.querySelector<HTMLButtonElement>(selector)!.click(),
-    saved() {
-      doc.querySelector<HTMLButtonElement>('[data-action="next"]')!.click()
-      return submit.mock.lastCall?.[0].state.columns
-    },
+    saved: () => save()?.columns,
   }
 }
+
+describe('grid lock in the captured space', () => {
+  const ortho = '[data-action="ortho"]'
+  const lock = '[data-action="grid-lock"]'
+
+  it('starts with both tools enabled and draws to the visible grid intersections', () => {
+    const canvas = mountCanvas({ closed: false, points: [] })
+    const orthoButton = canvas.doc.querySelector(ortho)!
+    expect(orthoButton.getAttribute('aria-pressed')).toBe('true')
+    expect(orthoButton.nextElementSibling?.getAttribute('aria-pressed')).toBe('true')
+    canvas.pointer('pointermove', 123, 236)
+    const preview = canvas.doc.querySelector('.trace-target')!
+    const [x, y] = canvas.at(100, 200)
+    expect(Number(preview.getAttribute('cx'))).toBeCloseTo(x!)
+    expect(Number(preview.getAttribute('cy'))).toBeCloseTo(y!)
+    canvas.pointer('click', 123, 236)
+    canvas.pointer('click', 1269, 518)
+    canvas.pointer('click', 1389, 1410)
+    canvas.pointer('click', 124, 1319)
+    canvas.click('[data-action="next"]')
+    expect(canvas.save()?.points).toEqual([
+      [100, 200],
+      [1300, 200],
+      [1300, 1400],
+      [100, 1400],
+    ])
+  })
+
+  it('has independent toggles and keeps their state across outline undo', () => {
+    const canvas = mountCanvas({ closed: false, points: [] })
+    canvas.click(ortho)
+    canvas.pointer('click', 123, 236)
+    canvas.pointer('click', 1269, 518)
+    canvas.click(lock)
+    canvas.click('[data-action="undo"]')
+    expect(canvas.doc.querySelector(ortho)?.getAttribute('aria-pressed')).toBe('false')
+    expect(canvas.doc.querySelector(lock)?.getAttribute('aria-pressed')).toBe('false')
+    canvas.pointer('click', 1269, 518)
+    canvas.pointer('click', 193, 1396)
+    canvas.click('[data-action="next"]')
+    expect(canvas.save()?.points).toEqual([
+      [100, 200],
+      [1269, 518],
+      [193, 1396],
+    ])
+  })
+
+  it('snaps only the edited vertex and preserves the saved coordinates of other vertices', () => {
+    const canvas = mountCanvas({ points: [[137, 163], ...rectangle.slice(1)] })
+    canvas.pointer('pointerdown', 137, 163, canvas.doc.querySelector('[data-vertex="0"]')!)
+    canvas.pointer('pointermove', 381, 527)
+    canvas.pointer('pointerup', 381, 527)
+    expect(canvas.save()?.points).toEqual([[400, 500], ...rectangle.slice(1)])
+  })
+
+  it('places a column at the visible grid intersection away from walls', () => {
+    const canvas = mountCanvas()
+    canvas.click('[data-column-kind="circle"]')
+    canvas.pointer('pointermove', 2236, 1648)
+    canvas.pointer('click', 2236, 1648)
+    expect(canvas.saved()).toEqual([{ kind: 'circle', x: 2200, y: 1600, width: 600, depth: 600 }])
+  })
+})
 
 describe('column rotation in the captured space', () => {
   const column = { kind: 'square' as const, x: 4000, y: 1600, width: 900, depth: 500 }
@@ -177,9 +243,10 @@ describe('column wall snap in the captured space', () => {
     expect(canvas.saved()).toEqual([{ kind: 'circle', x: 1800, y: -300, width: 600, depth: 600 }])
   })
 
-  it('lets an existing column drag and release with Alt for free placement', () => {
+  it('lets an existing column drag and release with Alt for free placement when grid lock is off', () => {
     const column = { kind: 'circle' as const, x: 4000, y: 1000, width: 600, depth: 600 }
     const canvas = mountCanvas({ columns: [column] })
+    canvas.click('[data-action="grid-lock"]')
     canvas.pointer(
       'pointerdown',
       column.x,
