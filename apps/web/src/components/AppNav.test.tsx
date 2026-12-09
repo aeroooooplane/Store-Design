@@ -6,19 +6,15 @@ import { AppLayout, ProjectNavSlot } from './AppNav.tsx'
 
 afterEach(cleanup)
 
-it('puts project actions in the project menu and project information after settings', async () => {
+it('opens the project directory directly from the workbench and keeps project information in the top bar', async () => {
   renderWithClient(
     <Routes>
       <Route element={<AppLayout />}>
+        <Route index element={<h1>项目目录</h1>} />
         <Route
           path="/projects/:projectId"
           element={
             <main>
-              <ProjectNavSlot slot="actions">
-                <a href="/project-export" download>
-                  导出项目
-                </a>
-              </ProjectNavSlot>
               <ProjectNavSlot slot="info">
                 <span>测试门店 · 国内 · 48 m²</span>
               </ProjectNavSlot>
@@ -38,17 +34,12 @@ it('puts project actions in the project menu and project information after setti
     within(nav).getByRole('link', { name: '设置' }).compareDocumentPosition(info) &
       Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy()
-  const menu = nav.querySelector('details')!
-  expect(menu.open).toBe(false)
-  fireEvent.click(within(nav).getByText('项目', { selector: 'summary span' }))
-  expect(menu.open).toBe(true)
-  expect(within(menu).getByRole('link', { name: '项目列表' }).getAttribute('href')).toBe('/')
-  expect(within(menu).getByRole('link', { name: '导出项目' }).getAttribute('href')).toBe(
-    '/project-export',
-  )
-  fireEvent.keyDown(within(menu).getByRole('link', { name: '导出项目' }), { key: 'Escape' })
-  expect(menu.open).toBe(false)
-  fireEvent.click(within(nav).getByText('项目', { selector: 'summary span' }))
-  fireEvent.pointerDown(screen.getByText('工作区域'))
-  expect(menu.open).toBe(false)
+  const entry = within(nav).getByRole('link', { name: '项目' })
+  expect(entry.getAttribute('href')).toBe('/')
+  expect(entry.classList.contains('active')).toBe(true)
+  expect(within(nav).queryByText('导出项目')).toBeNull()
+  fireEvent.click(entry)
+  expect(await screen.findByRole('heading', { name: '项目目录' })).toBeTruthy()
+  expect(screen.queryByText('工作区域')).toBeNull()
+  expect(within(nav).getByRole('link', { name: '项目' }).getAttribute('aria-current')).toBe('page')
 })
