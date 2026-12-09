@@ -57,7 +57,8 @@ import { signFaces, wallPicture } from './wall-picture.ts'
 import { displayPanelBody } from './display-panel-body.ts'
 import { modelArtworkFace } from './model-artwork.ts'
 import { screenArtwork } from './screen-artwork.ts'
-import { boundaryWallMaterial, boundaryWallMesh } from './boundary-wall.ts'
+import { boundaryWallMesh } from './boundary-wall.ts'
+import { matchContextFloor } from './context-floor.ts'
 import { customLogoMesh } from './custom-logo.ts'
 import { isCustomLogo, customLogoFootprint, DEFAULT_LOGO_TEXT } from '@store/shared'
 import {
@@ -212,7 +213,6 @@ export class WhiteScene {
   private shopType: ShopType = 'side_hall'
   private space: Space | null = null
   private readonly roomWhite = surface()
-  private readonly boundaryMaterial = boundaryWallMaterial()
   /** Material-look room materials of the current room, per SI style (the floor follows the room). */
   private readonly roomLooks = new Map<SiStyle, Record<RoomSurface, THREE.MeshStandardMaterial>>()
   /** Textured models with adjusted finishes; per scene because metals use its environment. */
@@ -340,7 +340,8 @@ export class WhiteScene {
     const walls = model ? facadeWallSpace(space, shopType) : space
     this.replacesFacadeWalls = walls !== space
     if (this.replacesFacadeWalls) {
-      this.facadeWalls = boundaryWallMesh(walls, shopType, this.boundaryMaterial)
+      const material = this.roomLooks.get(siStyle)?.wall ?? this.roomWhite
+      this.facadeWalls = boundaryWallMesh(walls, shopType, material)
       if (this.facadeWalls) this.room.add(this.facadeWalls)
     }
     this.applyFacadeVisibility(this.facade.visible)
@@ -411,10 +412,14 @@ export class WhiteScene {
         this.roomLooks.set(this.siStyle, materials)
       }
     }
+    const floor = materials && (this.look === 'white' ? materials.floorWhite : materials.floor)
     for (const mesh of [...this.room.children, ...this.fixtures.children]) {
-      if (mesh.userData['contextFloor']) continue
       const surfaceName = mesh.userData['surface'] as RoomSurface | undefined
       if (mesh instanceof THREE.Mesh && surfaceName) {
+        if (mesh.userData['contextFloor']) {
+          if (floor) matchContextFloor(mesh.material, floor)
+          continue
+        }
         if (
           surfaceName === 'edging' &&
           this.space &&
@@ -424,15 +429,11 @@ export class WhiteScene {
           mesh.geometry = islandEdgingGeometry(this.space.boundary, this.siStyle)
           mesh.userData['edgingStyle'] = this.siStyle
         }
-        mesh.material = mesh.userData['boundaryWall']
-          ? this.boundaryMaterial
-          : materials && surfaceName === 'edging'
-            ? materials.edging
-            : materials && this.look === 'white' && surfaceName === 'floor'
-              ? materials.floorWhite
-              : materials && this.look === 'material'
-                ? materials[surfaceName]
-                : this.roomWhite
+        if (surfaceName === 'floor' && floor) mesh.material = floor
+        else if (mesh.userData['boundaryWall'] && materials) mesh.material = materials.wall
+        else if (materials && (surfaceName === 'edging' || this.look === 'material'))
+          mesh.material = materials[surfaceName]
+        else mesh.material = this.roomWhite
       }
     }
   }
@@ -995,7 +996,6 @@ export class WhiteScene {
     this.facade.children.forEach(disposeTree)
     this.disposeCeiling()
     this.roomWhite.dispose()
-    this.boundaryMaterial.dispose()
     this.roomLooks.forEach(disposeRoomMaterials)
     // Finished materials are clones; their textures belong to the shared model cache.
     this.finishedMaterials.forEach((material) => material.dispose())

@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { rectangleSpace, wallSegments } from '@store/shared'
 import { buildRoom } from './room-builder.ts'
-import { boundaryWallMaterial } from './boundary-wall.ts'
+import { disposeRoomMaterials, RENDER_LOOK, roomMaterials } from './render-look.ts'
 
 it('所有实际边界段按层高展示，保留入口、开边及平面范围；矮柱不被拉高', () => {
   const space = {
@@ -55,15 +55,21 @@ it('所有实际边界段按层高展示，保留入口、开边及平面范围�
   expect(space).toEqual(before)
 })
 
-it('灰色透明墙不写深度；白模/材质共用它，避免遮住店内物件', () => {
-  const material = boundaryWallMaterial()
-  expect(material.transparent).toBe(true)
-  expect(material.opacity).toBe(0.24)
-  expect(material.depthWrite).toBe(false)
-  expect(material.side).toBe(THREE.FrontSide)
-  expect(material.color.r).toBe(material.color.g)
-  expect(material.color.g).toBe(material.color.b)
-  material.dispose()
+it.each(['SI1.0', 'SI2.0'] as const)('%s 的边界墙使用对应的不透明墙色', (si) => {
+  const canvas = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  const space = rectangleSpace(8, 6, 3.2)
+  const materials = roomMaterials(si, 'side_hall', space)
+  try {
+    const room = new THREE.Group()
+    buildRoom(room, space, 'side_hall', materials.wall)
+    const wall = room.children.find((mesh) => mesh.userData['boundaryWall']) as THREE.Mesh
+    expect(wall.material).toBe(materials.wall)
+    expect(materials.wall).toMatchObject({ transparent: false, opacity: 1, depthWrite: true })
+    expect(materials.wall.color.getHexString()).toBe(RENDER_LOOK.walls[si].color.slice(1))
+  } finally {
+    disposeRoomMaterials(materials)
+    canvas.mockRestore()
+  }
 })
 
 it('修改成中岛时按当前节点的实际开口生成墙体', () => {

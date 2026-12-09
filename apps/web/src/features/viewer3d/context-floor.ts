@@ -1,11 +1,10 @@
 import * as THREE from 'three'
 import { MODEL_BOUNDARY_MARGIN_M } from '@store/shared'
 import type { ShopType, Space } from '@store/shared'
-import { boundaryWallMaterial } from './boundary-wall.ts'
 import { RENDER_LOOK } from './render-look.ts'
 import { offsetOutline } from './outline-offset.ts'
 
-/** Public ground only: a straight, mitred 1 m display offset, excluding the shop floor.
+/** The 1 m visual floor extension follows the perimeter, excluding the shop floor.
  * Corner mitres do not expand the model's separate 1 m legal-distance limit.
  */
 export function contextFloor(
@@ -53,19 +52,37 @@ export function contextFloor(
   g.fill()
   const mask = new THREE.CanvasTexture(canvas)
   mask.colorSpace = THREE.NoColorSpace
-  const material = boundaryWallMaterial()
-  material.alphaMap = mask
+  // The mask uses normalized UVs. The shared tile map uses world metres, just like the shop floor.
+  mask.channel = 1
+  const material = new THREE.MeshStandardMaterial({ alphaMap: mask, alphaTest: 0.5 })
   const geometry = new THREE.PlaneGeometry(w, d)
+  const uv = geometry.getAttribute('uv')
+  geometry.setAttribute('uv1', uv.clone())
   geometry.rotateX(-Math.PI / 2)
   geometry.translate(
     (minX + maxX) / 2,
     shopType === 'island' ? -RENDER_LOOK.edging.height : 0,
     (minZ + maxZ) / 2,
   )
+  const positions = geometry.getAttribute('position')
+  for (let i = 0; i < positions.count; i++) uv.setXY(i, positions.getX(i), -positions.getZ(i))
   const mesh = new THREE.Mesh(geometry, material)
   mesh.userData['surface'] = 'floor'
   mesh.userData['contextFloor'] = true
   mesh.userData['ownsMaterial'] = true
   mesh.receiveShadow = true
   return mesh
+}
+
+/** Reuse the floor texture without owning it. Only this mesh's outline mask is disposed with it. */
+export function matchContextFloor(
+  extension: THREE.MeshStandardMaterial,
+  tiles: THREE.MeshStandardMaterial,
+) {
+  extension.color.copy(tiles.color)
+  extension.roughness = tiles.roughness
+  if (extension.map !== tiles.map) {
+    extension.map = tiles.map
+    extension.needsUpdate = true
+  }
 }
