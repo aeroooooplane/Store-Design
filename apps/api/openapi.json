@@ -2249,6 +2249,11 @@
                                                     "minimum": 0,
                                                     "maximum": 2
                                                   },
+                                                  "logoHeight": {
+                                                    "type": "number",
+                                                    "minimum": 0.05,
+                                                    "maximum": 2
+                                                  },
                                                   "si1": {
                                                     "type": "object",
                                                     "properties": {
@@ -2378,6 +2383,11 @@
                                                     "minimum": 0,
                                                     "maximum": 2
                                                   },
+                                                  "logoHeight": {
+                                                    "type": "number",
+                                                    "minimum": 0.05,
+                                                    "maximum": 2
+                                                  },
                                                   "si1": {
                                                     "type": "object",
                                                     "properties": {
@@ -2502,6 +2512,11 @@
                                           "screenInset": {
                                             "type": "number",
                                             "minimum": 0,
+                                            "maximum": 2
+                                          },
+                                          "logoHeight": {
+                                            "type": "number",
+                                            "minimum": 0.05,
                                             "maximum": 2
                                           },
                                           "si1": {
@@ -2835,6 +2850,11 @@
                                             "minimum": 0,
                                             "maximum": 2
                                           },
+                                          "logoHeight": {
+                                            "type": "number",
+                                            "minimum": 0.05,
+                                            "maximum": 2
+                                          },
                                           "si1": {
                                             "type": "object",
                                             "properties": {
@@ -2901,6 +2921,24 @@
                                       "frame",
                                       "none"
                                     ]
+                                  },
+                                  "ceilingLayout": {
+                                    "type": "object",
+                                    "properties": {
+                                      "direction": {
+                                        "type": "string",
+                                        "enum": [
+                                          "parallel",
+                                          "perpendicular"
+                                        ]
+                                      },
+                                      "filmPanelCount": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 100
+                                      }
+                                    },
+                                    "additionalProperties": false
                                   },
                                   "obstacles": {
                                     "default": [],
@@ -5150,6 +5188,11 @@
                                         "minimum": 0,
                                         "maximum": 2
                                       },
+                                      "logoHeight": {
+                                        "type": "number",
+                                        "minimum": 0.05,
+                                        "maximum": 2
+                                      },
                                       "si1": {
                                         "type": "object",
                                         "properties": {
@@ -5276,6 +5319,11 @@
                                         "minimum": 0,
                                         "maximum": 2
                                       },
+                                      "logoHeight": {
+                                        "type": "number",
+                                        "minimum": 0.05,
+                                        "maximum": 2
+                                      },
                                       "si1": {
                                         "type": "object",
                                         "properties": {
@@ -5396,6 +5444,11 @@
                               "screenInset": {
                                 "type": "number",
                                 "minimum": 0,
+                                "maximum": 2
+                              },
+                              "logoHeight": {
+                                "type": "number",
+                                "minimum": 0.05,
                                 "maximum": 2
                               },
                               "si1": {
@@ -5723,6 +5776,11 @@
                                 "minimum": 0,
                                 "maximum": 2
                               },
+                              "logoHeight": {
+                                "type": "number",
+                                "minimum": 0.05,
+                                "maximum": 2
+                              },
                               "si1": {
                                 "type": "object",
                                 "properties": {
@@ -5786,6 +5844,23 @@
                           "frame",
                           "none"
                         ]
+                      },
+                      "ceilingLayout": {
+                        "type": "object",
+                        "properties": {
+                          "direction": {
+                            "type": "string",
+                            "enum": [
+                              "parallel",
+                              "perpendicular"
+                            ]
+                          },
+                          "filmPanelCount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          }
+                        }
                       },
                       "obstacles": {
                         "default": [],
@@ -6818,6 +6893,11 @@
                                                   "minimum": 0,
                                                   "maximum": 2
                                                 },
+                                                "logoHeight": {
+                                                  "type": "number",
+                                                  "minimum": 0.05,
+                                                  "maximum": 2
+                                                },
                                                 "si1": {
                                                   "type": "object",
                                                   "properties": {
@@ -6947,6 +7027,11 @@
                                                   "minimum": 0,
                                                   "maximum": 2
                                                 },
+                                                "logoHeight": {
+                                                  "type": "number",
+                                                  "minimum": 0.05,
+                                                  "maximum": 2
+                                                },
                                                 "si1": {
                                                   "type": "object",
                                                   "properties": {
@@ -7071,6 +7156,11 @@
                                         "screenInset": {
                                           "type": "number",
                                           "minimum": 0,
+                                          "maximum": 2
+                                        },
+                                        "logoHeight": {
+                                          "type": "number",
+                                          "minimum": 0.05,
                                           "maximum": 2
                                         },
                                         "si1": {
@@ -7404,6 +7494,11 @@
                                           "minimum": 0,
                                           "maximum": 2
                                         },
+                                        "logoHeight": {
+                                          "type": "number",
+                                          "minimum": 0.05,
+                                          "maximum": 2
+                                        },
                                         "si1": {
                                           "type": "object",
                                           "properties": {
@@ -7470,6 +7565,24 @@
                                     "frame",
                                     "none"
                                   ]
+                                },
+                                "ceilingLayout": {
+                                  "type": "object",
+                                  "properties": {
+                                    "direction": {
+                                      "type": "string",
+                                      "enum": [
+                                        "parallel",
+                                        "perpendicular"
+                                      ]
+                                    },
+                                    "filmPanelCount": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 100
+                                    }
+                                  },
+                                  "additionalProperties": false
                                 },
                                 "obstacles": {
                                   "default": [],
@@ -8688,6 +8801,11 @@
                                               "minimum": 0,
                                               "maximum": 2
                                             },
+                                            "logoHeight": {
+                                              "type": "number",
+                                              "minimum": 0.05,
+                                              "maximum": 2
+                                            },
                                             "si1": {
                                               "type": "object",
                                               "properties": {
@@ -8817,6 +8935,11 @@
                                               "minimum": 0,
                                               "maximum": 2
                                             },
+                                            "logoHeight": {
+                                              "type": "number",
+                                              "minimum": 0.05,
+                                              "maximum": 2
+                                            },
                                             "si1": {
                                               "type": "object",
                                               "properties": {
@@ -8941,6 +9064,11 @@
                                     "screenInset": {
                                       "type": "number",
                                       "minimum": 0,
+                                      "maximum": 2
+                                    },
+                                    "logoHeight": {
+                                      "type": "number",
+                                      "minimum": 0.05,
                                       "maximum": 2
                                     },
                                     "si1": {
@@ -9274,6 +9402,11 @@
                                       "minimum": 0,
                                       "maximum": 2
                                     },
+                                    "logoHeight": {
+                                      "type": "number",
+                                      "minimum": 0.05,
+                                      "maximum": 2
+                                    },
                                     "si1": {
                                       "type": "object",
                                       "properties": {
@@ -9340,6 +9473,24 @@
                                 "frame",
                                 "none"
                               ]
+                            },
+                            "ceilingLayout": {
+                              "type": "object",
+                              "properties": {
+                                "direction": {
+                                  "type": "string",
+                                  "enum": [
+                                    "parallel",
+                                    "perpendicular"
+                                  ]
+                                },
+                                "filmPanelCount": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 100
+                                }
+                              },
+                              "additionalProperties": false
                             },
                             "obstacles": {
                               "default": [],
@@ -10528,6 +10679,11 @@
                                               "minimum": 0,
                                               "maximum": 2
                                             },
+                                            "logoHeight": {
+                                              "type": "number",
+                                              "minimum": 0.05,
+                                              "maximum": 2
+                                            },
                                             "si1": {
                                               "type": "object",
                                               "properties": {
@@ -10657,6 +10813,11 @@
                                               "minimum": 0,
                                               "maximum": 2
                                             },
+                                            "logoHeight": {
+                                              "type": "number",
+                                              "minimum": 0.05,
+                                              "maximum": 2
+                                            },
                                             "si1": {
                                               "type": "object",
                                               "properties": {
@@ -10781,6 +10942,11 @@
                                     "screenInset": {
                                       "type": "number",
                                       "minimum": 0,
+                                      "maximum": 2
+                                    },
+                                    "logoHeight": {
+                                      "type": "number",
+                                      "minimum": 0.05,
                                       "maximum": 2
                                     },
                                     "si1": {
@@ -11114,6 +11280,11 @@
                                       "minimum": 0,
                                       "maximum": 2
                                     },
+                                    "logoHeight": {
+                                      "type": "number",
+                                      "minimum": 0.05,
+                                      "maximum": 2
+                                    },
                                     "si1": {
                                       "type": "object",
                                       "properties": {
@@ -11180,6 +11351,24 @@
                                 "frame",
                                 "none"
                               ]
+                            },
+                            "ceilingLayout": {
+                              "type": "object",
+                              "properties": {
+                                "direction": {
+                                  "type": "string",
+                                  "enum": [
+                                    "parallel",
+                                    "perpendicular"
+                                  ]
+                                },
+                                "filmPanelCount": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 100
+                                }
+                              },
+                              "additionalProperties": false
                             },
                             "obstacles": {
                               "default": [],
@@ -12232,6 +12421,11 @@
                                         "minimum": 0,
                                         "maximum": 2
                                       },
+                                      "logoHeight": {
+                                        "type": "number",
+                                        "minimum": 0.05,
+                                        "maximum": 2
+                                      },
                                       "si1": {
                                         "type": "object",
                                         "properties": {
@@ -12358,6 +12552,11 @@
                                         "minimum": 0,
                                         "maximum": 2
                                       },
+                                      "logoHeight": {
+                                        "type": "number",
+                                        "minimum": 0.05,
+                                        "maximum": 2
+                                      },
                                       "si1": {
                                         "type": "object",
                                         "properties": {
@@ -12478,6 +12677,11 @@
                               "screenInset": {
                                 "type": "number",
                                 "minimum": 0,
+                                "maximum": 2
+                              },
+                              "logoHeight": {
+                                "type": "number",
+                                "minimum": 0.05,
                                 "maximum": 2
                               },
                               "si1": {
@@ -12805,6 +13009,11 @@
                                 "minimum": 0,
                                 "maximum": 2
                               },
+                              "logoHeight": {
+                                "type": "number",
+                                "minimum": 0.05,
+                                "maximum": 2
+                              },
                               "si1": {
                                 "type": "object",
                                 "properties": {
@@ -12868,6 +13077,23 @@
                           "frame",
                           "none"
                         ]
+                      },
+                      "ceilingLayout": {
+                        "type": "object",
+                        "properties": {
+                          "direction": {
+                            "type": "string",
+                            "enum": [
+                              "parallel",
+                              "perpendicular"
+                            ]
+                          },
+                          "filmPanelCount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          }
+                        }
                       },
                       "obstacles": {
                         "default": [],
@@ -13359,6 +13585,11 @@
                                         "minimum": 0,
                                         "maximum": 2
                                       },
+                                      "logoHeight": {
+                                        "type": "number",
+                                        "minimum": 0.05,
+                                        "maximum": 2
+                                      },
                                       "si1": {
                                         "type": "object",
                                         "properties": {
@@ -13485,6 +13716,11 @@
                                         "minimum": 0,
                                         "maximum": 2
                                       },
+                                      "logoHeight": {
+                                        "type": "number",
+                                        "minimum": 0.05,
+                                        "maximum": 2
+                                      },
                                       "si1": {
                                         "type": "object",
                                         "properties": {
@@ -13605,6 +13841,11 @@
                               "screenInset": {
                                 "type": "number",
                                 "minimum": 0,
+                                "maximum": 2
+                              },
+                              "logoHeight": {
+                                "type": "number",
+                                "minimum": 0.05,
                                 "maximum": 2
                               },
                               "si1": {
@@ -13932,6 +14173,11 @@
                                 "minimum": 0,
                                 "maximum": 2
                               },
+                              "logoHeight": {
+                                "type": "number",
+                                "minimum": 0.05,
+                                "maximum": 2
+                              },
                               "si1": {
                                 "type": "object",
                                 "properties": {
@@ -13995,6 +14241,23 @@
                           "frame",
                           "none"
                         ]
+                      },
+                      "ceilingLayout": {
+                        "type": "object",
+                        "properties": {
+                          "direction": {
+                            "type": "string",
+                            "enum": [
+                              "parallel",
+                              "perpendicular"
+                            ]
+                          },
+                          "filmPanelCount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          }
+                        }
                       },
                       "obstacles": {
                         "default": [],
@@ -14623,6 +14886,11 @@
                                                   "minimum": 0,
                                                   "maximum": 2
                                                 },
+                                                "logoHeight": {
+                                                  "type": "number",
+                                                  "minimum": 0.05,
+                                                  "maximum": 2
+                                                },
                                                 "si1": {
                                                   "type": "object",
                                                   "properties": {
@@ -14752,6 +15020,11 @@
                                                   "minimum": 0,
                                                   "maximum": 2
                                                 },
+                                                "logoHeight": {
+                                                  "type": "number",
+                                                  "minimum": 0.05,
+                                                  "maximum": 2
+                                                },
                                                 "si1": {
                                                   "type": "object",
                                                   "properties": {
@@ -14876,6 +15149,11 @@
                                         "screenInset": {
                                           "type": "number",
                                           "minimum": 0,
+                                          "maximum": 2
+                                        },
+                                        "logoHeight": {
+                                          "type": "number",
+                                          "minimum": 0.05,
                                           "maximum": 2
                                         },
                                         "si1": {
@@ -15209,6 +15487,11 @@
                                           "minimum": 0,
                                           "maximum": 2
                                         },
+                                        "logoHeight": {
+                                          "type": "number",
+                                          "minimum": 0.05,
+                                          "maximum": 2
+                                        },
                                         "si1": {
                                           "type": "object",
                                           "properties": {
@@ -15275,6 +15558,24 @@
                                     "frame",
                                     "none"
                                   ]
+                                },
+                                "ceilingLayout": {
+                                  "type": "object",
+                                  "properties": {
+                                    "direction": {
+                                      "type": "string",
+                                      "enum": [
+                                        "parallel",
+                                        "perpendicular"
+                                      ]
+                                    },
+                                    "filmPanelCount": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 100
+                                    }
+                                  },
+                                  "additionalProperties": false
                                 },
                                 "obstacles": {
                                   "default": [],
@@ -16493,6 +16794,11 @@
                                               "minimum": 0,
                                               "maximum": 2
                                             },
+                                            "logoHeight": {
+                                              "type": "number",
+                                              "minimum": 0.05,
+                                              "maximum": 2
+                                            },
                                             "si1": {
                                               "type": "object",
                                               "properties": {
@@ -16622,6 +16928,11 @@
                                               "minimum": 0,
                                               "maximum": 2
                                             },
+                                            "logoHeight": {
+                                              "type": "number",
+                                              "minimum": 0.05,
+                                              "maximum": 2
+                                            },
                                             "si1": {
                                               "type": "object",
                                               "properties": {
@@ -16746,6 +17057,11 @@
                                     "screenInset": {
                                       "type": "number",
                                       "minimum": 0,
+                                      "maximum": 2
+                                    },
+                                    "logoHeight": {
+                                      "type": "number",
+                                      "minimum": 0.05,
                                       "maximum": 2
                                     },
                                     "si1": {
@@ -17079,6 +17395,11 @@
                                       "minimum": 0,
                                       "maximum": 2
                                     },
+                                    "logoHeight": {
+                                      "type": "number",
+                                      "minimum": 0.05,
+                                      "maximum": 2
+                                    },
                                     "si1": {
                                       "type": "object",
                                       "properties": {
@@ -17145,6 +17466,24 @@
                                 "frame",
                                 "none"
                               ]
+                            },
+                            "ceilingLayout": {
+                              "type": "object",
+                              "properties": {
+                                "direction": {
+                                  "type": "string",
+                                  "enum": [
+                                    "parallel",
+                                    "perpendicular"
+                                  ]
+                                },
+                                "filmPanelCount": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 100
+                                }
+                              },
+                              "additionalProperties": false
                             },
                             "obstacles": {
                               "default": [],
@@ -18314,6 +18653,11 @@
                                               "minimum": 0,
                                               "maximum": 2
                                             },
+                                            "logoHeight": {
+                                              "type": "number",
+                                              "minimum": 0.05,
+                                              "maximum": 2
+                                            },
                                             "si1": {
                                               "type": "object",
                                               "properties": {
@@ -18443,6 +18787,11 @@
                                               "minimum": 0,
                                               "maximum": 2
                                             },
+                                            "logoHeight": {
+                                              "type": "number",
+                                              "minimum": 0.05,
+                                              "maximum": 2
+                                            },
                                             "si1": {
                                               "type": "object",
                                               "properties": {
@@ -18567,6 +18916,11 @@
                                     "screenInset": {
                                       "type": "number",
                                       "minimum": 0,
+                                      "maximum": 2
+                                    },
+                                    "logoHeight": {
+                                      "type": "number",
+                                      "minimum": 0.05,
                                       "maximum": 2
                                     },
                                     "si1": {
@@ -18900,6 +19254,11 @@
                                       "minimum": 0,
                                       "maximum": 2
                                     },
+                                    "logoHeight": {
+                                      "type": "number",
+                                      "minimum": 0.05,
+                                      "maximum": 2
+                                    },
                                     "si1": {
                                       "type": "object",
                                       "properties": {
@@ -18966,6 +19325,24 @@
                                 "frame",
                                 "none"
                               ]
+                            },
+                            "ceilingLayout": {
+                              "type": "object",
+                              "properties": {
+                                "direction": {
+                                  "type": "string",
+                                  "enum": [
+                                    "parallel",
+                                    "perpendicular"
+                                  ]
+                                },
+                                "filmPanelCount": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 100
+                                }
+                              },
+                              "additionalProperties": false
                             },
                             "obstacles": {
                               "default": [],
@@ -27353,6 +27730,11 @@
                                         "minimum": 0,
                                         "maximum": 2
                                       },
+                                      "logoHeight": {
+                                        "type": "number",
+                                        "minimum": 0.05,
+                                        "maximum": 2
+                                      },
                                       "si1": {
                                         "type": "object",
                                         "properties": {
@@ -27479,6 +27861,11 @@
                                         "minimum": 0,
                                         "maximum": 2
                                       },
+                                      "logoHeight": {
+                                        "type": "number",
+                                        "minimum": 0.05,
+                                        "maximum": 2
+                                      },
                                       "si1": {
                                         "type": "object",
                                         "properties": {
@@ -27599,6 +27986,11 @@
                               "screenInset": {
                                 "type": "number",
                                 "minimum": 0,
+                                "maximum": 2
+                              },
+                              "logoHeight": {
+                                "type": "number",
+                                "minimum": 0.05,
                                 "maximum": 2
                               },
                               "si1": {
@@ -27926,6 +28318,11 @@
                                 "minimum": 0,
                                 "maximum": 2
                               },
+                              "logoHeight": {
+                                "type": "number",
+                                "minimum": 0.05,
+                                "maximum": 2
+                              },
                               "si1": {
                                 "type": "object",
                                 "properties": {
@@ -27989,6 +28386,23 @@
                           "frame",
                           "none"
                         ]
+                      },
+                      "ceilingLayout": {
+                        "type": "object",
+                        "properties": {
+                          "direction": {
+                            "type": "string",
+                            "enum": [
+                              "parallel",
+                              "perpendicular"
+                            ]
+                          },
+                          "filmPanelCount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          }
+                        }
                       },
                       "obstacles": {
                         "default": [],
@@ -28540,6 +28954,11 @@
                                           "minimum": 0,
                                           "maximum": 2
                                         },
+                                        "logoHeight": {
+                                          "type": "number",
+                                          "minimum": 0.05,
+                                          "maximum": 2
+                                        },
                                         "si1": {
                                           "type": "object",
                                           "properties": {
@@ -28669,6 +29088,11 @@
                                           "minimum": 0,
                                           "maximum": 2
                                         },
+                                        "logoHeight": {
+                                          "type": "number",
+                                          "minimum": 0.05,
+                                          "maximum": 2
+                                        },
                                         "si1": {
                                           "type": "object",
                                           "properties": {
@@ -28793,6 +29217,11 @@
                                 "screenInset": {
                                   "type": "number",
                                   "minimum": 0,
+                                  "maximum": 2
+                                },
+                                "logoHeight": {
+                                  "type": "number",
+                                  "minimum": 0.05,
                                   "maximum": 2
                                 },
                                 "si1": {
@@ -29126,6 +29555,11 @@
                                   "minimum": 0,
                                   "maximum": 2
                                 },
+                                "logoHeight": {
+                                  "type": "number",
+                                  "minimum": 0.05,
+                                  "maximum": 2
+                                },
                                 "si1": {
                                   "type": "object",
                                   "properties": {
@@ -29192,6 +29626,24 @@
                             "frame",
                             "none"
                           ]
+                        },
+                        "ceilingLayout": {
+                          "type": "object",
+                          "properties": {
+                            "direction": {
+                              "type": "string",
+                              "enum": [
+                                "parallel",
+                                "perpendicular"
+                              ]
+                            },
+                            "filmPanelCount": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100
+                            }
+                          },
+                          "additionalProperties": false
                         },
                         "obstacles": {
                           "default": [],
@@ -30218,6 +30670,11 @@
                                         "minimum": 0,
                                         "maximum": 2
                                       },
+                                      "logoHeight": {
+                                        "type": "number",
+                                        "minimum": 0.05,
+                                        "maximum": 2
+                                      },
                                       "si1": {
                                         "type": "object",
                                         "properties": {
@@ -30344,6 +30801,11 @@
                                         "minimum": 0,
                                         "maximum": 2
                                       },
+                                      "logoHeight": {
+                                        "type": "number",
+                                        "minimum": 0.05,
+                                        "maximum": 2
+                                      },
                                       "si1": {
                                         "type": "object",
                                         "properties": {
@@ -30464,6 +30926,11 @@
                               "screenInset": {
                                 "type": "number",
                                 "minimum": 0,
+                                "maximum": 2
+                              },
+                              "logoHeight": {
+                                "type": "number",
+                                "minimum": 0.05,
                                 "maximum": 2
                               },
                               "si1": {
@@ -30791,6 +31258,11 @@
                                 "minimum": 0,
                                 "maximum": 2
                               },
+                              "logoHeight": {
+                                "type": "number",
+                                "minimum": 0.05,
+                                "maximum": 2
+                              },
                               "si1": {
                                 "type": "object",
                                 "properties": {
@@ -30854,6 +31326,23 @@
                           "frame",
                           "none"
                         ]
+                      },
+                      "ceilingLayout": {
+                        "type": "object",
+                        "properties": {
+                          "direction": {
+                            "type": "string",
+                            "enum": [
+                              "parallel",
+                              "perpendicular"
+                            ]
+                          },
+                          "filmPanelCount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          }
+                        }
                       },
                       "obstacles": {
                         "default": [],
@@ -37171,6 +37660,11 @@
                                         "minimum": 0,
                                         "maximum": 2
                                       },
+                                      "logoHeight": {
+                                        "type": "number",
+                                        "minimum": 0.05,
+                                        "maximum": 2
+                                      },
                                       "si1": {
                                         "type": "object",
                                         "properties": {
@@ -37297,6 +37791,11 @@
                                         "minimum": 0,
                                         "maximum": 2
                                       },
+                                      "logoHeight": {
+                                        "type": "number",
+                                        "minimum": 0.05,
+                                        "maximum": 2
+                                      },
                                       "si1": {
                                         "type": "object",
                                         "properties": {
@@ -37417,6 +37916,11 @@
                               "screenInset": {
                                 "type": "number",
                                 "minimum": 0,
+                                "maximum": 2
+                              },
+                              "logoHeight": {
+                                "type": "number",
+                                "minimum": 0.05,
                                 "maximum": 2
                               },
                               "si1": {
@@ -37744,6 +38248,11 @@
                                 "minimum": 0,
                                 "maximum": 2
                               },
+                              "logoHeight": {
+                                "type": "number",
+                                "minimum": 0.05,
+                                "maximum": 2
+                              },
                               "si1": {
                                 "type": "object",
                                 "properties": {
@@ -37807,6 +38316,23 @@
                           "frame",
                           "none"
                         ]
+                      },
+                      "ceilingLayout": {
+                        "type": "object",
+                        "properties": {
+                          "direction": {
+                            "type": "string",
+                            "enum": [
+                              "parallel",
+                              "perpendicular"
+                            ]
+                          },
+                          "filmPanelCount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          }
+                        }
                       },
                       "obstacles": {
                         "default": [],
@@ -38814,6 +39340,11 @@
                                                   "minimum": 0,
                                                   "maximum": 2
                                                 },
+                                                "logoHeight": {
+                                                  "type": "number",
+                                                  "minimum": 0.05,
+                                                  "maximum": 2
+                                                },
                                                 "si1": {
                                                   "type": "object",
                                                   "properties": {
@@ -38943,6 +39474,11 @@
                                                   "minimum": 0,
                                                   "maximum": 2
                                                 },
+                                                "logoHeight": {
+                                                  "type": "number",
+                                                  "minimum": 0.05,
+                                                  "maximum": 2
+                                                },
                                                 "si1": {
                                                   "type": "object",
                                                   "properties": {
@@ -39067,6 +39603,11 @@
                                         "screenInset": {
                                           "type": "number",
                                           "minimum": 0,
+                                          "maximum": 2
+                                        },
+                                        "logoHeight": {
+                                          "type": "number",
+                                          "minimum": 0.05,
                                           "maximum": 2
                                         },
                                         "si1": {
@@ -39400,6 +39941,11 @@
                                           "minimum": 0,
                                           "maximum": 2
                                         },
+                                        "logoHeight": {
+                                          "type": "number",
+                                          "minimum": 0.05,
+                                          "maximum": 2
+                                        },
                                         "si1": {
                                           "type": "object",
                                           "properties": {
@@ -39466,6 +40012,24 @@
                                     "frame",
                                     "none"
                                   ]
+                                },
+                                "ceilingLayout": {
+                                  "type": "object",
+                                  "properties": {
+                                    "direction": {
+                                      "type": "string",
+                                      "enum": [
+                                        "parallel",
+                                        "perpendicular"
+                                      ]
+                                    },
+                                    "filmPanelCount": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 100
+                                    }
+                                  },
+                                  "additionalProperties": false
                                 },
                                 "obstacles": {
                                   "default": [],

@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { PointerEvent as ReactPointerEvent, Ref } from 'react'
+import type { KeyboardEvent, PointerEvent as ReactPointerEvent, Ref } from 'react'
 import {
   MODEL_BOUNDARY_MARGIN_M,
   WALL_THICKNESS_M,
@@ -41,6 +41,7 @@ import type {
   LayoutItem,
   Point,
   ShopType,
+  SiStyle,
   Space,
 } from '@store/shared'
 import {
@@ -58,6 +59,35 @@ import type { RadiusMark, TextBox } from './plan-drawing.ts'
 import { placeSpacingLabels, spacingItems, spacingMarks } from './plan-spacing.ts'
 import { renderShapes, usePlanSymbols } from './plan-symbols.ts'
 import type { PlanSymbol } from './plan-symbols.ts'
+import { ceilingModel } from '../viewer3d/ceiling-geometry.ts'
+import './hardscape-plan.css'
+
+export type HardscapeKind = 'ceiling' | 'facade'
+
+export interface PlanHardscape {
+  ceiling: boolean
+  si: SiStyle
+  selected: HardscapeKind | null
+  onSelect: (kind: HardscapeKind) => void
+}
+
+function hardscapeTarget(plan: PlanHardscape, kind: HardscapeKind, label: string) {
+  return {
+    className: 'hardscape-plan-hit',
+    role: 'button',
+    'aria-label': label,
+    'aria-pressed': plan.selected === kind,
+    tabIndex: 0,
+    onPointerDown: (event: ReactPointerEvent<SVGElement>) => event.stopPropagation(),
+    onClick: () => plan.onSelect(kind),
+    onKeyDown: (event: KeyboardEvent<SVGElement>) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      event.stopPropagation()
+      plan.onSelect(kind)
+    },
+  }
+}
 
 export interface PlanViewProps {
   space: Space
@@ -77,6 +107,7 @@ export interface PlanViewProps {
   onRotateHandlePointerDown?:
     ((item: LayoutItem, event: ReactPointerEvent<SVGGElement>) => void) | undefined
   onBackgroundPointerDown?: (() => void) | undefined
+  hardscape?: PlanHardscape | undefined
   /**
    * Pointer down on an end of a LOGO (drawn, on hover, only when this is given): the editor
    * resizes it while the pointer moves, the other end staying put (see scaleFromEnd).
@@ -401,6 +432,7 @@ export function PlanView({
   guide,
   onResizeHandlePointerDown,
   onBackgroundPointerDown,
+  hardscape,
   onFixturePointerDown,
   onFixtureResize,
   onFixtureRotate,
@@ -429,6 +461,12 @@ export function PlanView({
         shopType === 'side_hall' ? exteriorFacadeSpan(space, span) : span,
       ),
     [space, shopType],
+  )
+  const ceilingVisible = hardscape?.ceiling
+  const si = hardscape?.si
+  const ceilingPlan = useMemo(
+    () => (ceilingVisible && si ? ceilingModel(space, shopType, si) : null),
+    [ceilingVisible, si, space, shopType],
   )
   const width = bounds.maxX - bounds.minX
   const depth = bounds.maxZ - bounds.minZ
@@ -534,7 +572,11 @@ export function PlanView({
       ref={svgRef}
       className={compact ? 'plan plan-compact' : 'plan'}
       viewBox={viewBox}
-      role="img"
+      role={
+        hardscape && (facadeOutline.length > 0 || (ceilingPlan && ceilingPlan.kind !== 'none'))
+          ? 'group'
+          : 'img'
+      }
       aria-label={title}
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onBackgroundPointerDown?.()
@@ -569,11 +611,35 @@ export function PlanView({
       <polygon className="plan-lease" points={points(space.boundary)}>
         <title>租赁线</title>
       </polygon>
+      {hardscape && ceilingPlan && ceilingPlan.kind !== 'none' && (
+        <g aria-label="天花投影">
+          {ceilingPlan.parts
+            .filter((part) => part.finish === 'film' || part.finish === 'strip')
+            .map((part, index) => (
+              <polygon
+                key={index}
+                points={points(part.polygon)}
+                className="hardscape-ceiling-panel"
+              />
+            ))}
+          <polygon
+            points={points(space.boundary)}
+            data-ceiling-outline=""
+            className="hardscape-ceiling-edge"
+            data-selected={hardscape.selected === 'ceiling' || undefined}
+          />
+          <polygon
+            points={points(space.boundary)}
+            {...hardscapeTarget(hardscape, 'ceiling', '选中天花')}
+          />
+        </g>
+      )}
       {facadeOutline.map(({ a, b }, index) => (
         <line
           key={index}
           className="facade-plan-span"
           data-facade-span=""
+          data-selected={hardscape?.selected === 'facade' || undefined}
           x1={a[0]}
           y1={a[1]}
           x2={b[0]}
@@ -1026,6 +1092,21 @@ export function PlanView({
           面积 {area.toFixed(1)} m² · 层高 {mToMm(space.height)} mm
         </text>
       )}
+      {hardscape &&
+        facadeOutline.map(({ a, b }, index) => (
+          <line
+            key={index}
+            x1={a[0]}
+            y1={a[1]}
+            x2={b[0]}
+            y2={b[1]}
+            {...hardscapeTarget(
+              hardscape,
+              'facade',
+              facadeOutline.length === 1 ? '选中门头' : '选中门头第 ' + (index + 1) + ' 段',
+            )}
+          />
+        ))}
       {hover &&
         createPortal(
           <div

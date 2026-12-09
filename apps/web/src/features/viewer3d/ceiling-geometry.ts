@@ -44,12 +44,16 @@ function axes(space: Space) {
         (best, edge) => (!best || distance(...edge) > distance(...best) ? edge : best),
         undefined,
       )
-  const { right, front } = longest
+  const frame = longest
     ? sceneFrame({
         ...space,
         entrances: [{ kind: 'main', a: [...longest[0]], b: [...longest[1]] }],
       })
     : sceneFrame(space)
+  // Ceiling panels and tracks run along local Z. The original direction is perpendicular to the entry.
+  const parallel = space.ceilingLayout?.direction === 'parallel'
+  const right: Point = parallel ? [-frame.front[0], -frame.front[1]] : frame.right
+  const front = parallel ? frame.right : frame.front
   const local = (point: Point): Point => [dot(point, right), dot(point, front)]
   const world = ([x, z]: Point): Point => [x * right[0] + z * front[0], x * right[1] + z * front[1]]
   return { local, world, front, right }
@@ -292,6 +296,7 @@ function filmPanels(
   ring: readonly Point[],
   si: SiStyle,
   box: ReturnType<typeof rectangular>,
+  requestedCount: number | undefined,
 ): Point[][] {
   const { minX, maxX, minZ, maxZ } = bounds(ring)
   const width = maxX - minX - 2 * FILM_GAP
@@ -299,8 +304,11 @@ function filmPanels(
   const minCount = Math.max(1, Math.ceil((width + FILM_GAP) / (1.8 + FILM_GAP) - EPS))
   const maxCount = Math.max(1, Math.floor((width + FILM_GAP) / (1 + FILM_GAP) + EPS))
   const ideal = Math.round((width + FILM_GAP) / (1.4 + FILM_GAP))
-  const count = Math.min(100, Math.max(1, Math.min(maxCount, Math.max(minCount, ideal))))
-  const pane = Math.min(si === 'SI1.0' ? 1.8 : Infinity, (width - FILM_GAP * (count - 1)) / count)
+  const count =
+    requestedCount ?? Math.min(100, Math.max(1, Math.min(maxCount, Math.max(minCount, ideal))))
+  const equalPane = (width - FILM_GAP * (count - 1)) / count
+  if (equalPane < EPS) return []
+  const pane = requestedCount === undefined && si === 'SI1.0' ? Math.min(1.8, equalPane) : equalPane
   const extra = Math.max(0, (width - count * pane - (count - 1) * FILM_GAP) / 2)
   const first = minX + FILM_GAP + extra
   if (box)
@@ -386,7 +394,7 @@ export function ceilingModel(space: Space, shop: ShopType, si: SiStyle) {
         lining: true,
       })
     line(ring)
-    for (const polygon of filmPanels(ring, si, box)) {
+    for (const polygon of filmPanels(ring, si, box, space.ceilingLayout?.filmPanelCount)) {
       add(polygon, top, 0, 'film')
       line(polygon)
     }
