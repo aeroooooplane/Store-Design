@@ -25,6 +25,7 @@
 }
 
 .hardscape-plan-hit {
+  outline: none;
   stroke: transparent;
   stroke-width: 12px;
   pointer-events: stroke;
@@ -32,7 +33,6 @@
 }
 
 .hardscape-plan-hit:focus-visible {
-  outline: none;
   stroke: #b8750b;
   stroke-width: 3px;
 }
