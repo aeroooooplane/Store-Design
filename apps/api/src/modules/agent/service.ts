@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { asc, desc, eq } from 'drizzle-orm'
 import { schema } from '@store/database'
 import type { Database } from '@store/database'
+import { nodeSiStyle } from '@store/shared'
 import type {
   AgentAction,
   AgentContent,
@@ -12,8 +13,9 @@ import type {
   AgentStreamEvent,
 } from '@store/shared'
 import { chat } from '../../ai/chat.ts'
+import { readGatewayAi } from '../../ai/company-gateway.ts'
 import type { ChatMessage, ToolCall } from '../../ai/chat.ts'
-import { findModel } from '../../ai/models.ts'
+import { findModel, SI_RULES_MODEL_ID } from '../../ai/models.ts'
 import { readSettings } from '../../ai/settings.ts'
 import type { AppConfig } from '../../config/env.ts'
 import type { RequestContext } from '../../context/actor.ts'
@@ -23,10 +25,11 @@ import type { StorageRoots } from '../../lib/storage.ts'
 import { setCameraDeleted } from '../cameras/service.ts'
 import { fileUrl } from '../../lib/file-url.ts'
 import { registerStoredFile, writeStorageFile } from '../../lib/stored-files.ts'
-import { requireActiveProject, setHidden } from '../nodes/service.ts'
+import { getNode, requireActiveProject, setHidden } from '../nodes/service.ts'
 import { getProject } from '../projects/service.ts'
 import { buildToolContext, findTool, refreshNode, stateSummary, toolSpecs } from './tools.ts'
 import type { ToolContext } from './tools.ts'
+import { answerSiRules } from './si-rules.ts'
 
 const { agentActions, agentMessages, agentSessions } = schema
 type SessionRow = typeof agentSessions.$inferSelect
@@ -276,25 +279,30 @@ export async function sendMessage(
   authorize(ctx.actor, 'agent:write', { projectId: session.projectId })
   await requireActiveProject(db, session.projectId)
   const project = await getProject(db, ctx, session.projectId)
-  const settings = await readSettings(db, config.ai)
+  const ai = await readGatewayAi(db, config.ai)
+  const settings = await readSettings(db, ai)
   if (!settings.agentModel) {
     throw new AppError('VALIDATION_FAILED', '还没有可用的 Agent 模型，请先在设置中配置模型密钥')
   }
-  // The screenshot is kept with the message either way; only a vision model is shown it.
+  const rulesOnly = settings.agentModel === SI_RULES_MODEL_ID
+  const rulesNode = rulesOnly && input.nodeId ? await getNode(db, ctx, input.nodeId) : null
+  if (rulesNode && rulesNode.projectId !== project.id) throw notFound('节点')
+  // A configured vision model can see the plan screenshot.
   const picture = findModel(settings.agentModel)?.vision ? input.planPng : undefined
-  const tools = await buildToolContext(
-    db,
-    ctx,
-    config,
-    project,
-    input.nodeId ?? null,
-    input.selectedItemIds ?? [],
-  )
+  const tools = rulesOnly
+    ? null
+    : await buildToolContext(
+        db,
+        ctx,
+        config,
+        project,
+        input.nodeId ?? null,
+        input.selectedItemIds ?? [],
+      )
 
   const history = await messagesOf(db, sessionId)
-  const imageFileId = input.planPng
-    ? await storeImage(db, roots, project.id, input.planPng)
-    : undefined
+  const imageFileId =
+    !rulesOnly && input.planPng ? await storeImage(db, roots, project.id, input.planPng) : undefined
   const userContent: AgentContent = {
     text: input.text,
     nodeId: input.nodeId ?? null,
@@ -311,43 +319,22 @@ export async function sendMessage(
       .where(eq(agentSessions.id, sessionId))
   }
 
-  const conversation: ChatMessage[] = [
-    { role: 'system', content: SYSTEM_PROMPT },
-    {
-      role: 'system',
-      content: `当前项目状态（JSON）：\n${JSON.stringify(stateSummary(tools))}`,
-    },
-    ...replayHistory(history),
-    {
-      role: 'user',
-      content: picture ? `${input.text}\n（附上了当前平面截图）` : input.text,
-      ...(picture ? { images: [{ mediaType: 'image/png' as const, base64: picture }] } : {}),
-    },
-  ]
-
-  let currentNodeId: string | null = tools.node?.id ?? null
+  let currentNodeId = tools?.node?.id ?? rulesNode?.id ?? null
   let replyId: string | null = null
-  for (let round = 0; ; round++) {
-    const wrapUp = round >= MAX_ROUNDS
-    const result = await chat(db, config, {
-      purpose: 'agent',
-      modelId: settings.agentModel,
-      messages: wrapUp
-        ? [
-            ...conversation,
-            { role: 'system', content: '工具调用次数已达上限，请直接总结目前的结果。' },
-          ]
-        : conversation,
-      ...(wrapUp ? {} : { tools: toolSpecs }),
-      ref: { type: 'agent_session', id: sessionId },
-      ...(onEvent ? { onText: (text) => onEvent({ type: 'delta', round, text }) } : {}),
-    })
-    const toolCalls = wrapUp ? [] : result.toolCalls
+  if (!tools) {
+    const result = await answerSiRules(
+      db,
+      { ...config, ai },
+      sessionId,
+      input.text,
+      rulesNode ? nodeSiStyle(rulesNode, project.siStyle) : project.siStyle,
+      onEvent && ((text) => onEvent({ type: 'delta', round: 0, text })),
+    )
     const assistant = await insertMessage(
       db,
       sessionId,
       'assistant',
-      { text: result.text, ...(toolCalls.length ? { toolCalls } : {}) },
+      { text: result.text },
       {
         model: result.model,
         tokensIn: result.tokensIn,
@@ -356,17 +343,62 @@ export async function sendMessage(
       },
     )
     replyId = assistant.id
-    if (!toolCalls.length) break
-    conversation.push({ role: 'assistant', content: result.text, toolCalls })
-    for (const call of toolCalls) {
-      const outcome = await runTool(db, tools, assistant.id, call)
-      if (outcome.nodeId) currentNodeId = outcome.nodeId
-      await insertMessage(db, sessionId, 'tool', {
-        text: outcome.content,
-        toolCallId: call.id,
-        toolName: call.name,
+  } else {
+    const conversation: ChatMessage[] = [
+      { role: 'system', content: SYSTEM_PROMPT },
+      {
+        role: 'system',
+        content: `当前项目状态（JSON）：\n${JSON.stringify(stateSummary(tools))}`,
+      },
+      ...replayHistory(history),
+      {
+        role: 'user',
+        content: picture ? `${input.text}\n（附上了当前平面截图）` : input.text,
+        ...(picture ? { images: [{ mediaType: 'image/png' as const, base64: picture }] } : {}),
+      },
+    ]
+
+    for (let round = 0; ; round++) {
+      const wrapUp = round >= MAX_ROUNDS
+      const result = await chat(db, config, {
+        purpose: 'agent',
+        modelId: settings.agentModel,
+        messages: wrapUp
+          ? [
+              ...conversation,
+              { role: 'system', content: '工具调用次数已达上限，请直接总结目前的结果。' },
+            ]
+          : conversation,
+        ...(wrapUp ? {} : { tools: toolSpecs }),
+        ref: { type: 'agent_session', id: sessionId },
+        ...(onEvent ? { onText: (text) => onEvent({ type: 'delta', round, text }) } : {}),
       })
-      conversation.push({ role: 'tool', content: outcome.content, toolCallId: call.id })
+      const toolCalls = wrapUp ? [] : result.toolCalls
+      const assistant = await insertMessage(
+        db,
+        sessionId,
+        'assistant',
+        { text: result.text, ...(toolCalls.length ? { toolCalls } : {}) },
+        {
+          model: result.model,
+          tokensIn: result.tokensIn,
+          tokensOut: result.tokensOut,
+          costCny: result.costCny,
+        },
+      )
+      replyId = assistant.id
+      if (!toolCalls.length) break
+      conversation.push({ role: 'assistant', content: result.text, toolCalls })
+      for (const call of toolCalls) {
+        const outcome = await runTool(db, tools, assistant.id, call)
+        if (outcome.nodeId) currentNodeId = outcome.nodeId
+        await insertMessage(db, sessionId, 'tool', {
+          text: outcome.content,
+          toolCallId: call.id,
+          toolName: call.name,
+        })
+        conversation.push({ role: 'tool', content: outcome.content, toolCallId: call.id })
+      }
     }
   }
 

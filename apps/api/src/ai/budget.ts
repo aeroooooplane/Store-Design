@@ -4,7 +4,8 @@ import type { Database } from '@store/database'
 import type { AiBudget, AiPurpose } from '@store/shared'
 import { AppError } from '../lib/app-error.ts'
 
-const { aiUsage } = schema
+const { aiUsage, appSettings } = schema
+const limitKey = 'ai.dailyBudgetCny'
 
 const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000
 
@@ -18,9 +19,14 @@ const round4 = (value: number) => Math.round(value * 10_000) / 10_000
 /** Today's spending against the daily limit (shared by the agent and plan recognition). */
 export async function budgetStatus(
   db: Database,
-  limitCny: number,
+  defaultLimitCny: number,
   now: Date = new Date(),
 ): Promise<AiBudget> {
+  const [saved] = await db
+    .select({ value: appSettings.value })
+    .from(appSettings)
+    .where(eq(appSettings.key, limitKey))
+  const limitCny = typeof saved?.value === 'number' ? saved.value : defaultLimitCny
   const day = beijingDay(now)
   const [row] = await db
     .select({ spent: sql<string>`coalesce(sum(${aiUsage.costCny}), 0)` })
@@ -29,6 +35,17 @@ export async function budgetStatus(
   const spentCny = round4(Number(row?.spent ?? 0))
   const remainingCny = Math.max(0, round4(limitCny - spentCny))
   return { day, limitCny, spentCny, remainingCny, exceeded: spentCny >= limitCny }
+}
+
+export async function writeBudgetLimit(db: Database, limitCny: number): Promise<AiBudget> {
+  await db
+    .insert(appSettings)
+    .values({ key: limitKey, value: limitCny })
+    .onConflictDoUpdate({
+      target: appSettings.key,
+      set: { value: limitCny, updatedAt: new Date() },
+    })
+  return budgetStatus(db, limitCny)
 }
 
 /** Refuses a call once today's budget is used up; local recognition never goes through here. */

@@ -215,4 +215,27 @@ describe('AI with domestic keys', () => {
       }),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' })
   })
+  it('applies a saved daily limit without a restart and rejects external writes', async () => {
+    const headers = { host: '127.0.0.1:5173', origin: 'http://127.0.0.1:5173' }
+    const patch = { method: 'PATCH' as const, url: '/api/v1/ai/budget', payload: { limitCny: 0 } }
+    expect(
+      (await t.app.inject({ ...patch, headers: { ...headers, origin: 'https://other.test' } }))
+        .statusCode,
+    ).toBe(403)
+    const result = await t.app.inject({ ...patch, headers })
+    expect(result.statusCode).toBe(200)
+    expect(result.json()).toMatchObject({ limitCny: 0, remainingCny: 0, exceeded: true })
+    const overview = (await t.app.inject({ url: '/api/v1/ai' })).json<AiOverview>()
+    expect(overview.budget.limitCny).toBe(0)
+    const request = vi.fn()
+    vi.stubGlobal('fetch', request)
+    await expect(
+      chat(t.database.db, loadConfig(WITH_KEYS), {
+        purpose: 'agent',
+        modelId: 'deepseek-flash',
+        messages: [{ role: 'user', content: '测试' }],
+      }),
+    ).rejects.toMatchObject({ code: 'BUDGET_EXCEEDED' })
+    expect(request).not.toHaveBeenCalled()
+  })
 })

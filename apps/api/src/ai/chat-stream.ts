@@ -188,3 +188,57 @@ export async function readAnthropicStream(
   }
   throw new Error('模型响应流提前结束')
 }
+
+export interface ResponsesResult {
+  status?: string
+  error?: unknown
+  output?: { type: string; content?: { type: string; text?: string; refusal?: string }[] }[]
+  usage?: { input_tokens?: number; output_tokens?: number }
+}
+
+export async function readResponsesStream(
+  response: Response,
+  onText: OnText,
+): Promise<ResponsesResult> {
+  let emitted = false
+  for await (const data of eventData(response)) {
+    if (data === '[DONE]') break
+    const event = JSON.parse(data) as {
+      type: string
+      delta?: string
+      response?: ResponsesResult
+    }
+    switch (event.type) {
+      case 'response.output_text.delta':
+      case 'response.refusal.delta':
+        if (typeof event.delta === 'string' && event.delta) {
+          onText(event.delta)
+          emitted = true
+        }
+        break
+      case 'response.completed':
+        if (!event.response) throw new Error('网关缺少完整回复')
+        if (!emitted) {
+          const text = responsesText(event.response)
+          if (text) onText(text)
+        }
+        return event.response
+      case 'error':
+      case 'response.failed':
+      case 'response.incomplete':
+        throw new Error('公司网关中断了回复')
+    }
+  }
+  throw new Error('公司网关响应流提前结束')
+}
+
+export function responsesText(result: ResponsesResult): string {
+  return (result.output ?? [])
+    .flatMap((item) => (item.type === 'message' ? (item.content ?? []) : []))
+    .map((content) => {
+      if (content.type === 'output_text') return content.text ?? ''
+      if (content.type === 'refusal') return content.refusal ?? ''
+      return ''
+    })
+    .join('')
+}

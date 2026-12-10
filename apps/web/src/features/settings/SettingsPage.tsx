@@ -1,11 +1,13 @@
 import type { AiModel, AiPurpose, AiSettings } from '@store/shared'
 import { ErrorMessage } from '../../components/ErrorMessage.tsx'
+import { BudgetLimit } from './BudgetLimit.tsx'
+import { CompanyGatewaySettings } from './CompanyGatewaySettings.tsx'
 import { useAiOverview, useUpdateAiSettings } from './queries.ts'
 
 const NONE = ''
 
 function price(model: AiModel): string {
-  if (!model.price) return '不收费'
+  if (!model.price) return model.provider === 'local' ? '不收费' : '费用以公司网关为准'
   return `输入 ${model.price.inputCny} 元 / 输出 ${model.price.outputCny} 元（每百万 token）`
 }
 
@@ -87,7 +89,7 @@ export function SettingsPage() {
     <main className="page settings-page">
       <header className="page-header">
         <h1>设置</h1>
-        <p>全站设置，修改后立即保存</p>
+        <p>配置由当前工作台统一使用</p>
       </header>
       <ErrorMessage error={overview.error ?? update.error} />
       {!data && !overview.error && <p className="notice">正在加载…</p>}
@@ -96,16 +98,23 @@ export function SettingsPage() {
           <section className="wb-card settings-section" aria-label="AI 模型">
             <h2>AI 模型</h2>
             <p className="hint">
-              全站统一；密钥只保存在服务器的环境变量里（DEEPSEEK_API_KEY、DASHSCOPE_API_KEY），
-              没有密钥的模型不会出现在列表中。境外模型须另行开启。
+              这里选择设计助理和平面识别使用的模型。模型配置好后会出现在列表中。
             </p>
+            {data.companyGateway && <CompanyGatewaySettings gateway={data.companyGateway} />}
+            {data.companyGateway?.editable && <BudgetLimit limitCny={budget.limitCny} />}
             <Choice
               id="agentModel"
               label="Agent"
-              hint="第三期的对话助手所用的模型。"
+              hint="用于工作台的设计助理。"
               models={models.filter(can('agent'))}
               value={settings.agentModel}
-              empty="还没有可用的模型：请在服务器配置 DeepSeek 或通义千问的密钥。"
+              empty={
+                data.companyGateway?.editable
+                  ? data.companyGateway.hasKey && !data.companyGateway.hasRuleIndex
+                    ? '网关已保存，接入规则资料后即可选用。'
+                    : '请先在上方填写公司网关配置。'
+                  : '还没有可用的模型：请在服务器配置 DeepSeek 或通义千问的密钥。'
+              }
               disabled={busy}
               onChange={(v) => v && update.mutate({ agentModel: v })}
             />
@@ -181,8 +190,7 @@ export function SettingsPage() {
                 : '。'}
             </p>
             <p className="hint">
-              Agent 与平面识别共用；每次调用按模型报告的 token 数计费（单价为估算，见
-              apps/api/src/ai/models.ts）。总额由服务器的 AI_DAILY_BUDGET_CNY 设定。
+              设计助理和平面识别共用额度。已有单价的模型按使用量估算，公司网关的实际费用和限额以网关为准。
             </p>
           </section>
         </>

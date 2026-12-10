@@ -5,7 +5,13 @@ export const AI_PURPOSES = ['agent', 'recognition'] as const
 export const AiPurposeSchema = z.enum(AI_PURPOSES)
 export type AiPurpose = z.infer<typeof AiPurposeSchema>
 
-export const AI_PROVIDERS = ['local', 'deepseek', 'dashscope', 'anthropic'] as const
+export const AI_PROVIDERS = [
+  'local',
+  'deepseek',
+  'dashscope',
+  'anthropic',
+  'company-gateway',
+] as const
 export const AiProviderSchema = z.enum(AI_PROVIDERS)
 
 /** A model the user may pick. Only models with a configured key (and overseas ones when switched on) are listed. */
@@ -51,10 +57,45 @@ export const AiBudgetSchema = z.object({
   exceeded: z.boolean(),
 })
 export type AiBudget = z.infer<typeof AiBudgetSchema>
+export const AiBudgetUpdateSchema = z.strictObject({
+  limitCny: z.number().min(0).max(100000).multipleOf(0.01),
+})
+
+const GatewayModelSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(160)
+  .regex(/^[A-Za-z0-9._:/-]+$/, '模型 ID 只能包含字母、数字和 . _ : / -')
+
+export const CompanyGatewaySchema = z.object({
+  baseUrl: z.string(),
+  model: z.string(),
+  hasKey: z.boolean(),
+  hasRuleIndex: z.boolean(),
+  editable: z.boolean(),
+})
+export type CompanyGateway = z.infer<typeof CompanyGatewaySchema>
+
+export const CompanyGatewayUpdateSchema = z
+  .object({
+    baseUrl: z.string().trim().min(1).max(300),
+    model: GatewayModelSchema,
+    apiKey: z
+      .string()
+      .trim()
+      .min(1)
+      .max(2048)
+      .regex(/^[\x21-\x7e]+$/, 'API Key 必须是无空白的字符')
+      .optional(),
+  })
+  .strict()
+export type CompanyGatewayUpdate = z.output<typeof CompanyGatewayUpdateSchema>
 
 export const AiOverviewSchema = z.object({
   models: z.array(AiModelSchema),
   settings: AiSettingsSchema,
   budget: AiBudgetSchema,
+  companyGateway: CompanyGatewaySchema.optional(),
 })
 export type AiOverview = z.infer<typeof AiOverviewSchema>

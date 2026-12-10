@@ -4,7 +4,7 @@ import type { Database } from '@store/database'
 import type { AiPurpose, AiSettings, AiSettingsUpdate } from '@store/shared'
 import type { AppConfig } from '../config/env.ts'
 import { AppError } from '../lib/app-error.ts'
-import { LOCAL_MODEL_ID, availableModels, findModel } from './models.ts'
+import { LOCAL_MODEL_ID, SI_RULES_MODEL_ID, availableModels, findModel } from './models.ts'
 import type { ModelSpec } from './models.ts'
 
 const { appSettings } = schema
@@ -62,7 +62,9 @@ export async function readSettings(db: Database, ai: AppConfig['ai']): Promise<A
     agentModel:
       typeof agent === 'string' && agentModels.some((m) => m.id === agent)
         ? agent
-        : firstOf(AGENT_ORDER, agentModels),
+        : agent === SI_RULES_MODEL_ID
+          ? null
+          : firstOf(AGENT_ORDER, agentModels),
     recognitionModel,
     // An explicit null means "no fallback" and is kept.
     recognitionFallback:
