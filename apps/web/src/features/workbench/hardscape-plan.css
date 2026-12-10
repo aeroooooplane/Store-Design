@@ -1,0 +1,44 @@
+.wb-right:has(> .hardscape-card) {
+  scroll-padding-bottom: 64px;
+}
+
+.hardscape-ceiling-panel,
+.hardscape-ceiling-edge,
+.hardscape-plan-hit {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.hardscape-ceiling-panel,
+.hardscape-ceiling-edge {
+  pointer-events: none;
+  stroke: var(--muted);
+  stroke-dasharray: 5 4;
+  stroke-width: 1px;
+}
+
+.hardscape-ceiling-edge[data-selected],
+.facade-plan-span[data-selected] {
+  stroke: #b8750b;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.hardscape-plan-hit {
+  outline: none;
+  stroke: transparent;
+  stroke-width: 12px;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.hardscape-plan-hit:focus-visible {
+  stroke: #b8750b;
+  stroke-width: 3px;
+}
+
+/* Commit-on-blur must not move Save out from under the pointer. */
+.hardscape-facade-review {
+  min-height: 3em;
+  margin: 8px 0;
+}

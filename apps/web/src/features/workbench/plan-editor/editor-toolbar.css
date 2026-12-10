@@ -1,0 +1,12 @@
+.editor-toolbar > .save-state {
+  margin-left: 0;
+}
+.editor-wall-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.editor-wall-actions > button {
+  white-space: nowrap;
+}

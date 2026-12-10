@@ -1,0 +1,522 @@
+[
+  {
+    "key": "asset-408124",
+    "assetId": "asset-408124",
+    "name": "1.8米普通中岛桌",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI1.0/1800mm普通中岛桌_产品陈列A__asset-408124/效果图.png",
+    "sourceSha256": "4349b72f1646ac444b75a9529d6dbfc97bf80485fbb8ebf2fd2715bca6e23ab7",
+    "catalogSha256": "4349b72f1646ac444b75a9529d6dbfc97bf80485fbb8ebf2fd2715bca6e23ab7"
+  },
+  {
+    "key": "asset-666964",
+    "assetId": "asset-666964",
+    "name": "1.8米开箱储物柜",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI1.0/1800mm开箱储物柜_含2把白色高脚凳__asset-666964/效果图.png",
+    "sourceSha256": "6cf1c74543ec4f618632f99e5e4bd5c9590b9fa0cd21f6fa03a3bcecf0852a3f",
+    "catalogSha256": "6cf1c74543ec4f618632f99e5e4bd5c9590b9fa0cd21f6fa03a3bcecf0852a3f"
+  },
+  {
+    "key": "asset-1788391",
+    "assetId": "asset-1788391",
+    "name": "1.8米普通开箱桌",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI1.0/1800mm普通开箱桌_含4把白色高脚凳__asset-1788391/效果图.png",
+    "sourceSha256": "c9606ebf3b0eead912153f3196d6c62565eff2c04a15a54dde7c3ec3613d7b90",
+    "catalogSha256": "c9606ebf3b0eead912153f3196d6c62565eff2c04a15a54dde7c3ec3613d7b90"
+  },
+  {
+    "key": "asset-2360478",
+    "assetId": "asset-2360478",
+    "name": "1.8米边桌收银柜",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI1.0/边桌收银柜_1800mm变体_带电脑__asset-2360478/效果图.png",
+    "sourceSha256": "3e310b11ba05d41d6c866f9e01a7ceb5c61f293d68dfb658139eae9ff9c814f2",
+    "catalogSha256": "3e310b11ba05d41d6c866f9e01a7ceb5c61f293d68dfb658139eae9ff9c814f2"
+  },
+  {
+    "key": "asset-24488377",
+    "assetId": "asset-24488377",
+    "name": "1.8米收银台",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI1.0/收银台_白色圆角_约1942mm变体__asset-24488377/效果图.png",
+    "sourceSha256": "29e85abadb69fab57326ea29de50b3a468373ad95908d7b96bafb73a8bb62288",
+    "catalogSha256": "29e85abadb69fab57326ea29de50b3a468373ad95908d7b96bafb73a8bb62288"
+  },
+  {
+    "key": "asset-2595882",
+    "assetId": "asset-2595882",
+    "name": "1.2米配件柜",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI1.0/1200mm配件柜_浅灰款__asset-2595882/效果图.png",
+    "sourceSha256": "a0a398c63701aa6f93c849fe6a5d91ddcfb37723ec39d41ef1d7ce9d4cfeccb3",
+    "catalogSha256": "a0a398c63701aa6f93c849fe6a5d91ddcfb37723ec39d41ef1d7ce9d4cfeccb3"
+  },
+  {
+    "key": "asset-323015",
+    "assetId": "asset-323015",
+    "name": "1.6米配件柜",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI1.0/1600mm配件柜_浅灰款__asset-323015/效果图.png",
+    "sourceSha256": "a551408c2e69590485051a506e1e637c16dff9055c9ee62a7119b8661b566512",
+    "catalogSha256": "a551408c2e69590485051a506e1e637c16dff9055c9ee62a7119b8661b566512"
+  },
+  {
+    "key": "asset-34320268",
+    "assetId": "asset-34320268",
+    "name": "1.8米边桌配件柜",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI1.0/1800mm边桌配件柜_带托盘及背面画面__asset-34320268/效果图.png",
+    "sourceSha256": "d9578acdfb45c846383383a8e21bd040801171420faefcfcaf5d1bc49ec01271",
+    "catalogSha256": "d9578acdfb45c846383383a8e21bd040801171420faefcfcaf5d1bc49ec01271"
+  },
+  {
+    "key": "asset-752992",
+    "assetId": "asset-752992",
+    "name": "1.8米边桌储物柜",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI1.0/1800mm边桌储物柜_带托盘及背面画面__asset-752992/效果图.png",
+    "sourceSha256": "c35a61aa4b8bf0418abc322292157715edb108b8fd28f7bfb80d137a2ab53443",
+    "catalogSha256": "c35a61aa4b8bf0418abc322292157715edb108b8fd28f7bfb80d137a2ab53443"
+  },
+  {
+    "key": "asset-90000002",
+    "assetId": "asset-90000002",
+    "name": "培训坐凳",
+    "market": null,
+    "source": "apps/web/src/features/workbench/seating-thumbnails/asset-90000002.webp",
+    "sourceSha256": "38354971e55d03546b4f3bc0625c759f13eac80e4e99eae18f3a3563f9c64799",
+    "catalogSha256": null
+  },
+  {
+    "key": "asset-569180",
+    "assetId": "asset-569180",
+    "name": "培训坐凳组合",
+    "market": null,
+    "source": "apps/web/src/features/workbench/seating-thumbnails/asset-569180.webp",
+    "sourceSha256": "e05b7dfb67c42faa83aba295c00432565705f9fe7c2d266bc7742ad7f5825397",
+    "catalogSha256": null
+  },
+  {
+    "key": "asset-3356837",
+    "assetId": "asset-3356837",
+    "name": "双人沙发",
+    "market": null,
+    "source": "资源库/04_模型库/非标陈列/休闲沙发_黑色双人款_2000mm__asset-3356837/预览.jpg",
+    "sourceSha256": "4467a4528e6ca7fe72248904b8266198d28fd9a8d0f9e9bd20aa1ab15f0bec24",
+    "catalogSha256": "4467a4528e6ca7fe72248904b8266198d28fd9a8d0f9e9bd20aa1ab15f0bec24"
+  },
+  {
+    "key": "asset-2587726",
+    "assetId": "asset-2587726",
+    "name": "43寸电子水牌",
+    "market": null,
+    "source": "资源库/04_模型库/信息化物料/电子水牌_43寸_H1650__asset-2587726/效果图.png",
+    "sourceSha256": "eb838a28737c0e1534172b1e0132b86a29f7567b2aa63c42218773948f7eda4c",
+    "catalogSha256": "eb838a28737c0e1534172b1e0132b86a29f7567b2aa63c42218773948f7eda4c"
+  },
+  {
+    "key": "asset-11479197",
+    "assetId": "asset-11479197",
+    "name": "75寸广告机",
+    "market": null,
+    "source": "资源库/04_模型库/信息化物料/广告机_75寸横屏_无人机画面__asset-11479197/预览.jpg",
+    "sourceSha256": "d7e38bffdc7d61327299fca03ca62e1a54d48fe6cc767c4881f7a7b72a49e7fc",
+    "catalogSha256": "d7e38bffdc7d61327299fca03ca62e1a54d48fe6cc767c4881f7a7b72a49e7fc",
+    "cutoutPolygons": [
+      [
+        [0.0234375, 0.19921875],
+        [0.98046875, 0.2109375],
+        [0.89453125, 0.578125],
+        [0.11328125, 0.5703125]
+      ],
+      [
+        [0.2109375, 0.83984375],
+        [0.7890625, 0.85546875],
+        [0.78515625, 0.875],
+        [0.203125, 0.86328125]
+      ]
+    ]
+  },
+  {
+    "key": "asset-90000003",
+    "assetId": "asset-90000003",
+    "name": "灯箱",
+    "market": null,
+    "source": "data/files/catalog-artwork/lightbox-a1.png",
+    "sourceSha256": "8b6d19a8fe3618a8154a2c9946a0df1c546f9eb8786082040ac168b39f338bea",
+    "catalogSha256": "8b6d19a8fe3618a8154a2c9946a0df1c546f9eb8786082040ac168b39f338bea",
+    "preserveWhite": true
+  },
+  {
+    "key": "asset-90000111-domestic",
+    "assetId": "asset-90000111",
+    "name": "徕卡墙组合 1200",
+    "market": "domestic",
+    "source": "apps/web/src/features/workbench/signage-thumbnails/asset-90000111-domestic.webp",
+    "sourceSha256": "dc1a1481f785bcfbf218a641cfb439c8a60519b36ba87ea3657f124bcf9cea0f",
+    "catalogSha256": null
+  },
+  {
+    "key": "asset-90000112-domestic",
+    "assetId": "asset-90000112",
+    "name": "徕卡墙组合 1990",
+    "market": "domestic",
+    "source": "apps/web/src/features/workbench/signage-thumbnails/asset-90000112-domestic.webp",
+    "sourceSha256": "cd790f8e486cdaa86fc4eaccda31d41a1b3aed859a90bd9b5ace6cd66b058c49",
+    "catalogSha256": null
+  },
+  {
+    "key": "asset-90000113-domestic",
+    "assetId": "asset-90000113",
+    "name": "徕卡墙组合 3000",
+    "market": "domestic",
+    "source": "apps/web/src/features/workbench/signage-thumbnails/asset-90000113-domestic.webp",
+    "sourceSha256": "d82548a48799647b9b39b7d398abb1680fa5348fcdab681688c4541682a7a0cf",
+    "catalogSha256": null
+  },
+  {
+    "key": "asset-20533337-domestic",
+    "assetId": "asset-20533337",
+    "name": "影石 Insta360",
+    "market": "domestic",
+    "source": "apps/web/src/features/workbench/signage-thumbnails/asset-20533337-domestic.webp",
+    "sourceSha256": "cdd1bfc416e7dfc5e7a095411a3ab543629901a7630bda236ab62f794508e367",
+    "catalogSha256": null,
+    "wordmarkWhiteMatte": true
+  },
+  {
+    "key": "asset-33868330-domestic",
+    "assetId": "asset-33868330",
+    "name": "影石 Insta360 始于敢想",
+    "market": "domestic",
+    "source": "apps/web/src/features/workbench/signage-thumbnails/asset-33868330-domestic.webp",
+    "sourceSha256": "d63842d752ee837e9b487d5d91ea04d4196efcde585890aa98003ad727d598e3",
+    "catalogSha256": null,
+    "wordmarkWhiteMatte": true
+  },
+  {
+    "key": "asset-11483499-domestic",
+    "assetId": "asset-11483499",
+    "name": "影翎 ANTIGRAVITY",
+    "market": "domestic",
+    "source": "apps/web/src/features/workbench/signage-thumbnails/asset-11483499-domestic.webp",
+    "sourceSha256": "00a567a6e0f204feb58101255ea4a9d6e43eb4bfb9e761d49f7a1a4af9dbfda6",
+    "catalogSha256": null,
+    "wordmarkWhiteMatte": true
+  },
+  {
+    "key": "asset-90000004-domestic",
+    "assetId": "asset-90000004",
+    "name": "自定义LOGO",
+    "market": "domestic",
+    "source": "apps/web/src/features/workbench/signage-thumbnails/custom-logo.svg",
+    "sourceSha256": "27b6ecd2aa36f0512796f9135305fe1f8b288e5682d8dbc5b39f66319dd9c27f",
+    "catalogSha256": null,
+    "wordmarkWhiteMatte": true,
+    "keepDisplayScale": true
+  },
+  {
+    "key": "asset-1567211",
+    "assetId": "asset-1567211",
+    "name": "柯基犬道具",
+    "market": null,
+    "source": "资源库/04_模型库/非标陈列/橱窗场景道具_柯基犬_带运动相机__asset-1567211/预览.jpg",
+    "sourceSha256": "0213722c6c46507d7a907299a74649b3d6ce26d6392faa0cf0530c46dd9417fe",
+    "catalogSha256": "0213722c6c46507d7a907299a74649b3d6ce26d6392faa0cf0530c46dd9417fe"
+  },
+  {
+    "key": "asset-40808068",
+    "assetId": "asset-40808068",
+    "name": "骑行模特组合",
+    "market": null,
+    "source": "资源库/04_模型库/非标陈列/橱窗场景道具_骑行模特及自行车_非标组合__asset-40808068/预览.jpg",
+    "sourceSha256": "188b3de3f8a11fcc8337794e77f82a515da55a083d131d8df5a00cd254306b39",
+    "catalogSha256": "188b3de3f8a11fcc8337794e77f82a515da55a083d131d8df5a00cd254306b39"
+  },
+  {
+    "key": "asset-1688589",
+    "assetId": "asset-1688589",
+    "name": "赛车服模特",
+    "market": null,
+    "source": "资源库/04_模型库/非标陈列/橱窗模特_头盔赛车服人台__asset-1688589/预览.jpg",
+    "sourceSha256": "b82df0cd33515769229c3d17303c177f0e7e54266d790c226636d1cec101fe5b",
+    "catalogSha256": "b82df0cd33515769229c3d17303c177f0e7e54266d790c226636d1cec101fe5b"
+  },
+  {
+    "key": "asset-40888228",
+    "assetId": "asset-40888228",
+    "name": "岩石道具组合",
+    "market": null,
+    "source": "资源库/04_模型库/非标陈列/橱窗场景道具_橙色岩石_双组_非标组合__asset-40888228/预览.jpg",
+    "sourceSha256": "5fe3474a2c06b41faa5cf09d270bd6de694b479a40c376fb9c6465e4266f1c35",
+    "catalogSha256": "5fe3474a2c06b41faa5cf09d270bd6de694b479a40c376fb9c6465e4266f1c35"
+  },
+  {
+    "key": "asset-90000607",
+    "assetId": "asset-90000607",
+    "name": "MM93 × Insta360 赛车",
+    "market": null,
+    "source": "apps/web/src/features/workbench/other-thumbnails/asset-90000607.webp",
+    "sourceSha256": "eac18692b328975b39464aad09780d4ef7ae4d204561c230ca1c1f53d32bc17c",
+    "catalogSha256": null
+  },
+  {
+    "key": "asset-1691382",
+    "assetId": "asset-1691382",
+    "name": "X3相机放大模型",
+    "market": null,
+    "source": "资源库/04_模型库/非标陈列/产品放大模型_X3相机__asset-1691382/预览.jpg",
+    "sourceSha256": "c802b99979d651dca65bf2e64ddf66909acd138d2e465bea02f76ac3abd36915",
+    "catalogSha256": "c802b99979d651dca65bf2e64ddf66909acd138d2e465bea02f76ac3abd36915"
+  },
+  {
+    "key": "asset-90000606",
+    "assetId": "asset-90000606",
+    "name": "X6 橱窗模型",
+    "market": null,
+    "source": "apps/web/src/features/workbench/other-thumbnails/asset-90000606.webp",
+    "sourceSha256": "a08e936d1810cbe2391ea77c3231d98e2a0c337573fc64a2848b224b44e1adea",
+    "catalogSha256": null
+  },
+  {
+    "key": "asset-90000111-overseas",
+    "assetId": "asset-90000111",
+    "name": "徕卡墙组合 1200",
+    "market": "overseas",
+    "source": "apps/web/src/features/workbench/signage-thumbnails/asset-90000111-overseas.webp",
+    "sourceSha256": "2437b896ec3f67370c3bf79fc4ef6a49a19b6d6e33d0909cd28161e64ae04186",
+    "catalogSha256": null
+  },
+  {
+    "key": "asset-90000112-overseas",
+    "assetId": "asset-90000112",
+    "name": "徕卡墙组合 1990",
+    "market": "overseas",
+    "source": "apps/web/src/features/workbench/signage-thumbnails/asset-90000112-overseas.webp",
+    "sourceSha256": "c982b5841b55f6e557840c6d3880c1c6dd068568a87883b750a2467a3035b407",
+    "catalogSha256": null
+  },
+  {
+    "key": "asset-90000113-overseas",
+    "assetId": "asset-90000113",
+    "name": "徕卡墙组合 3000",
+    "market": "overseas",
+    "source": "apps/web/src/features/workbench/signage-thumbnails/asset-90000113-overseas.webp",
+    "sourceSha256": "1c4b48d318cf90eb005691245904d0f3afbfd6fec9454db861d3596a7210019a",
+    "catalogSha256": null
+  },
+  {
+    "key": "asset-20533337-overseas",
+    "assetId": "asset-20533337",
+    "name": "Insta360",
+    "market": "overseas",
+    "source": "apps/web/src/features/workbench/signage-thumbnails/asset-20533337-overseas.webp",
+    "sourceSha256": "b3e1cc6bc58ba57ab98bc004ee626acbfa5122976625a83c6b090cc10af54326",
+    "catalogSha256": null,
+    "wordmarkWhiteMatte": true
+  },
+  {
+    "key": "asset-33868330-overseas",
+    "assetId": "asset-33868330",
+    "name": "Insta360 Think Bold",
+    "market": "overseas",
+    "source": "apps/web/src/features/workbench/signage-thumbnails/asset-33868330-overseas.webp",
+    "sourceSha256": "98ff46dd7878c97d4b9c1d73591bd75bb39e1ee6dc643174e999ce4607bbfcec",
+    "catalogSha256": null,
+    "wordmarkWhiteMatte": true
+  },
+  {
+    "key": "asset-11483499-overseas",
+    "assetId": "asset-11483499",
+    "name": "ANTIGRAVITY",
+    "market": "overseas",
+    "source": "apps/web/src/features/workbench/signage-thumbnails/asset-11483499-overseas.webp",
+    "sourceSha256": "2477b64fdbbad3a59e377dcd9b42a7974c77f632cf4bc2973ab319723cf6a60d",
+    "catalogSha256": null,
+    "wordmarkWhiteMatte": true
+  },
+  {
+    "key": "asset-90000004-overseas",
+    "assetId": "asset-90000004",
+    "name": "自定义LOGO",
+    "market": "overseas",
+    "source": "apps/web/src/features/workbench/signage-thumbnails/custom-logo.svg",
+    "sourceSha256": "27b6ecd2aa36f0512796f9135305fe1f8b288e5682d8dbc5b39f66319dd9c27f",
+    "catalogSha256": null,
+    "wordmarkWhiteMatte": true,
+    "keepDisplayScale": true
+  },
+  {
+    "key": "asset-36882381",
+    "assetId": "asset-36882381",
+    "name": "0.6米产品展示台",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/产品展示台_600mm方台_空台_非标延展__asset-36882381/预览.jpg",
+    "sourceSha256": "5d7e8d32849eaeffc4c506717b33dede43dbe8b299303e42ff3e84cb6fedb65c",
+    "catalogSha256": "5d7e8d32849eaeffc4c506717b33dede43dbe8b299303e42ff3e84cb6fedb65c"
+  },
+  {
+    "key": "asset-37747691",
+    "assetId": "asset-37747691",
+    "name": "0.6米产品展示台",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/产品展示台_600mm方台_ANTIGRAVITY_非标延展__asset-37747691/预览.jpg",
+    "sourceSha256": "d5a630bdfa099e4e8df2c36c07d35dbf4545018dc536dcd66385b7a75f880ded",
+    "catalogSha256": "d5a630bdfa099e4e8df2c36c07d35dbf4545018dc536dcd66385b7a75f880ded"
+  },
+  {
+    "key": "asset-37747692",
+    "assetId": "asset-37747692",
+    "name": "0.6米产品展示台",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/产品展示台_600mm方台_X5_非标延展__asset-37747692/预览.jpg",
+    "sourceSha256": "f44b3399cb66f50d0895eb5f7927478a1292390a3867487f83790b319b4989d4",
+    "catalogSha256": "f44b3399cb66f50d0895eb5f7927478a1292390a3867487f83790b319b4989d4"
+  },
+  {
+    "key": "asset-37747693",
+    "assetId": "asset-37747693",
+    "name": "0.6米产品展示台",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/产品展示台_600mm方台_GOULTRA_非标延展__asset-37747693/预览.jpg",
+    "sourceSha256": "ca4a41022f0b1570bbfe0d8b64f9a31595b5a45d3c85eeff679bfb2fc06b9933",
+    "catalogSha256": "ca4a41022f0b1570bbfe0d8b64f9a31595b5a45d3c85eeff679bfb2fc06b9933"
+  },
+  {
+    "key": "asset-41053706",
+    "assetId": "asset-41053706",
+    "name": "1.8米亮脚中岛桌",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/1.8米亮脚中岛桌_带产品托盘__asset-41053706/效果图.png",
+    "sourceSha256": "f01967437852bc18296c9db88a8146a1e719af49cda981c47d86353df98cb16d",
+    "catalogSha256": "f01967437852bc18296c9db88a8146a1e719af49cda981c47d86353df98cb16d"
+  },
+  {
+    "key": "asset-24312623",
+    "assetId": "asset-24312623",
+    "name": "1.8米普通中岛桌",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/1.8米普通中岛桌_产品陈列A__asset-24312623/效果图.png",
+    "sourceSha256": "6af88d09e82e22614a9e6dd20cc27f99f82b6bd0d0fe652225cb307f2ecc028a",
+    "catalogSha256": "6af88d09e82e22614a9e6dd20cc27f99f82b6bd0d0fe652225cb307f2ecc028a"
+  },
+  {
+    "key": "asset-16510684",
+    "assetId": "asset-16510684",
+    "name": "试飞台",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/试飞台_直径800_H921变体__asset-16510684/预览.jpg",
+    "sourceSha256": "defff53f295b434926c3e08c6454c27d98d21edf1bd54daa87793d5fb903706d",
+    "catalogSha256": "defff53f295b434926c3e08c6454c27d98d21edf1bd54daa87793d5fb903706d"
+  },
+  {
+    "key": "asset-41277543",
+    "assetId": "asset-41277543",
+    "name": "1.8米亮脚开箱桌",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/1.8米亮脚开箱桌_含4把黑色高脚凳__asset-41277543/效果图.png",
+    "sourceSha256": "887b5dd8ccd61a6cd13c6bd232bb5b14a9faeccbfa84d81219a08b2e0af2c0bb",
+    "catalogSha256": "887b5dd8ccd61a6cd13c6bd232bb5b14a9faeccbfa84d81219a08b2e0af2c0bb"
+  },
+  {
+    "key": "asset-16469753",
+    "assetId": "asset-16469753",
+    "name": "1.8米普通开箱桌",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/1.8米普通开箱桌_含4把黑色高脚凳__asset-16469753/效果图.png",
+    "sourceSha256": "9d216ef430b6699ad1c870286651889aa1250208c35ac4d1417977e7cea8f72b",
+    "catalogSha256": "9d216ef430b6699ad1c870286651889aa1250208c35ac4d1417977e7cea8f72b"
+  },
+  {
+    "key": "asset-33819654",
+    "assetId": "asset-33819654",
+    "name": "1.8米收银边柜",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/1.8米收银边柜_单操作垫_未配电脑__asset-33819654/效果图.png",
+    "sourceSha256": "d1008d9ae5290dcec8b7805b338af76f977f6022c29ee6e4510b9805c6cad768",
+    "catalogSha256": "d1008d9ae5290dcec8b7805b338af76f977f6022c29ee6e4510b9805c6cad768"
+  },
+  {
+    "key": "asset-24432224",
+    "assetId": "asset-24432224",
+    "name": "1.8米收银桌(左)",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/1.8米收银桌(左)_带电脑__asset-24432224/效果图.png",
+    "sourceSha256": "768aea8d84a801aff2e72598e799121455005fab6c11eeec72b4d047eff20bb2",
+    "catalogSha256": "768aea8d84a801aff2e72598e799121455005fab6c11eeec72b4d047eff20bb2"
+  },
+  {
+    "key": "asset-34327615",
+    "assetId": "asset-34327615",
+    "name": "1.2米配件柜",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/1.2米配件柜_骑行画面款__asset-34327615/效果图.png",
+    "sourceSha256": "23e78c49eb19410d39e7004d00caa7817dbb1b9cb064d975d5fb438845c1a2fc",
+    "catalogSha256": "23e78c49eb19410d39e7004d00caa7817dbb1b9cb064d975d5fb438845c1a2fc"
+  },
+  {
+    "key": "asset-36890994",
+    "assetId": "asset-36890994",
+    "name": "2.4米配件柜（场景）",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/2.4米配件柜(场景)_带原模型顶部标签__asset-36890994/效果图.png",
+    "sourceSha256": "8ac97c652bde604b861e0f51b809e7434c539d81f5efc4a4afbd8a72e25045fb",
+    "catalogSha256": "8ac97c652bde604b861e0f51b809e7434c539d81f5efc4a4afbd8a72e25045fb"
+  },
+  {
+    "key": "asset-36887885",
+    "assetId": "asset-36887885",
+    "name": "2.4米配件柜（AVBU）",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/2.4米配件柜(AVBU)_带原模型顶部标签__asset-36887885/效果图.png",
+    "sourceSha256": "d26a648c1558b42cf916a3d2e25f989c0e138310cd0d6a98662aaeacd7ed0ab5",
+    "catalogSha256": "d26a648c1558b42cf916a3d2e25f989c0e138310cd0d6a98662aaeacd7ed0ab5"
+  },
+  {
+    "key": "asset-15903179",
+    "assetId": "asset-15903179",
+    "name": "3.6米配件柜",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/3.6米配件柜_陈列变体A__asset-15903179/效果图.png",
+    "sourceSha256": "ad04f01a4f2caf89c3bddba6262d23560ddb08ff887d8437b778a068e4a6ce74",
+    "catalogSha256": "ad04f01a4f2caf89c3bddba6262d23560ddb08ff887d8437b778a068e4a6ce74"
+  },
+  {
+    "key": "asset-33660153",
+    "assetId": "asset-33660153",
+    "name": "1.8米配件边柜(带托盘)",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/1.8米配件边柜(带托盘)_产品陈列款__asset-33660153/效果图.png",
+    "sourceSha256": "663b285cedf90270d64c87a07965fb6eb1bd367fad2cec8b1a6d8d76b9055fc8",
+    "catalogSha256": "663b285cedf90270d64c87a07965fb6eb1bd367fad2cec8b1a6d8d76b9055fc8"
+  },
+  {
+    "key": "asset-28192911",
+    "assetId": "asset-28192911",
+    "name": "1.8米配件边柜（无托盘）",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/1.8米配件边柜(H1.3米)_背面品牌字__asset-28192911/效果图.png",
+    "sourceSha256": "13253e9c90913361de3b30bd104e6152ee124d78dadb18988e4eb8841f3328ff",
+    "catalogSha256": "13253e9c90913361de3b30bd104e6152ee124d78dadb18988e4eb8841f3328ff"
+  },
+  {
+    "key": "asset-90000005",
+    "assetId": "asset-90000005",
+    "name": "字母凳",
+    "market": null,
+    "source": "apps/web/src/features/workbench/seating-thumbnails/asset-90000005.webp",
+    "sourceSha256": "299b1131719921cbf09856ce22d7e4216b31f0633be3fd237f65d8eba59ff370",
+    "catalogSha256": null
+  },
+  {
+    "key": "asset-15903874",
+    "assetId": "asset-15903874",
+    "name": "字母凳组合",
+    "market": null,
+    "source": "apps/web/src/features/workbench/seating-thumbnails/asset-15903874.webp",
+    "sourceSha256": "eb9aef319febc3f3fd2eedc56e57734c010daa988ff7abf8b2c9c0fae0f1a6da",
+    "catalogSha256": null
+  }
+]

@@ -35,12 +35,20 @@ export function SpaceCaptureEditor({
   useEffect(() => {
     settings.current = { name, onSubmit }
   }, [name, onSubmit])
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const root = document.documentElement
+    const theme = new MutationObserver(() => {
+      channel.current?.postMessage({
+        type: 'interface-theme',
+        dark: root.hasAttribute('data-workbench-dark'),
+      })
+    })
+    theme.observe(root, { attributeFilter: ['data-workbench-dark'] })
+    return () => {
+      theme.disconnect()
       channel.current?.close()
-    },
-    [],
-  )
+    }
+  }, [])
 
   function sendResult(port: MessagePort, error?: string) {
     port.postMessage({ type: 'submission-finished', error })
@@ -79,8 +87,9 @@ export function SpaceCaptureEditor({
     targetWindow.postMessage(
       {
         type: 'store-space-capture',
+        dark: document.documentElement.hasAttribute('data-workbench-dark'),
         submitLabel,
-        state: { ...source.sketch, ortho: false },
+        state: source.sketch,
         preserveOpenings: initial !== undefined,
         fixedObstacles: source.fixedObstacles.map(({ obstacle }) =>
           obstacle.polygon.map(([x, z]) => [x * 1000, z * 1000]),

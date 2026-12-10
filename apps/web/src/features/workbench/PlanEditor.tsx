@@ -53,6 +53,7 @@ import {
 } from './editor-state.ts'
 import type { ModelPlacementClick } from './editor-state.ts'
 import { PlanView } from './PlanView.tsx'
+import { useHardscapeEdit, usePlanHardscape } from './hardscape-edit.tsx'
 import { EditorToolbar } from './plan-editor/EditorToolbar.tsx'
 import { EMPTY_LAYOUT } from './plan-editor/empty-layout.ts'
 import { floorPlacementProblem, nearbyFurniture } from './plan-editor/floor-placement.ts'
@@ -96,6 +97,8 @@ interface PlanEditorProps {
   assets: Asset[]
   onNodeCreated: (nodeId: string) => void
   onSpaceCopied?: ((nodeId: string) => void) | undefined
+  onEditSpace?: (() => void) | undefined
+  editSpaceDisabled?: boolean | undefined
   onSpaceSiSwitched?: ((nodeId: string) => void) | undefined
   onRegisterSave: (save: (() => Promise<boolean>) | null) => void
   /** Lets the SI switch on the project card swap the props of this step. */
@@ -119,11 +122,15 @@ export function PlanEditor({
   assets,
   onNodeCreated,
   onSpaceCopied,
+  onEditSpace,
+  editSpaceDisabled,
   onSpaceSiSwitched,
   onRegisterSave,
   onRegisterSiSwitch,
 }: PlanEditorProps) {
   const create = useCreateNode(projectId)
+  const hardscape = useHardscapeEdit()
+  const planHardscape = usePlanHardscape(siStyle)
   const startLayout = draft?.layout ?? baseNode.layout ?? EMPTY_LAYOUT
   // Props placed before their model's body was corrected (开箱桌 sized with their stools) open at
   // the body's size; the change is saved with the next edit.
@@ -507,6 +514,8 @@ export function PlanEditor({
             onToggleSpacing={() => setShowSpacing(!showSpacing)}
             drawingFixture={drawingFixture}
             onToggleDrawFixture={toggleFixtureDrawing}
+            onEditSpace={onEditSpace}
+            editSpaceDisabled={editSpaceDisabled}
           />
 
           {saveState === 'conflict' && (
@@ -595,6 +604,7 @@ export function PlanEditor({
                 <Viewer3D
                   ref={viewerRef}
                   space={space}
+                  previewSpace={hardscape?.preview}
                   shopType={shopType}
                   layout={state.layout}
                   assets={assetMap}
@@ -650,14 +660,35 @@ export function PlanEditor({
             >
               <PlanView
                 svgRef={svgRef}
-                space={space}
+                space={hardscape?.preview ?? space}
+                hardscape={
+                  planMain && !drawingFixture && !placement && planHardscape
+                    ? {
+                        ...planHardscape,
+                        onSelect: (kind) => {
+                          dispatch({ type: 'select', id: null })
+                          planHardscape.onSelect(kind)
+                        },
+                      }
+                    : undefined
+                }
                 shopType={shopType}
                 layout={state.layout}
                 issues={issues}
                 assets={assetMap}
                 selectedId={state.selectedId}
-                onItemPointerDown={canEditModels ? onItemPointerDown : undefined}
-                onFixturePointerDown={onFixturePointerDown}
+                onItemPointerDown={
+                  canEditModels
+                    ? (item, event) => {
+                        hardscape?.deselect()
+                        onItemPointerDown(item, event)
+                      }
+                    : undefined
+                }
+                onFixturePointerDown={(fixture, event) => {
+                  hardscape?.deselect()
+                  onFixturePointerDown(fixture, event)
+                }}
                 onResizeHandlePointerDown={canEditModels ? onResizeHandlePointerDown : undefined}
                 onRotateHandlePointerDown={canEditModels ? onRotateHandlePointerDown : undefined}
                 guide={rotationGuide}
@@ -668,7 +699,10 @@ export function PlanEditor({
                   planMain && !drawingFixture && !placement ? onFixtureRotate : undefined
                 }
                 fixturePreview={fixturePreview}
-                onBackgroundPointerDown={() => dispatch({ type: 'select', id: null })}
+                onBackgroundPointerDown={() => {
+                  hardscape?.deselect()
+                  dispatch({ type: 'select', id: null })
+                }}
                 compact={!planMain}
                 spacing={showSpacing}
                 title={`${baseNode.name} 平面`}
@@ -688,6 +722,7 @@ export function PlanEditor({
       }
       right={
         <>
+          {hardscape?.card}
           <div className="wb-card">
             <StagePanel
               title={STAGE_TITLES[stage]}
@@ -724,7 +759,7 @@ export function PlanEditor({
             <ErrorMessage error={actionError} />
           </div>
 
-          {(canEditModels || selectedFixture) && (
+          {!hardscape?.selected && (canEditModels || selectedFixture) && (
             <PropertiesPanel
               layout={state.layout}
               projectId={projectId}

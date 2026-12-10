@@ -1,0 +1,257 @@
+.workbench-theme-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-inline-start: auto;
+  padding: 0;
+  color: var(--muted);
+  touch-action: manipulation;
+}
+
+.workbench-theme-icon-dark,
+:root[data-workbench-dark] .workbench-theme-icon-light {
+  display: none;
+}
+
+:root[data-workbench-dark] .workbench-theme-icon-dark {
+  display: block;
+}
+
+:root[data-workbench-theme-ripple]::view-transition {
+  pointer-events: none;
+}
+
+:root[data-workbench-theme-ripple]::view-transition-group(root) {
+  animation: none;
+}
+
+:root[data-workbench-theme-ripple]::view-transition-old(root),
+:root[data-workbench-theme-ripple]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root[data-workbench-theme-ripple]::view-transition-new(root) {
+  /* The frame loop releases the snapshots after the last click finishes. */
+  animation: workbench-theme-ripple-hold 500ms linear infinite;
+  clip-path: var(--workbench-theme-ripple-clip, circle(0));
+}
+
+@keyframes workbench-theme-ripple-hold {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
+:root[data-workbench-dark] {
+  color-scheme: dark;
+  --canvas: #151515;
+  --paper: #222222;
+  --surface: #303030;
+  --fill-strong: #414141;
+  --ink: #f1efeb;
+  --muted: #b8b5ae;
+  --line: #3b3b3b;
+  --line-soft: #191919;
+  --line-strong: #777570;
+  --accent: var(--brand);
+  --accent-hover: #ffe25c;
+  --accent-soft: #3b3219;
+  --ok: #91d6a9;
+  --ok-soft: #1e3528;
+  --warn: #ffd587;
+  --warn-soft: #392d17;
+  --danger: #ff98a4;
+  --danger-soft: #41252a;
+  --shadow: 0 1px 3px rgb(0 0 0 / 25%);
+  --shadow-pop: 0 10px 30px rgb(0 0 0 / 45%);
+  --directory-row-hover: #30302d;
+}
+
+.app-brand .app-logo-dark,
+:root[data-workbench-dark] .app-logo-light {
+  display: none;
+}
+
+:root[data-workbench-dark] .app-brand .app-logo-dark {
+  display: block;
+}
+
+:root[data-workbench-dark] .app-nav-link.active,
+:root[data-workbench-dark] .workbench-theme-toggle,
+:root[data-workbench-dark] .tag.si-2 {
+  color: var(--brand);
+}
+
+:root[data-workbench-dark] :is(button.primary, a.button.primary),
+:root[data-workbench-dark] ::selection {
+  color: var(--brand-ink);
+}
+
+:root[data-workbench-dark] .agent-dock-toggle {
+  --accent: #fff;
+  --accent-hover: #f1efeb;
+
+  & .brand-face-walls {
+    stroke: currentColor;
+  }
+}
+
+:root[data-workbench-dark] .tabs button[aria-pressed='true'] {
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+
+:root[data-workbench-dark]
+  :is(.directory-page, .display-workspace, .page-workbench, .pilot-layout)
+  :is(input, select, textarea) {
+  border-color: var(--line-strong);
+}
+
+:root[data-workbench-dark] input[type='search'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8b5ae' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21 21-4.34-4.34'/%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3C/svg%3E");
+}
+
+:root[data-workbench-dark] input::placeholder {
+  color: var(--muted);
+}
+
+:root[data-workbench-dark] .directory-menu > summary:hover {
+  background: var(--surface);
+}
+
+:root[data-workbench-dark] .directory-menu > summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+:root[data-workbench-dark] .directory-drawer::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+:root[data-workbench-dark] .wb-tabs-main button[aria-selected='true'] {
+  color: var(--brand);
+}
+
+:root[data-workbench-dark] .model-artwork-drop {
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+
+:root[data-workbench-dark] .model-artwork-drop.is-dragging {
+  background: var(--accent-soft);
+  border-color: var(--brand);
+}
+
+:root[data-workbench-dark] .model-artwork-error {
+  color: var(--danger);
+}
+
+:root[data-workbench-dark] .facade-review {
+  background: var(--warn-soft);
+  border-color: var(--line-strong);
+  color: var(--warn);
+}
+
+:root[data-workbench-dark] .render-main:not(.render-main-display) {
+  background: var(--preview-matte);
+}
+
+/* Display media keeps its artwork palette. The surrounding tools use the interface palette. */
+:root[data-workbench-dark] :is(.slot-modules-strip, .unit-picker, .unit-picker-grid button),
+:root[data-workbench-dark] .slot-cell:not(.missing) {
+  background: var(--paper);
+  border-color: var(--line);
+}
+
+:root[data-workbench-dark] .slot-cell.edited:not(.missing),
+:root[data-workbench-dark] .unit-picker-grid button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--brand);
+}
+
+:root[data-workbench-dark] .slot-cell.hero {
+  border-color: var(--mark);
+}
+
+:root[data-workbench-dark] :is(.unit-picker-grid button, .slot-cell):hover {
+  border-color: var(--line-strong);
+}
+
+:root[data-workbench-dark] :is(.page-workbench, .pilot-layout) {
+  --design-canvas: #22262a;
+  --viewport-background: #181a1d;
+}
+
+:root[data-workbench-dark] .plan-editor .plan-canvas {
+  background: var(--design-canvas);
+}
+
+:root[data-workbench-dark] .plan-editor .view-mini {
+  --paper: var(--viewport-background);
+  --line: #4e575f;
+}
+
+:root[data-workbench-dark] .plan-hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* The export marker selects the original paper and line colors during serialization. */
+:root[data-workbench-dark]
+  :is(.page-workbench, .pilot-layout)
+  svg.plan:not([data-plan-export], .display-viewport *) {
+  --paper: var(--design-canvas);
+  --ink: #edf1f3;
+  --muted: #b7c0c9;
+  --line-strong: #8f9aa5;
+  --accent: #91baff;
+  --danger: #ff929c;
+
+  & .plan-lease {
+    stroke: #eb7880;
+  }
+
+  & .plan-spacing line {
+    stroke: #91baff;
+  }
+
+  & .plan-spacing text {
+    fill: #91baff;
+  }
+
+  & .plan-symbol [stroke]:not([stroke='none' i], [stroke='transparent' i]) {
+    stroke: var(--ink);
+  }
+
+  & .plan-symbol :is([fill='white' i], [fill='#fff' i], [fill='#ffffff' i]) {
+    fill: var(--paper);
+  }
+
+  & .plan-fixture.selected rect {
+    fill: #504328;
+    stroke: #ffd86f;
+  }
+
+  & :is(.plan-fixture-draft, .plan-fixture-guide, .plan-fixture-corner) {
+    stroke: #ffd86f;
+  }
+
+  & .plan-fixture-preview text {
+    fill: #ffd86f;
+  }
+}
+
+:root[data-workbench-dark] .space-capture iframe {
+  background: var(--viewport-background);
+}
+
+@media (max-width: 600px) {
+  .app-nav-project .workbench-theme-toggle {
+    width: 30px;
+    height: 30px;
+  }
+}

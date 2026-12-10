@@ -327,7 +327,7 @@ export function BackgroundTools({
                 disabled={blocked}
                 onChange={(e) => change({ showTransparentWalls: e.target.checked })}
               />
-              显示半透明墙
+              显示墙体
             </label>
             <label>
               <input

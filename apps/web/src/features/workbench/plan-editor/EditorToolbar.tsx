@@ -1,7 +1,13 @@
 import type { Dispatch } from 'react'
 import type { EditorAction } from '../editor-state.ts'
 import { Redo2, Rotate3d, Undo2 } from 'lucide-react'
-import { PartitionIcon, PlanViewIcon, SpacingIcon } from '../../../components/StoreIcons.tsx'
+import {
+  PartitionIcon,
+  PlanViewIcon,
+  SpacingIcon,
+  SpaceIcon,
+} from '../../../components/StoreIcons.tsx'
+import './editor-toolbar.css'
 import type { SaveState } from './useDraftAutosave.ts'
 
 const SAVE_LABELS = {
@@ -25,6 +31,8 @@ interface EditorToolbarProps {
   /** 画空心隔板: the next drag on the plan draws a partition. */
   drawingFixture: boolean
   onToggleDrawFixture: () => void
+  onEditSpace?: (() => void) | undefined
+  editSpaceDisabled?: boolean | undefined
 }
 
 /** View tabs, undo / redo and the draft's save state. */
@@ -39,9 +47,11 @@ export function EditorToolbar({
   onToggleSpacing,
   drawingFixture,
   onToggleDrawFixture,
+  onEditSpace,
+  editSpaceDisabled,
 }: EditorToolbarProps) {
   return (
-    <div className="toolbar">
+    <div className="toolbar editor-toolbar">
       <div className="tabs" role="group" aria-label="视图">
         <button
           type="button"
@@ -74,16 +84,6 @@ export function EditorToolbar({
           显示间距
         </button>
       )}
-      <button
-        type="button"
-        className="with-icon fixture-draw-button"
-        aria-pressed={drawingFixture}
-        title={view === 'plan' ? '拖出矩形，按住 Alt 暂停吸附' : '切到平面并开始绘制'}
-        onClick={onToggleDrawFixture}
-      >
-        <PartitionIcon size={16} aria-hidden="true" />
-        画空心隔板
-      </button>
       <span className="history-buttons">
         <button
           type="button"
@@ -109,6 +109,32 @@ export function EditorToolbar({
       <span className={`save-state ${saveState}`} role="status">
         {SAVE_LABELS[saveState]}
       </span>
+      <div className="editor-wall-actions" role="group" aria-label="墙面与隔板">
+        {onEditSpace && (
+          <button
+            type="button"
+            className="with-icon"
+            onClick={onEditSpace}
+            disabled={editSpaceDisabled}
+            title="打开当前空间设置"
+          >
+            <SpaceIcon size={16} aria-hidden="true" />
+            修改空间
+          </button>
+        )}
+        <button
+          type="button"
+          className="with-icon fixture-draw-button"
+          aria-pressed={drawingFixture}
+          title={
+            view === 'plan' ? '修改空心隔板：拖出矩形，按住 Alt 暂停吸附' : '切到平面并修改空心隔板'
+          }
+          onClick={onToggleDrawFixture}
+        >
+          <PartitionIcon size={16} aria-hidden="true" />
+          修改墙面
+        </button>
+      </div>
     </div>
   )
 }

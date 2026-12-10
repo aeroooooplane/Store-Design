@@ -67,7 +67,7 @@ export function reviewFacadeFrame(
   const height = mToMm(facade.fasciaHeight)
   const width = mToMm(frame.width)
   const tier = height < 600 ? 0 : height < 800 ? 1 : 2
-  const logoHeight = ([300, 400, 450] as const)[tier] / 1000
+  const logoHeight = facade.logoHeight ?? ([300, 400, 450] as const)[tier] / 1000
   const mark = facadeWordmark(market)
   const logoWidth = (logoHeight * mark.width) / mark.height
   // SI2 aligns the foot of the wordmark with its lower frame. The visual frame is 40 mm.

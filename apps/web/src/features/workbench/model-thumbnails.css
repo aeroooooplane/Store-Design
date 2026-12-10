@@ -1,0 +1,12 @@
+/* Keep the entire cutout, including stool groups and the screen's mounting pieces. */
+.model-picker .model-row {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+.model-picker .model-row img.model-thumbnail,
+.model-picker .model-row .model-row-empty {
+  width: 72px;
+  height: 54px;
+  object-fit: contain;
+  background: transparent;
+  border-radius: 0;
+}

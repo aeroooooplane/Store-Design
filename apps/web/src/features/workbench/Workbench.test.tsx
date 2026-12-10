@@ -69,7 +69,7 @@ function fakeApi(
   nodes: DesignNode[],
   draft: Draft | null,
   assets: Asset[] = [],
-  options: { failCreate?: boolean } = {},
+  options: { failCreate?: boolean; failDraftSave?: boolean; failSpaceSave?: boolean } = {},
 ) {
   const state = {
     nodes: [...nodes],
@@ -92,6 +92,7 @@ function fakeApi(
       return json(200, { drafts: [...state.drafts.values()] })
     }
     if (route === `PUT /api/v1/projects/${PID}/draft`) {
+      if (options.failDraftSave) return fail(500, 'SAVE_FAILED', '草稿保存失败')
       const put = body as Pick<Draft, 'baseNodeId' | 'layout'>
       const current = state.drafts.get(put.baseNodeId)
       if (current && ifMatch === null) return fail(428, 'REVISION_REQUIRED')
@@ -144,6 +145,7 @@ function fakeApi(
 
     const spaceEdit = /^PATCH \/api\/v1\/nodes\/([^/]+)\/space$/.exec(route)
     if (spaceEdit) {
+      if (options.failSpaceSave) return fail(500, 'SPACE_SAVE_FAILED', '门头保存失败')
       const row = state.nodes.find((node) => node.id === spaceEdit[1])
       const prior = row && effectiveSpace(row)
       if (!row || !prior) return fail(404, 'NOT_FOUND')
@@ -364,7 +366,7 @@ describe('Workbench', () => {
     const info = within(await screen.findByRole('tabpanel', { name: '空间' }))
     expect(await info.findByText('铺位形态')).toBeTruthy()
     expect(info.getByText(shopLabel)).toBeTruthy()
-    fireEvent.click(await screen.findByRole('button', { name: '修改空间' }))
+    fireEvent.click(await info.findByRole('button', { name: '修改空间' }))
     const canvas = await connectSpaceCanvas()
     expect(canvas.submitLabel).toBe('保存到当前节点')
     expect(canvas.state.points[1]).toEqual([8000, 0])
@@ -828,6 +830,34 @@ describe('Workbench', () => {
     )
   })
 
+  it.each([false, true])(
+    '工具栏修改空间先保存草稿，保存失败=%s 时保护当前编辑',
+    async (failDraftSave) => {
+      server = fakeApi([designNode(S1, null), designNode(P1, S1, { name: '方案 A' })], null, [], {
+        failDraftSave,
+      })
+      const { container } = renderWorkbench('?node=' + P1)
+      await screen.findByRole('heading', { name: '方案 A' })
+      fireEvent.click(screen.getByRole('button', { name: '平面' }))
+      fireEvent.pointerDown(container.querySelector('.view-main [data-item-id="island_table-1"]')!)
+      fireEvent.keyDown(screen.getByLabelText(/平面画布/), { key: 'ArrowRight' })
+      fireEvent.click(
+        within(screen.getByRole('group', { name: '墙面与隔板' })).getByRole('button', {
+          name: '修改空间',
+        }),
+      )
+      if (failDraftSave) {
+        await waitFor(() => expect(container.querySelector('.save-state.error')).toBeTruthy())
+        expect(screen.queryByTitle('空间画布')).toBeNull()
+        expect(screen.getByRole('heading', { name: '方案 A' })).toBeTruthy()
+      } else {
+        const canvas = await connectSpaceCanvas()
+        expect(canvas.submitLabel).toBe('保存到当前节点')
+        expect(server.state.drafts.get(P1)?.layout.items[0]?.cx).toBeCloseTo(4.01)
+      }
+    },
+  )
+
   it('offers space information and partition drawing without any model controls', async () => {
     server = fakeApi([designNode(S1, null, { name: '空间 A', layout: layout([table]) })], null)
     const { container } = renderWorkbench('?node=' + S1)
@@ -839,7 +869,17 @@ describe('Workbench', () => {
     expect(tabs()).toEqual(['历史', '空间', '模型', '视角'])
     fireEvent.click(editFixtures)
     expect(tabs()).toEqual(['历史', '空间', '模型', '视角'])
-    expect(screen.getByRole('button', { name: '画空心隔板' })).toBeTruthy()
+    const actions = screen.getByRole('group', { name: '墙面与隔板' })
+    expect(
+      within(actions)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['修改空间', '修改墙面'])
+    const editPartition = within(actions).getByRole('button', { name: '修改墙面' })
+    fireEvent.click(editPartition)
+    expect(editPartition.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.keyDown(screen.getByLabelText(/平面画布/), { key: 'Escape' })
+    expect(editPartition.getAttribute('aria-pressed')).toBe('false')
     expect(container.querySelector('.model-picker')).toBeNull()
     const item = container.querySelector('[data-item-id="island_table-1"]') as Element
     expect(item).toBeTruthy()
@@ -948,5 +988,69 @@ describe('Workbench', () => {
     )
     expect(server.state.drafts.get(P1)?.layout.items[0]?.cx).toBe(4.1)
     expect(server.calls.some((c) => c.method === 'DELETE')).toBe(false)
+  })
+})
+
+describe('left facade entry', () => {
+  async function openFromLeft() {
+    fireEvent.click(await screen.findByRole('tab', { name: '空间' }))
+    fireEvent.click(await screen.findByRole('button', { name: '设置门头' }))
+    return screen.findByRole('region', { name: '门头' })
+  }
+  it('creates a facade preview from the left entry in a new space without opening the large editor or saving', async () => {
+    server = fakeApi([designNode(S1, null)], null)
+    const original = structuredClone(server.state.nodes)
+    renderWorkbench(`?node=${S1}`)
+    const card = await openFromLeft()
+    expect(within(card).getByLabelText('门头形态')).toBeTruthy()
+    expect(within(card).getByLabelText('门头总宽')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: '门头设置' })).toBeNull()
+    expect(document.querySelector('.wb-center svg.plan')).toBeTruthy()
+    expect(server.state.nodes).toEqual(original)
+    fireEvent.click(within(card).getByRole('button', { name: '取消选中门头' }))
+    expect(screen.queryByRole('region', { name: '门头' })).toBeNull()
+    expect(server.state.nodes).toEqual(original)
+  })
+  it('saves first-time creation from the plan sidebar and reopens the stored values', async () => {
+    server = fakeApi([designNode(S1, null), designNode(P1, S1)], null)
+    renderWorkbench(`?node=${P1}`)
+    let card = await openFromLeft()
+    const height = within(card).getByLabelText('门楣面高')
+    fireEvent.change(height, { target: { value: '550' } })
+    height.focus()
+    fireEvent.keyDown(height, { key: 'Enter' })
+    fireEvent.click(within(card).getByRole('button', { name: '保存' }))
+    await waitFor(() =>
+      expect(server.state.nodes.find((n) => n.id === P1)?.space?.facade).toBeTruthy(),
+    )
+    expect(server.state.nodes.find((n) => n.id === S1)?.space?.facade).toBeUndefined()
+    await waitFor(() => expect(within(card).getByRole('status').textContent).toBe('已保存'))
+    fireEvent.click(within(card).getByRole('button', { name: '取消选中门头' }))
+    card = await openFromLeft()
+    expect(within(card).getByLabelText<HTMLInputElement>('门楣面高').value).toBe('550')
+    expect(screen.queryByRole('region', { name: '门头设置' })).toBeNull()
+  })
+  it('keeps a failed initial facade draft editable without overwriting the saved space', async () => {
+    server = fakeApi([designNode(S1, null), designNode(P1, S1)], null, [], { failSpaceSave: true })
+    const original = structuredClone(server.state.nodes)
+    renderWorkbench(`?node=${P1}`)
+    const card = await openFromLeft()
+    fireEvent.click(within(card).getByRole('button', { name: '保存' }))
+    expect(await within(card).findByRole('alert')).toBeTruthy()
+    expect(server.state.nodes).toEqual(original)
+    expect(within(card).getByLabelText('门头总宽')).toBeTruthy()
+    expect(within(card).getByRole('status').textContent).toBe('未保存')
+  })
+  it('keeps the existing full-settings entry available in the render stage', async () => {
+    server = fakeApi(
+      [designNode(S1, null), designNode(P1, S1), designNode(P2, P1, { kind: 'render' })],
+      null,
+    )
+    renderWorkbench(`?node=${P2}`)
+    fireEvent.click(await screen.findByRole('tab', { name: '空间' }))
+    const entry = await screen.findByRole('button', { name: '设置门头' })
+    expect(entry.hasAttribute('disabled')).toBe(false)
+    fireEvent.click(entry)
+    expect(await screen.findByRole('region', { name: '门头设置' })).toBeTruthy()
   })
 })

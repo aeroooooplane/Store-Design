@@ -15,6 +15,10 @@
         overflow: hidden;
         background: transparent;
       }
+      html[data-interface-theme='dark'] {
+        color-scheme: dark;
+        background: #181a1d;
+      }
       * {
         box-sizing: border-box;
       }
@@ -38,8 +42,8 @@
           <div class="surface">
             <svg tabindex="0" aria-label="店铺平面。闭合后双击空间内或空白处居中，双击边校正角度">
               <defs>
-                <pattern id="space-entry-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-                  <path d="M 20 0 H 0 V 20" fill="none" class="grid-mark"></path>
+                <pattern id="space-entry-grid" patternUnits="userSpaceOnUse">
+                  <path fill="none" class="grid-mark"></path>
                 </pattern>
               </defs>
               <rect
@@ -84,9 +88,23 @@
           <aside aria-label="属性面板">
             <div class="inspector-scroll" tabindex="0" aria-label="属性设置">
               <div data-outline>
-                <div class="button-row" data-trace-tools hidden>
-                  <button type="button" data-action="ortho" aria-pressed="false">正交</button>
-                  <small>按住 Shift 临时开启</small>
+                <div class="button-row">
+                  <button
+                    type="button"
+                    data-action="ortho"
+                    aria-pressed="true"
+                    title="描边时限制为水平或垂直，关闭时可按住 Shift 临时开启"
+                  >
+                    正交
+                  </button>
+                  <button
+                    type="button"
+                    data-action="grid-lock"
+                    aria-pressed="true"
+                    title="落点吸附到 100 mm 网格"
+                  >
+                    格点锁定
+                  </button>
                 </div>
                 <div class="measurements">
                   <label
@@ -220,16 +238,18 @@
       #space-entry-proposal {
         color-scheme: light dark;
         --entry-status-height: 50px;
-        --entry-surface: light-dark(#fffefa, #242725);
-        --entry-field: light-dark(#fff, #292d2a);
-        --entry-canvas: light-dark(#f5f6f0, #1d211f);
-        --entry-ink: light-dark(#252a27, #f0f2ec);
-        --entry-muted: light-dark(#56615a, #bbc5be);
-        --entry-line: light-dark(#d6ddd4, #48544c);
-        --entry-accent: light-dark(#f3d354, #f2d35d);
+        --entry-surface: light-dark(#fffefa, #222222);
+        --entry-field: light-dark(#fff, #303030);
+        --entry-canvas: light-dark(#f5f6f0, #22262a);
+        --entry-grid: light-dark(#d6ddd4, #394149);
+        --entry-column: light-dark(#3c5248, #667480);
+        --entry-ink: light-dark(#252a27, #f1efeb);
+        --entry-muted: light-dark(#56615a, #b8b5ae);
+        --entry-line: light-dark(#d6ddd4, #3b3b3b);
+        --entry-accent: light-dark(#f3d354, #ffd200);
         --entry-accent-ink: #25240f;
-        --entry-plan: light-dark(#f0f5ef, #303d35);
-        --entry-wall: light-dark(#3c5248, #bdcec3);
+        --entry-plan: light-dark(#f0f5ef, #2e363c);
+        --entry-wall: light-dark(#3c5248, #e3e9ee);
         --entry-entry: light-dark(#0c6d52, #72d3ad);
         --entry-error: light-dark(#a12825, #ffada8);
         color: var(--entry-ink);
@@ -334,6 +354,12 @@
         text-decoration: underline;
         font-weight: 700;
       }
+      html[data-interface-theme='dark'] #space-entry-proposal {
+        color-scheme: dark;
+      }
+      html[data-interface-theme='light'] #space-entry-proposal {
+        color-scheme: light;
+      }
       #space-entry-proposal svg {
         width: 100%;
         height: 100%;
@@ -344,8 +370,15 @@
         user-select: none;
       }
       #space-entry-proposal .grid-mark {
-        stroke: var(--entry-line);
+        stroke: var(--entry-grid);
         stroke-width: 0.7;
+        opacity: 0.55;
+      }
+      #space-entry-proposal .trace-target {
+        fill: var(--entry-field);
+        stroke: var(--entry-wall);
+        stroke-width: 1.5;
+        pointer-events: none;
       }
       #space-entry-proposal .strip {
         display: flex;
@@ -566,12 +599,12 @@
         stroke-width: 2.5;
       }
       #space-entry-proposal .fixed-obstacle {
-        fill: var(--entry-wall);
+        fill: var(--entry-column);
         opacity: 0.55;
         pointer-events: none;
       }
       #space-entry-proposal .column-mark {
-        fill: var(--entry-wall);
+        fill: var(--entry-column);
         stroke: var(--entry-field);
         stroke-width: 1.5;
       }
@@ -674,6 +707,9 @@
         const edgeSelect = root.querySelector('[data-edge]')
         const memory = []
         const redo = []
+        const grid = svg.querySelector('#space-entry-grid')
+        const gridMark = grid.querySelector('path')
+        const GRID_STEP = 100
         const EDGE_STEP = 50
         const COLUMN_SNAP_MM = 100
         const MAX_VERTICES = 200
@@ -688,7 +724,6 @@
           points: [],
           closed: false,
           columns: [],
-          ortho: false,
           ...shopDefaults('island', []),
         }
         let state = copy(initial)
@@ -705,6 +740,8 @@
         let selectedVertex = -1
         let gapEdit = null
         let objectClipboard = null
+        let ortho = true
+        let gridLocked = true
         let shiftHeld = false
         let traceCursor = null
         let error = ''
@@ -778,7 +815,7 @@
           if (!source.length) return false
           destination.push(snapshot())
           const saved = source.pop()
-          state = { ...saved.state, ortho: state.ortho }
+          state = saved.state
           selectedColumn = saved.column
           selectedVertex = saved.vertex
           cancelTools()
@@ -945,7 +982,7 @@
         function toScreen(p) {
           return [projection.x + p[0] * projection.scale, projection.y + p[1] * projection.scale]
         }
-        function fromScreen(event, step = 100) {
+        function fromScreen(event, step = 1) {
           const box = svg.getBoundingClientRect()
           const p = projection
           const x = (event.clientX - box.left - p.x) / p.scale
@@ -1013,13 +1050,16 @@
           }
           return { points: result }
         }
-        const orthoActive = () => state.ortho || shiftHeld
+        const orthoActive = () => ortho || shiftHeld
         const axisAligned = (a, b) => a[0] === b[0] || a[1] === b[1]
+        const snapPoint = (point) =>
+          gridLocked ? point.map((value) => Math.round(value / GRID_STEP) * GRID_STEP) : point
         function tracePoint(point, enabled) {
+          const snapped = snapPoint(point)
           const last = state.points.at(-1)
-          if (!enabled || !last) return point
+          if (!enabled || !last) return snapped
           const [dx, dy] = subtract(point, last)
-          return Math.abs(dx) >= Math.abs(dy) ? [point[0], last[1]] : [last[0], point[1]]
+          return Math.abs(dx) >= Math.abs(dy) ? [snapped[0], last[1]] : [last[0], snapped[1]]
         }
         function parallelEdge(original, index, normal, offset) {
           const { points, openings, mainEdge } = original
@@ -1866,9 +1906,15 @@
           })
           return best
         }
+        function snapColumnPosition(column, free, except = -1) {
+          const result = snapColumnToWall(column, free, except)
+          if (result.wall || !gridLocked) return result
+          const [x, y] = snapPoint([column.x, column.y])
+          return { column: { ...column, x, y } }
+        }
         function positionColumn(cursor) {
           const [x, y] = cursor.point
-          return snapColumnToWall({ ...placingColumn, x, y }, cursor.free)
+          return snapColumnPosition({ ...placingColumn, x, y }, cursor.free)
         }
         function paintWallSnap(wall, parent) {
           if (wall) line(toScreen(wall[0]), toScreen(wall[1]), 'column-wall-snap', {}, parent)
@@ -1908,8 +1954,15 @@
           }
         }
         function paint() {
-          if (!projection || (!drag && !keepProjection()))
+          if (!projection || (!drag && !keepProjection())) {
             projection = measure(state.closed && projection?.centered)
+            const step = GRID_STEP * projection.scale
+            grid.setAttribute('x', projection.x)
+            grid.setAttribute('y', projection.y)
+            grid.setAttribute('width', step)
+            grid.setAttribute('height', step)
+            gridMark.setAttribute('d', 'M ' + step + ' 0 H 0 V ' + step)
+          }
           svg.dataset.edgeDragging = String(drag?.key === 'edge')
           svg.dataset.addingNode = String(addingNode)
           svg.dataset.placingColumn = String(Boolean(placingColumn))
@@ -1925,8 +1978,11 @@
               points: pointList(points),
               class: state.closed ? 'shape-mark' : 'open-mark',
             })
-          if (!state.closed && points.length && traceCursor) {
-            line(points.at(-1), toScreen(tracePoint(traceCursor, orthoActive())), 'trace-preview')
+          if (!state.closed && traceCursor) {
+            const target = toScreen(tracePoint(traceCursor, orthoActive()))
+            if (points.length) line(points.at(-1), target, 'trace-preview')
+            if (gridLocked)
+              node('circle', { cx: target[0], cy: target[1], r: 3, class: 'trace-target' })
           }
           let openingHandles
           const columnLabels = state.columns.map(columnLabelBox)
@@ -2099,8 +2155,8 @@
             : ''
           root.querySelector('[data-node-limit]').hidden = !minVertices
           controls('remove-vertex').disabled = !vertexSelected || minVertices
-          root.querySelector('[data-trace-tools]').hidden = state.closed
           controls('ortho').setAttribute('aria-pressed', String(orthoActive()))
+          controls('grid-lock').setAttribute('aria-pressed', String(gridLocked))
           renderColumnControls()
           shopSelect.value = state.shop
           shopSelect.disabled = !session || submitting
@@ -2557,7 +2613,12 @@
             return
           }
           if (action === 'ortho') {
-            state.ortho = !state.ortho
+            ortho = !ortho
+            finish()
+            return
+          }
+          if (action === 'grid-lock') {
+            gridLocked = !gridLocked
             finish()
             return
           }
@@ -2857,7 +2918,7 @@
             return
           }
           if (!state.closed) {
-            const enabled = state.ortho || event.shiftKey
+            const enabled = ortho || event.shiftKey
             const vertex = event.target.getAttribute('data-vertex')
             if (vertex === '0') {
               closeShape(enabled)
@@ -2873,7 +2934,7 @@
               return
             }
             const point = tracePoint(fromScreen(event), enabled)
-            if (state.points.some((existing) => length(existing, point) < 100)) return
+            if (state.points.some((existing) => length(existing, point) < GRID_STEP)) return
             remember()
             state.points.push(point)
             selectedVertex = -1
@@ -2881,7 +2942,7 @@
             return
           }
           if (placingColumn) {
-            const { column } = positionColumn({ point: fromScreen(event, 1), free: event.altKey })
+            const { column } = positionColumn({ point: fromScreen(event), free: event.altKey })
             if (!columnFits(column)) {
               error = '请选择未被占用的位置'
               render()
@@ -3017,16 +3078,19 @@
         })
         function previewColumnAt(event) {
           if (!placingColumn || event.pointerType === 'touch') return
-          columnCursor = { point: fromScreen(event, 1), free: event.altKey }
+          columnCursor = { point: fromScreen(event), free: event.altKey }
           paintColumnPlacement()
         }
         function updateDraggedColumn(point, free) {
           const original = drag.before.columns[drag.index]
-          const [dx, dy] = subtract(point, drag.start).map(
-            (value) => Math.round(value / EDGE_STEP) * EDGE_STEP,
-          )
+          const delta = subtract(point, drag.start)
+          const moved = vectorLength(delta) * projection.scale >= 2
+          const [dx, dy] = gridLocked
+            ? delta
+            : delta.map((value) => Math.round(value / EDGE_STEP) * EDGE_STEP)
           const raw = { ...original, x: original.x + dx, y: original.y + dy }
-          const { column, wall } = snapColumnToWall(raw, free || (!dx && !dy), drag.index)
+          const { column, wall } =
+            moved && (dx || dy) ? snapColumnPosition(raw, free, drag.index) : { column: original }
           if (!inCanvas(toScreen([column.x, column.y])) || !columnFits(column, drag.index)) return
           drag.wall = wall
           state.columns[drag.index] = column
@@ -3054,7 +3118,7 @@
             return
           }
           if (!drag) {
-            if (!state.closed && state.points.length) {
+            if (!state.closed && event.pointerType !== 'touch') {
               shiftHeld = event.shiftKey
               controls('ortho').setAttribute('aria-pressed', String(orthoActive()))
               traceCursor = fromScreen(event)
@@ -3155,14 +3219,15 @@
             render()
             return
           }
-          const point = fromScreen(event)
+          const raw = fromScreen(event)
+          const start = drag.before.points[drag.index]
+          if (!drag.moved && length(start, raw) * projection.scale < 2) return
+          const point = snapPoint(raw)
+          if (length(state.points[drag.index], point) === 0) return
           const points = state.points.map((p, i) => (i === drag.index ? point : p))
-          if (!isSimple(points) || length(state.points[drag.index], point) < 50) return
+          if (!isSimple(points)) return
           updateOutline(points, drag.before.openings)
-          if (!drag.moved) {
-            svg.setPointerCapture(event.pointerId)
-            drag.moved = true
-          }
+          drag.moved = length(start, point) !== 0
           paint()
         })
         svg.addEventListener('pointerleave', () => {
@@ -3211,8 +3276,16 @@
           const incoming = event.data.state
           preserveOpenings = event.data.preserveOpenings === true
           if (!Array.isArray(incoming?.points) || !Array.isArray(incoming.openings)) return
+          const applyTheme = (dark) => {
+            document.documentElement.dataset.interfaceTheme = dark === true ? 'dark' : 'light'
+          }
+          applyTheme(event.data.dark)
           session = event.ports[0]
           session.onmessage = ({ data }) => {
+            if (data?.type === 'interface-theme') {
+              applyTheme(data.dark)
+              return
+            }
             if (data?.type !== 'submission-finished') return
             submitting = false
             error = typeof data.error === 'string' ? data.error : ''

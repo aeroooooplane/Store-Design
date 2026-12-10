@@ -37,6 +37,8 @@ import { SpaceCaptureEditor } from './space-capture/SpaceCaptureEditor.tsx'
 import { FacadeCard, FacadeEditor } from '../facade/FacadeEditor.tsx'
 import { CeilingCard } from './CeilingCard.tsx'
 import { CeilingPreviewContext } from './ceiling-preview.ts'
+import { HardscapeEditProvider, useHardscapeEdit, usePlanHardscape } from './hardscape-edit.tsx'
+import type { HardscapeHandle } from './hardscape-edit.tsx'
 import { StagePanel } from './StagePanel.tsx'
 import { flattenTree } from './tree.ts'
 import { LeftTabContext, WorkbenchInfoContext, WorkbenchLayout } from './WorkbenchLayout.tsx'
@@ -91,6 +93,7 @@ export function Workbench({ project }: { project: Project }) {
   // The 3D view and plan/3D choice of each space, kept while moving between its steps.
   const viewMemory = useRef(new Map<string, ViewState>())
   const [siNotice, setSiNotice] = useState<string | null>(null)
+  const hardscapeController = useRef<HardscapeHandle>(null)
   const [shownCeilings, setShownCeilings] = useState<ReadonlySet<string>>(() => new Set())
   // The left tab, kept while moving between steps; null means the stage decides.
   const [leftTab, setLeftTab] = useState<LeftTab | null>(null)
@@ -268,6 +271,8 @@ export function Workbench({ project }: { project: Project }) {
       panel={activePanel}
       setPanel={(kind) => setPanel({ nodeId: selectedId, kind })}
       onSelect={select}
+      onEditSpace={() => void openEditSpace()}
+      editSpaceDisabled={changingSpace}
       onSpaceCopied={openPlacement}
       onSpaceSiSwitched={(id, manual) => {
         const remembered = selectedId ? viewMemory.current.get(selectedId) : undefined
@@ -320,7 +325,10 @@ export function Workbench({ project }: { project: Project }) {
                 shop={cardSpaceData.shopType ?? project.shopType}
                 siStyle={shownSi}
                 market={project.market}
-                onEdit={() => void openEditSpace('edit-facade')}
+                onEdit={() => {
+                  if (hardscapeController.current) hardscapeController.current.select('facade')
+                  else void openEditSpace('edit-facade')
+                }}
                 disabled={changingSpace}
               />
             ),
@@ -345,7 +353,28 @@ export function Workbench({ project }: { project: Project }) {
         <LeftTabContext.Provider value={{ tab: leftTab, setTab: setLeftTab }}>
           <ViewMemoryContext.Provider value={viewMemory.current}>
             <CeilingPreviewContext.Provider value={ceilingVisible}>
-              <HistoryViewProvider key={project.id}>{content}</HistoryViewProvider>
+              <HistoryViewProvider key={project.id}>
+                {!creatingSpace &&
+                selectedId &&
+                cardSpaceData &&
+                selected?.kind !== 'render' &&
+                (activePanel === 'view' || activePanel === 'manual') ? (
+                  <HardscapeEditProvider
+                    controllerRef={hardscapeController}
+                    key={selectedId}
+                    project={project}
+                    nodeId={selectedId}
+                    space={cardSpaceData}
+                    si={shownSi}
+                    flush={async () => (await saveCurrentNode.current?.()) ?? true}
+                    onAdvancedFacade={() => void openEditSpace('edit-facade')}
+                  >
+                    {content}
+                  </HardscapeEditProvider>
+                ) : (
+                  content
+                )}
+              </HistoryViewProvider>
             </CeilingPreviewContext.Provider>
           </ViewMemoryContext.Provider>
         </LeftTabContext.Provider>
@@ -475,6 +504,8 @@ interface NodePanelProps {
   panel: Panel
   setPanel: (panel: Panel) => void
   onSelect: (nodeId: string) => void
+  onEditSpace: () => void
+  editSpaceDisabled: boolean
   onSpaceCopied: (nodeId: string) => void
   onSpaceSiSwitched: (nodeId: string, manual: boolean) => void
   registerSiSwitch: (swap: SiSwitch | null) => void
@@ -491,6 +522,8 @@ function NodePanel({
   panel,
   setPanel,
   onSelect,
+  onEditSpace,
+  editSpaceDisabled,
   onSpaceCopied,
   onSpaceSiSwitched,
   registerSiSwitch,
@@ -585,6 +618,8 @@ function NodePanel({
       draft={draft}
       assets={assets}
       onNodeCreated={onSelect}
+      onEditSpace={onEditSpace}
+      editSpaceDisabled={editSpaceDisabled}
       onSpaceCopied={onSpaceCopied}
       onSpaceSiSwitched={(id) => onSpaceSiSwitched(id, true)}
       onRegisterSiSwitch={registerSiSwitch}
@@ -738,6 +773,8 @@ function StagePreview({
   const [mode, setMode] = useState<'plan' | '3d'>(() => remembered.current.view.space ?? 'plan')
   const [opened, setOpened] = useState(mode === '3d')
   const layout = node.layout ?? EMPTY_LAYOUT
+  const hardscape = useHardscapeEdit()
+  const planHardscape = usePlanHardscape(nodeSiStyle(node, project.siStyle))
 
   useEffect(() => {
     if (opened || !('requestIdleCallback' in window)) return
@@ -756,7 +793,12 @@ function StagePreview({
   return (
     <WorkbenchLayout
       left={left}
-      right={right}
+      right={
+        <>
+          {hardscape?.card}
+          {right}
+        </>
+      }
       center={
         <section className="wb-card">
           <NodeHeading node={node} />
@@ -772,7 +814,9 @@ function StagePreview({
           </div>
           <div className="space-summary" hidden={mode !== 'plan'}>
             <PlanView
-              space={space}
+              space={hardscape?.preview ?? space}
+              hardscape={planHardscape}
+              onBackgroundPointerDown={hardscape?.deselect}
               shopType={space.shopType ?? project.shopType}
               layout={node.layout}
               assets={assets}
@@ -784,6 +828,7 @@ function StagePreview({
               <Suspense fallback={<p className="notice">正在载入三维…</p>}>
                 <Viewer3D
                   space={space}
+                  previewSpace={hardscape?.preview}
                   shopType={space.shopType ?? project.shopType}
                   layout={layout}
                   assets={assets}

@@ -15,6 +15,7 @@ export const FacadeSchema = z.object({
   fasciaHeight: z.number().min(0.05).max(5),
   screenWidth: z.number().min(0.05).max(200).optional(),
   screenInset: z.number().min(0).max(2),
+  logoHeight: z.number().min(0.05).max(2).optional(),
   si1: z
     .object({
       grade: z.enum(SI1_FACADE_GRADES).optional(),
