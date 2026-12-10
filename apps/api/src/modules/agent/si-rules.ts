@@ -4,7 +4,7 @@ import type { Database } from '@store/database'
 import type { AppConfig } from '../../config/env.ts'
 import { chat } from '../../ai/chat.ts'
 import type { ChatResult } from '../../ai/chat.ts'
-import { SI_RULES_MODEL_ID } from '../../ai/models.ts'
+import { COMPANY_GATEWAY_MODEL_ID } from '../../ai/models.ts'
 import { AppError } from '../../lib/app-error.ts'
 
 const PageSchema = z.object({
@@ -132,7 +132,14 @@ export async function answerSiRules(
     const text =
       '这次没有在已接入的规则资料中找到足够依据。可以补充 SI 版本、店型和要查的部位，或请规则负责人确认适用文件。'
     onText?.(text)
-    return { text, model: SI_RULES_MODEL_ID, toolCalls: [], tokensIn: 0, tokensOut: 0, costCny: 0 }
+    return {
+      text,
+      model: COMPANY_GATEWAY_MODEL_ID,
+      toolCalls: [],
+      tokensIn: 0,
+      tokensOut: 0,
+      costCny: 0,
+    }
   }
 
   const references = pages.map(reference)
@@ -142,7 +149,7 @@ export async function answerSiRules(
   }))
   const result = await chat(db, config, {
     purpose: 'agent',
-    modelId: SI_RULES_MODEL_ID,
+    modelId: COMPANY_GATEWAY_MODEL_ID,
     maxTokens: 2400,
     ref: { type: 'agent_session', id: sessionId },
     ...(onText ? { onText } : {}),

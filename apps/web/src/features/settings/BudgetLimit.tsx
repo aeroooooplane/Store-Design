@@ -31,29 +31,29 @@ export function BudgetLimit({ limitCny }: { limitCny: number }) {
     >
       <label htmlFor="ai-daily-limit">每日额度（元）</label>
       <div className="settings-control">
-        <input
-          id="ai-daily-limit"
-          key={limitCny}
-          name="limitCny"
-          type="number"
-          required
-          min={0}
-          max={100000}
-          step="0.01"
-          defaultValue={limitCny}
-          disabled={save.isPending}
-        />
-        <p className="hint">按北京时间每日重置。设为 0 可暂停模型调用。</p>
-        <div className="settings-gateway-actions">
+        <div className="settings-inline">
+          <input
+            id="ai-daily-limit"
+            key={limitCny}
+            name="limitCny"
+            type="number"
+            required
+            min={0}
+            max={100000}
+            step="0.01"
+            defaultValue={limitCny}
+            disabled={save.isPending}
+          />
           <button type="submit" disabled={save.isPending}>
             {save.isPending ? '正在保存…' : '保存额度'}
           </button>
-          {save.isSuccess && (
-            <span className="hint" role="status">
-              额度已保存。
-            </span>
-          )}
         </div>
+        <p className="hint">按北京时间每日重置。设为 0 可暂停模型调用。</p>
+        {save.isSuccess && (
+          <span className="hint" role="status">
+            额度已保存。
+          </span>
+        )}
         <ErrorMessage error={save.error} />
       </div>
     </form>

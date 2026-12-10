@@ -12,6 +12,9 @@ import type { Side } from './walls.ts'
 
 /** Most vertices a boundary may have (SpaceSchema). */
 const MAX_VERTICES = 200
+const CoordinateMm = z.tuple([z.number(), z.number()])
+const SegmentMm = z.object({ a: CoordinateMm, b: CoordinateMm })
+const VertexMove = z.object({ index: z.number().int().min(0), x_mm: z.number(), z_mm: z.number() })
 
 /** Four axis-aligned corners: the only shape whose sides and entrance the tools can rewrite. */
 function isRectangle(space: Space): boolean {
@@ -46,28 +49,37 @@ const samePoint = (p: Point, q: Point) =>
 
 const fromMm = (x: number, z: number): [number, number] => [roundM(x / 1000), roundM(z / 1000)]
 
-/** Moves vertex `index`; entrance and open-edge ends at that corner go with it. */
-function moveVertex(space: Space, index: number, to: [number, number]): Space {
-  const from = space.boundary[index]
-  if (!from) {
-    throw new AppError(
-      'VALIDATION_FAILED',
-      `没有顶点 ${index}（共 ${space.boundary.length} 个，编号 0–${space.boundary.length - 1}）`,
-    )
+/** Apply corner changes against the original boundary, then move attached opening ends once. */
+function moveVertices(space: Space, moves: z.infer<typeof VertexMove>[]): Space {
+  const targets = new Map<number, [number, number]>()
+  for (const { index, x_mm, z_mm } of moves) {
+    if (!space.boundary[index]) {
+      throw new AppError(
+        'VALIDATION_FAILED',
+        `没有顶点 ${index}（共 ${space.boundary.length} 个，编号 0–${space.boundary.length - 1}）`,
+      )
+    }
+    if (targets.has(index)) throw new AppError('VALIDATION_FAILED', '重复的顶点编号：' + index)
+    targets.set(index, fromMm(x_mm, z_mm))
   }
-  const follow = <T extends { a: Point; b: Point }>(s: T): T => ({
-    ...s,
-    a: samePoint(s.a, from) ? to : s.a,
-    b: samePoint(s.b, from) ? to : s.b,
+  const follow = (point: Point): Point => {
+    for (const [index, target] of targets) {
+      if (samePoint(point, space.boundary[index]!)) return target
+    }
+    return point
+  }
+  const moveEnds = <T extends { a: Point; b: Point }>(edge: T): T => ({
+    ...edge,
+    a: follow(edge.a),
+    b: follow(edge.b),
   })
   return {
     ...space,
-    boundary: space.boundary.map((p, i) => (i === index ? to : p)),
-    entrances: space.entrances.map(follow),
-    openEdges: space.openEdges.map(follow),
+    boundary: space.boundary.map((point, index) => targets.get(index) ?? point),
+    entrances: space.entrances.map(moveEnds),
+    openEdges: space.openEdges.map(moveEnds),
   }
 }
-
 /** Inserts a vertex after vertex `edge` (on edge `edge`), at its middle unless `at` is given. */
 function insertVertex(space: Space, edge: number, at: [number, number] | null): Space {
   const n = space.boundary.length
@@ -89,7 +101,7 @@ function insertVertex(space: Space, edge: number, at: [number, number] | null): 
 export const editSpaceTool = tool({
   name: 'edit_space',
   description:
-    '修改当前空间：层高 height_mm；矩形空间的宽 width_mm / 深 depth_mm（改尺寸会重建矩形，柱子清空、入口重置为前边整边，除非同时指定 entrance）；主入口 entrance（矩形空间，所在边与宽度，0 为整边）；add_column 添加一根方柱（中心与边长，毫米）；任意形状的空间可用 move_vertex 把编号 index 的顶点移到新坐标（毫米，落在该顶点上的入口端点随之移动），insert_vertex 在边 edge（顶点 edge 到 edge+1）上插入顶点（默认边的中点，可给坐标），新顶点编号为 edge+1；编号见空间的 boundary_mm 与 edges，同时给出时按修改前的编号先移动后插入。修改后的空间须合法（边界不自相交、入口和柱子在边界上或内），否则报错。结果保存为新的空间节点，原空间与方案不变。',
+    '在原空间下创建一个新空间版本。整轮边界修改一次提交：boundary_mm 为完整有序外轮廓坐标 [[x,z],...]（毫米，首点只填一次）；只改几个现有角点时用 move_vertices 数组，编号基于修改前，勿逐墙反复调用。入口与开放边保持原位置，变更时可提交 entrances_mm / open_edges_mm 的完整端点。其余可同时改层高、矩形宽深、主入口和加柱。原空间及方案保留；缺尺寸时询问。',
   schema: z.object({
     height_mm: z.number().min(1500).max(20000).optional(),
     width_mm: z.number().min(1000).max(100000).optional(),
@@ -104,9 +116,14 @@ export const editSpaceTool = tool({
         size_mm: z.number().min(100).max(3000).optional(),
       })
       .optional(),
-    move_vertex: z
-      .object({ index: z.number().int().min(0), x_mm: z.number(), z_mm: z.number() })
+    boundary_mm: z.array(CoordinateMm).min(3).max(MAX_VERTICES).optional(),
+    move_vertices: z.array(VertexMove).min(1).max(MAX_VERTICES).optional(),
+    entrances_mm: z
+      .array(SegmentMm.extend({ kind: z.enum(['main', 'side']) }))
+      .max(20)
       .optional(),
+    open_edges_mm: z.array(SegmentMm).max(50).optional(),
+    move_vertex: VertexMove.optional(),
     insert_vertex: z
       .object({
         edge: z.number().int().min(0),
@@ -124,10 +141,27 @@ export const editSpaceTool = tool({
       !input.depth_mm &&
       !input.entrance &&
       !input.add_column &&
+      !input.boundary_mm &&
+      !input.move_vertices &&
+      !input.entrances_mm &&
+      !input.open_edges_mm &&
       !input.move_vertex &&
       !input.insert_vertex
     ) {
       throw new AppError('VALIDATION_FAILED', '请指定要修改的内容')
+    }
+    if (
+      input.boundary_mm &&
+      (input.move_vertices ||
+        input.move_vertex ||
+        input.insert_vertex ||
+        input.width_mm ||
+        input.depth_mm)
+    ) {
+      throw new AppError('VALIDATION_FAILED', '完整轮廓和局部顶点或矩形尺寸修改须择一提交')
+    }
+    if (input.entrance && input.entrances_mm) {
+      throw new AppError('VALIDATION_FAILED', '请只提供一套入口参数')
     }
     let space: Space = { ...current }
     const notes: string[] = []
@@ -135,7 +169,7 @@ export const editSpaceTool = tool({
       if (!isRectangle(current)) {
         throw new AppError(
           'VALIDATION_FAILED',
-          '只有矩形空间可以直接改宽深，异形边界请在工作台里修改',
+          '只有矩形空间可以直接改宽深，异形空间请一次提交完整轮廓',
         )
       }
       const xs = current.boundary.map((p) => p[0])
@@ -148,10 +182,34 @@ export const editSpaceTool = tool({
       }
       notes.push('尺寸已改，柱子已清空，入口重置为前边整边')
     }
-    if (input.move_vertex) {
-      const { index, x_mm, z_mm } = input.move_vertex
-      space = moveVertex(space, index, fromMm(x_mm, z_mm))
-      notes.push(`顶点 ${index} 已移到 (${x_mm}, ${z_mm})`)
+    if (input.boundary_mm) {
+      const points = input.boundary_mm.map(([x, z]) => fromMm(x, z))
+      if (samePoint(points[0]!, points.at(-1)!)) points.pop()
+      space = { ...space, boundary: points }
+      notes.push('已整体替换外轮廓')
+    }
+    const moves = [
+      ...(input.move_vertices ?? []),
+      ...(input.move_vertex ? [input.move_vertex] : []),
+    ]
+    if (moves.length) {
+      space = moveVertices(space, moves)
+      for (const { index, x_mm, z_mm } of moves) {
+        notes.push(`顶点 ${index} 已移到 (${x_mm}, ${z_mm})`)
+      }
+    }
+    if (input.entrances_mm) {
+      space.entrances = input.entrances_mm.map(({ a, b, kind }) => ({
+        a: fromMm(...a),
+        b: fromMm(...b),
+        kind,
+      }))
+    }
+    if (input.open_edges_mm) {
+      space.openEdges = input.open_edges_mm.map(({ a, b }) => ({
+        a: fromMm(...a),
+        b: fromMm(...b),
+      }))
     }
     if (input.insert_vertex) {
       const { edge, x_mm, z_mm } = input.insert_vertex

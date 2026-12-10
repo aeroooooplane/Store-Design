@@ -15,8 +15,8 @@ import type {
   VectorContent,
 } from '@store/shared'
 import { chat } from '../../ai/chat.ts'
-import { LOCAL_MODEL_ID, findModel } from '../../ai/models.ts'
-import { readSettings } from '../../ai/settings.ts'
+import { LOCAL_MODEL_ID, COMPANY_GATEWAY_MODEL_ID } from '../../ai/models.ts'
+import { readGatewayAi } from '../../ai/company-gateway.ts'
 import type { AppConfig } from '../../config/env.ts'
 import type { RequestContext } from '../../context/actor.ts'
 import { authorize } from '../../context/policy.ts'
@@ -191,13 +191,6 @@ async function recognizeWithModel(
   catalog: Awaited<ReturnType<typeof catalogAssets>>,
   siStyle: string,
 ): Promise<{ draft: RecognitionDraft; provider: string }> {
-  const spec = findModel(modelId)
-  if (!spec || spec.provider === 'local' || !spec.vision) {
-    throw new AppError(
-      'VALIDATION_FAILED',
-      '没有可用的平面识别模型（需要能看图的联网模型），请到设置中选择',
-    )
-  }
   const [stored] = await db.select().from(storedFiles).where(eq(storedFiles.id, upload.fileId))
   if (!stored) throw notFound('简图文件')
   const { file } = await resolveStoredFile(roots, 'storage', stored.storageKey)
@@ -249,10 +242,8 @@ async function recognizeWithModel(
   const draft = checkDraft(
     answerToDraft(answer, [...catalog.values()], request.calibration, siStyle, scale),
   )
-  draft.notes.push(
-    `模型 ${spec.label}，${result.tokensIn + result.tokensOut} token，${result.costCny.toFixed(4)} 元`,
-  )
-  return { draft, provider: spec.provider }
+  draft.notes.push(`公司网关，${result.tokensIn + result.tokensOut} token`)
+  return { draft, provider: 'company-gateway' }
 }
 
 /** A page with fewer texts in Chinese than this had its text turned into outlines. */
@@ -319,24 +310,20 @@ export async function recognize(
   const upload = await findUpload(db, uploadId)
   authorize(ctx.actor, 'recognition:write', { projectId: upload.projectId })
   await requireActiveProject(db, upload.projectId)
-  const settings = await readSettings(db, config.ai)
   const catalog = await catalogAssets(db)
   const [project] = await db
     .select({ siStyle: projects.siStyle })
     .from(projects)
     .where(eq(projects.id, upload.projectId))
   const siStyle = project?.siStyle ?? 'SI1.0'
-  // Plans go to a remote model only while the user has the cloud switch on.
-  const cloud = settings.recognitionCloud
-  if (request.method === 'llm' && !cloud) {
-    throw new AppError(
-      'VALIDATION_FAILED',
-      '云端识别未开启：图纸只在本机识别。如需改用外部模型，请到设置中开启“允许云端识别”',
-    )
+  // Sending a plan to the gateway remains an explicit action for that plan.
+  const method = request.method ?? 'local'
+  if (method === 'llm') {
+    const ai = await readGatewayAi(db, config.ai)
+    if (!ai.gatewayApiKey || !ai.gatewayBaseUrl) {
+      throw new AppError('VALIDATION_FAILED', '请先在 AI 设置中配置公司网关，再使用模型识别')
+    }
   }
-  const method =
-    request.method ?? (!cloud || settings.recognitionModel === LOCAL_MODEL_ID ? 'local' : 'llm')
-
   if (method === 'local') {
     let draft: RecognitionDraft | null = null
     let reason: string
@@ -360,39 +347,10 @@ export async function recognize(
       error: reason || null,
       fallbackOf: null,
     })
-    if (!reason) return { run: toRun(attempted), attempted: null }
-    const fallback = cloud ? settings.recognitionFallback : null
-    if (!fallback) return { run: toRun(attempted), attempted: null }
-    const { draft: modelDraft, provider } = await recognizeWithModel(
-      db,
-      config,
-      roots,
-      upload,
-      fallback,
-      request,
-      catalog,
-      siStyle,
-    )
-    modelDraft.notes.unshift(`本地识别未通过（${reason}），已改用模型识别`)
-    const run = await saveRun(db, {
-      uploadId,
-      method: 'llm',
-      provider,
-      model: fallback,
-      draft: modelDraft,
-      error: failureReason(modelDraft),
-      fallbackOf: attempted.id,
-    })
-    return { run: toRun(run), attempted: toRun(attempted) }
+    return { run: toRun(attempted), attempted: null }
   }
 
-  const modelId =
-    settings.recognitionModel !== LOCAL_MODEL_ID
-      ? settings.recognitionModel
-      : settings.recognitionFallback
-  if (!modelId) {
-    throw new AppError('VALIDATION_FAILED', '没有可用的平面识别模型，请到设置中选择或配置密钥')
-  }
+  const modelId = COMPANY_GATEWAY_MODEL_ID
   const { draft, provider } = await recognizeWithModel(
     db,
     config,

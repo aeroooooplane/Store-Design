@@ -37,24 +37,26 @@ async function newSession(t: TestApp, projectId: string): Promise<AgentSession> 
 }
 
 type Call = { id: string; function: { name: string; arguments: string } }
+const functionItems = (calls: Call[]) =>
+  calls.map((call) => ({
+    type: 'function_call',
+    call_id: call.id,
+    name: call.function.name,
+    arguments: call.function.arguments,
+  }))
+const textItems = (text: string) => [{ type: 'message', content: [{ type: 'output_text', text }] }]
 const toolReply = (calls: Call[]) =>
-  new Response(
-    JSON.stringify({
-      choices: [
-        { message: { content: null, tool_calls: calls.map((c) => ({ type: 'function', ...c })) } },
-      ],
-      usage: { prompt_tokens: 1000, completion_tokens: 50 },
-    }),
-    { status: 200, headers: { 'content-type': 'application/json' } },
-  )
+  Response.json({
+    status: 'completed',
+    output: functionItems(calls),
+    usage: { input_tokens: 1000, output_tokens: 50 },
+  })
 const textReply = (text: string) =>
-  new Response(
-    JSON.stringify({
-      choices: [{ message: { content: text } }],
-      usage: { prompt_tokens: 1000, completion_tokens: 20 },
-    }),
-    { status: 200, headers: { 'content-type': 'application/json' } },
-  )
+  Response.json({
+    status: 'completed',
+    output: textItems(text),
+    usage: { input_tokens: 1000, output_tokens: 20 },
+  })
 
 describe('agent without a model', () => {
   let t: TestApp
@@ -137,10 +139,14 @@ describe('agent without a model', () => {
   })
 })
 
-describe('agent with DeepSeek', () => {
+describe('agent through the company gateway', () => {
   let t: TestApp
   beforeAll(async () => {
-    t = await createTestApp({ DEEPSEEK_API_KEY: 'sk-test-deepseek', AI_DAILY_BUDGET_CNY: '50' })
+    t = await createTestApp({
+      INSTA360_AI_GATEWAY_KEY: 'fake-agent-key',
+      INSTA360_AI_GATEWAY_BASE_URL: 'https://gateway.test/v1',
+      AI_DAILY_BUDGET_CNY: '50',
+    })
     await seedAsset(t)
   })
   afterAll(async () => {
@@ -161,60 +167,51 @@ describe('agent with DeepSeek', () => {
     })
     const encoder = new TextEncoder()
     const frame = (payload: unknown) => 'data: ' + JSON.stringify(payload) + '\r\n\r\n'
-    const end = (reason: string) =>
-      frame({ choices: [{ delta: {}, finish_reason: reason }] }) +
-      frame({ choices: [], usage: { prompt_tokens: 100, completion_tokens: 20 } }) +
-      'data: [DONE]\r\n\r\n'
+    const complete = (output: unknown[]) =>
+      frame({
+        type: 'response.completed',
+        response: { status: 'completed', output, usage: { input_tokens: 100, output_tokens: 20 } },
+      })
     const sseHeaders = { 'content-type': 'text/event-stream' }
     let calls = 0
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (_url: string, init: { body: string }) => {
+      vi.fn(async (url: string, init: { body: string }) => {
         const request = JSON.parse(init.body)
-        expect(request).toMatchObject({ stream: true, stream_options: { include_usage: true } })
+        expect(url).toBe('https://gateway.test/v1/responses')
+        expect(request).toMatchObject({ stream: true, store: false })
         if (calls++ === 0) {
           return new Response(
             frame({
-              choices: [
-                {
-                  delta: {
-                    tool_calls: [
-                      {
-                        index: 0,
-                        id: 'call_1',
-                        function: {
-                          name: 'place_item',
-                          arguments: '{"modelId":"asset-1",',
-                        },
-                      },
-                    ],
-                  },
-                },
-              ],
+              type: 'response.function_call_arguments.delta',
+              item_id: 'fc_1',
+              delta: '{"modelId":"asset-1",',
             }) +
-              frame({
-                choices: [
+              complete([
+                { type: 'reasoning', id: 'rs_fake', encrypted_content: 'synthetic' },
+                ...functionItems([
                   {
-                    delta: {
-                      tool_calls: [
-                        {
-                          index: 0,
-                          function: {
-                            arguments: '"along":"back"}',
-                          },
-                        },
-                      ],
+                    id: 'call_1',
+                    function: {
+                      name: 'place_item',
+                      arguments: '{"modelId":"asset-1","along":"back"}',
                     },
                   },
-                ],
-              }) +
-              end('tool_calls'),
+                ]),
+              ]),
             { headers: sseHeaders },
           )
         }
-
-        expect(request.messages.at(-1)).toMatchObject({ role: 'tool', tool_call_id: 'call_1' })
-        const first = encoder.encode(frame({ choices: [{ delta: { content: '**已放置' } }] }))
+        expect(request.input.at(-1)).toMatchObject({
+          type: 'function_call_output',
+          call_id: 'call_1',
+        })
+        expect(request.input).toContainEqual(
+          expect.objectContaining({ type: 'reasoning', id: 'rs_fake' }),
+        )
+        const first = encoder.encode(
+          frame({ type: 'response.output_text.delta', delta: '**已放置' }),
+        )
         const split = first.indexOf(0xe5) + 1
         return new Response(
           new ReadableStream({
@@ -224,7 +221,8 @@ describe('agent with DeepSeek', () => {
               await final
               controller.enqueue(
                 encoder.encode(
-                  frame({ choices: [{ delta: { content: '中岛桌**' } }] }) + end('stop'),
+                  frame({ type: 'response.output_text.delta', delta: '中岛桌**' }) +
+                    complete(textItems('**已放置中岛桌**')),
                 ),
               )
               controller.close()
@@ -289,7 +287,13 @@ describe('agent with DeepSeek', () => {
     const { projectId, spaceNode } = await projectWithSpace(t)
     const session = await newSession(t, projectId)
     const bodies: {
-      messages: { role: string; tool_call_id?: string; content: unknown }[]
+      input: {
+        role?: string
+        type?: string
+        call_id?: string
+        content?: unknown
+        output?: string
+      }[]
       tools?: unknown[]
     }[] = []
     const fetchMock = vi.fn(async (_url: string, init: { body: string }) => {
@@ -326,18 +330,18 @@ describe('agent with DeepSeek', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3)
     // The model is offered the tools and sees the project state up front.
     expect(bodies[0]?.tools?.length).toBeGreaterThan(5)
-    expect(String(bodies[0]?.messages[1]?.content)).toContain('"area_m2":48')
+    expect(String(bodies[0]?.input[1]?.content)).toContain('"area_m2":48')
     // The tool result goes back under its call id.
-    const toolTurn = bodies[1]?.messages.find((m) => m.role === 'tool')
-    expect(toolTurn?.tool_call_id).toBe('call_1')
-    expect(String(toolTurn?.content)).toContain('asset-1')
+    const toolTurn = bodies[1]?.input.find((m) => m.type === 'function_call_output')
+    expect(toolTurn?.call_id).toBe('call_1')
+    expect(String(toolTurn?.output)).toContain('asset-1')
 
     expect(reply.userMessage.content).toMatchObject({
       text: '在后墙放一张中岛桌',
       nodeId: spaceNode.id,
     })
     expect(reply.reply.content.text).toContain('中岛桌')
-    expect(reply.reply.model).toBe('deepseek-flash')
+    expect(reply.reply.model).toBe('company-si-rules')
     expect(reply.currentNodeId).not.toBeNull()
     expect(reply.currentNodeId).not.toBe(spaceNode.id)
 
@@ -381,7 +385,11 @@ describe('agent with DeepSeek', () => {
       await t.app.inject({ method: 'GET', url: `/api/v1/projects/${projectId}/agent/sessions` })
     ).json<AgentSession[]>()
     expect(sessions[0]?.title).toBe('在后墙放一张中岛桌')
-    expect(messages.filter((m) => m.role === 'assistant').every((m) => m.costCny > 0)).toBe(true)
+    expect(
+      messages
+        .filter((m) => m.role === 'assistant')
+        .every((m) => m.costCny === 0 && m.tokensIn > 0),
+    ).toBe(true)
 
     // Undo hides the node; a second undo and undoing a read-only call are refused.
     const undone = await t.app.inject({
@@ -407,7 +415,9 @@ describe('agent with DeepSeek', () => {
   it('continues from the node it just made and reports a failed tool to the model', async () => {
     const { projectId, spaceNode } = await projectWithSpace(t)
     const session = await newSession(t, projectId)
-    const bodies: { messages: { role: string; content: unknown }[] }[] = []
+    const bodies: {
+      input: { role?: string; type?: string; content?: unknown; output?: string }[]
+    }[] = []
     vi.stubGlobal(
       'fetch',
       vi.fn(async (_url: string, init: { body: string }) => {
@@ -454,11 +464,11 @@ describe('agent with DeepSeek', () => {
     expect(String(actions[1]?.result?.error)).toContain('asset-9')
     expect(String(actions[2]?.result?.error)).toContain('nope')
     // The second round saw the item the first round placed (the state moved on).
-    const placedTurn = bodies[1]?.messages.find((m) => m.role === 'tool')
+    const placedTurn = bodies[1]?.input.find((m) => m.type === 'function_call_output')
     // Long side along the left wall, 0.3 m inside it (island shop), nothing outside the boundary.
-    expect(String(placedTurn?.content)).toContain('"cx_mm":800,"cz_mm":3000')
-    expect(String(placedTurn?.content)).toContain('"rotation":0')
-    expect(String(placedTurn?.content)).not.toContain('超出')
+    expect(String(placedTurn?.output)).toContain('"cx_mm":800,"cz_mm":3000')
+    expect(String(placedTurn?.output)).toContain('"rotation":0')
+    expect(String(placedTurn?.output)).not.toContain('超出')
     expect(reply.currentNodeId).toBe(actions[0]?.resultingNodeId)
   })
 
@@ -594,10 +604,12 @@ describe('agent with DeepSeek', () => {
     ).toBe(true)
   })
 
-  it('keeps a screenshot with the message but shows it only to a vision model', async () => {
+  it('keeps the requested screenshot and supplies it through the company gateway', async () => {
     const { projectId, spaceNode } = await projectWithSpace(t)
     const session = await newSession(t, projectId)
-    const bodies: { messages: { role: string; content: unknown }[] }[] = []
+    const bodies: {
+      input: { role?: string; type?: string; content?: unknown; output?: string }[]
+    }[] = []
     vi.stubGlobal(
       'fetch',
       vi.fn(async (_url: string, init: { body: string }) => {
@@ -613,8 +625,11 @@ describe('agent with DeepSeek', () => {
     expect(response.statusCode).toBe(200)
     const reply = response.json<AgentReply>()
     expect(reply.userMessage.imageUrl).toMatch(/^\/api\/v1\/files\//)
-    const last = bodies[0]?.messages.at(-1)
-    expect(last?.content).toBe('看看这张图')
+    const last = bodies[0]?.input.at(-1)
+    expect(last?.content).toMatchObject([
+      { type: 'input_text', text: '看看这张图\n（附上了当前平面截图）' },
+      { type: 'input_image' },
+    ])
   })
 
   it('switches the SI style and saves the plan with its props swapped', async () => {
@@ -720,5 +735,62 @@ describe('agent with DeepSeek', () => {
       await t.app.inject({ method: 'GET', url: `/api/v1/agent/sessions/${session.id}/messages` })
     ).json<AgentMessage[]>()
     expect(messages.map((m) => m.role)).toEqual(['user'])
+  })
+  it('rejects per-wall calls and saves one complete irregular outline from the original space', async () => {
+    const { projectId, spaceNode } = await projectWithSpace(t)
+    const session = await newSession(t, projectId)
+    const call = (id: string, args: object) => ({
+      id,
+      function: { name: 'edit_space', arguments: JSON.stringify(args) },
+    })
+    const boundary = [
+      [0, 0],
+      [8000, 0],
+      [8000, 3000],
+      [6000, 3000],
+      [6000, 6000],
+      [0, 6000],
+    ]
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          toolReply([call('a', { height_mm: 3300 }), call('b', { height_mm: 3400 })]),
+        )
+        .mockResolvedValueOnce(
+          toolReply([
+            call('c', {
+              boundary_mm: boundary,
+              entrances_mm: [{ kind: 'main', a: [0, 6000], b: [6000, 6000] }],
+            }),
+          ]),
+        )
+        .mockResolvedValueOnce(toolReply([call('d', { height_mm: 3800 })]))
+        .mockResolvedValueOnce(textReply('已保存一版异形空间。')),
+    )
+    const response = await t.app.inject({
+      method: 'POST',
+      url: '/api/v1/agent/sessions/' + session.id + '/messages',
+      payload: { text: '请把异型平面的几面墙一次调整好', nodeId: spaceNode.id },
+    })
+    expect(response.statusCode).toBe(200)
+    const { currentNodeId } = response.json<AgentReply>()
+    const created = await getNode(t, currentNodeId!)
+    expect(created).toMatchObject({
+      kind: 'space',
+      parentId: spaceNode.id,
+      sourceNodeId: spaceNode.id,
+    })
+    expect(created.space?.boundary).toEqual(boundary.map(([x, z]) => [x! / 1000, z! / 1000]))
+    const history = (
+      await t.app.inject({ url: '/api/v1/agent/sessions/' + session.id + '/messages' })
+    ).json<AgentMessage[]>()
+    expect(history.flatMap((message) => message.actions).map((action) => action.status)).toEqual([
+      'failed',
+      'failed',
+      'succeeded',
+      'failed',
+    ])
   })
 })

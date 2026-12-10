@@ -921,10 +921,14 @@ describe('recognition API without a model', () => {
   })
 })
 
-describe('recognition API with a fallback model', () => {
+describe('recognition API with the company gateway', () => {
   let t: TestApp
   beforeAll(async () => {
-    t = await createTestApp({ DASHSCOPE_API_KEY: 'sk-test', AI_DAILY_BUDGET_CNY: '50' })
+    t = await createTestApp({
+      INSTA360_AI_GATEWAY_KEY: 'mock-recognition-key',
+      INSTA360_AI_GATEWAY_BASE_URL: 'https://gateway.test/v1',
+      AI_DAILY_BUDGET_CNY: '50',
+    })
   })
   afterAll(async () => {
     await t.close()
@@ -933,15 +937,7 @@ describe('recognition API with a fallback model', () => {
     vi.unstubAllGlobals()
   })
 
-  const allowCloud = (on: boolean) =>
-    t.app.inject({
-      method: 'PATCH',
-      url: '/api/v1/ai/settings',
-      payload: { recognitionCloud: on },
-    })
-
-  it('keeps plans on this machine while cloud recognition is off', async () => {
-    await allowCloud(false)
+  it('keeps the default recognition on this machine even with a saved gateway', async () => {
     const { id } = await newProject(t)
     const uploaded = (await upload(t, id, png(400, 300))).json<PlanUpload>()
     const fetch = vi.fn()
@@ -955,38 +951,35 @@ describe('recognition API with a fallback model', () => {
     const result = local.json<RecognizeResponse>()
     expect(result.run).toMatchObject({ method: 'local', status: 'failed' })
     expect(result.attempted).toBeNull()
-    const remote = await t.app.inject({
-      method: 'POST',
-      url: `/api/v1/uploads/${uploaded.id}/recognize`,
-      payload: { method: 'llm' },
-    })
-    expect(remote.statusCode).toBe(400)
-    expect(remote.json().error.message).toContain('云端识别未开启')
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('hands a picture without vector content to the model, books the call and keeps both runs', async () => {
-    await allowCloud(true)
+  it('sends an image to the company gateway only on explicit model recognition', async () => {
     const { id } = await newProject(t)
     const uploaded = (await upload(t, id, png(400, 300))).json<PlanUpload>()
     const sent: { model: string; images: number }[] = []
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (_url: string, init: { body: string }) => {
-        const body = JSON.parse(init.body) as { model: string; messages: { content: unknown }[] }
-        const last = body.messages[body.messages.length - 1]?.content
+      vi.fn(async (url: string, init: { body: string }) => {
+        expect(url).toBe('https://gateway.test/v1/responses')
+        const body = JSON.parse(init.body) as { model: string; input: { content: unknown }[] }
+        const last = body.input[body.input.length - 1]?.content
         sent.push({
           model: body.model,
           images: Array.isArray(last)
-            ? last.filter((c: { type: string }) => c.type === 'image_url').length
+            ? last.filter((c: { type: string }) => c.type === 'input_image').length
             : 0,
         })
         return new Response(
           JSON.stringify({
-            choices: [
-              { message: { content: `\`\`\`json\n${JSON.stringify(LLM_ANSWER)}\n\`\`\`` } },
+            status: 'completed',
+            output: [
+              {
+                type: 'message',
+                content: [{ type: 'output_text', text: JSON.stringify(LLM_ANSWER) }],
+              },
             ],
-            usage: { prompt_tokens: 3000, completion_tokens: 600 },
+            usage: { input_tokens: 3000, output_tokens: 600 },
           }),
           { status: 200, headers: { 'content-type': 'application/json' } },
         )
@@ -995,17 +988,18 @@ describe('recognition API with a fallback model', () => {
     const response = await t.app.inject({
       method: 'POST',
       url: `/api/v1/uploads/${uploaded.id}/recognize`,
-      payload: {},
+      payload: { method: 'llm' },
     })
     expect(response.statusCode).toBe(200)
     const { run, attempted } = response.json<RecognizeResponse>()
-    expect(sent).toEqual([{ model: 'qwen3-vl-plus', images: 1 }])
-    expect(attempted).toMatchObject({ method: 'local', status: 'failed' })
+    expect(sent).toEqual([{ model: 'gpt-6.1-sol', images: 1 }])
+    expect(attempted).toBeNull()
     expect(run).toMatchObject({
       method: 'llm',
-      model: 'qwen3-vl-plus',
+      model: 'company-si-rules',
+      provider: 'company-gateway',
       status: 'succeeded',
-      fallbackOf: attempted?.id,
+      fallbackOf: null,
     })
     const draft = run.draft
     expect(draft?.scale).toMatchObject({ method: 'dimension', verified: true, mmPerPixel: 20 })
@@ -1020,9 +1014,8 @@ describe('recognition API with a fallback model', () => {
     expect(draft?.items[0]).toMatchObject({ label: '中岛桌', source: 'existing', cx: 2.9, cz: 2.5 })
     expect(draft?.items[1]).toMatchObject({ source: 'requested', assetId: null })
     expect(draft?.pending).toContain('右侧是否开放不确定')
-    expect(draft?.notes.some((n) => n.includes('本地识别未通过'))).toBe(true)
 
     const budget = await t.app.inject({ method: 'GET', url: '/api/v1/ai/budget' })
-    expect(budget.json().spentCny).toBeGreaterThan(0)
+    expect(budget.json().spentCny).toBe(0)
   })
 })

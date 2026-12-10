@@ -192,7 +192,13 @@ export async function readAnthropicStream(
 export interface ResponsesResult {
   status?: string
   error?: unknown
-  output?: { type: string; content?: { type: string; text?: string; refusal?: string }[] }[]
+  output?: {
+    type: string
+    call_id?: string
+    name?: string
+    arguments?: string
+    content?: { type: string; text?: string; refusal?: string }[]
+  }[]
   usage?: { input_tokens?: number; output_tokens?: number }
 }
 

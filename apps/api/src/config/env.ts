@@ -8,14 +8,6 @@ const optionalSecret = z.preprocess(
   z.string().min(1).optional(),
 )
 
-const booleanFlag = z.preprocess(
-  (value) => (typeof value === 'string' ? value.trim().toLowerCase() : value),
-  z
-    .enum(['true', 'false', '1', '0'])
-    .default('false')
-    .transform((v) => v === 'true' || v === '1'),
-)
-
 export const DEFAULT_COMPANY_MODEL = 'gpt-6.1-sol'
 
 const EnvSchema = z.object({
@@ -29,10 +21,6 @@ const EnvSchema = z.object({
   STORAGE_ROOT: z.string().min(1).default('./data/files'),
   RESOURCE_ROOT: z.string().min(1).default('./资源库'),
   ARCHIVE_ROOT: z.string().min(1).default('./data/archive'),
-  DEEPSEEK_API_KEY: optionalSecret,
-  DASHSCOPE_API_KEY: optionalSecret,
-  ENABLE_OVERSEAS_MODELS: booleanFlag,
-  ANTHROPIC_API_KEY: optionalSecret,
   INSTA360_AI_GATEWAY_KEY: optionalSecret,
   INSTA360_AI_GATEWAY_BASE_URL: optionalSecret.pipe(
     z
@@ -63,10 +51,6 @@ export interface AppConfig {
   resourceRoot: string
   archiveRoot: string
   ai: {
-    deepseekApiKey: string | undefined
-    dashscopeApiKey: string | undefined
-    enableOverseasModels: boolean
-    anthropicApiKey: string | undefined
     gatewayApiKey: string | undefined
     gatewayBaseUrl: string | undefined
     gatewayModel: string
@@ -98,10 +82,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     resourceRoot: resolve(e.RESOURCE_ROOT),
     archiveRoot: resolve(e.ARCHIVE_ROOT),
     ai: {
-      deepseekApiKey: e.DEEPSEEK_API_KEY,
-      dashscopeApiKey: e.DASHSCOPE_API_KEY,
-      enableOverseasModels: e.ENABLE_OVERSEAS_MODELS,
-      anthropicApiKey: e.ANTHROPIC_API_KEY,
       gatewayApiKey: e.INSTA360_AI_GATEWAY_KEY,
       gatewayBaseUrl: e.INSTA360_AI_GATEWAY_BASE_URL?.replace(/\/+$/, ''),
       gatewayModel: DEFAULT_COMPANY_MODEL,

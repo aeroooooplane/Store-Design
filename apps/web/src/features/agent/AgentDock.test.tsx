@@ -199,7 +199,7 @@ describe('AgentDock', () => {
     fakeApi(null)
     mount(vi.fn())
     fireEvent.click(screen.getByRole('button', { name: '设计助理' }))
-    await screen.findByText(/还没有可用的 Agent 模型/)
+    await screen.findByText(/配置公司网关/)
     expect(screen.getByLabelText<HTMLTextAreaElement>('给设计助理的话').disabled).toBe(true)
     expect(screen.getByRole<HTMLButtonElement>('button', { name: '发送' }).disabled).toBe(true)
   })
