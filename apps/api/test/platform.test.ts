@@ -120,9 +120,9 @@ describe('configuration', () => {
     }
   })
 
-  it('treats empty keys as unset and parses flags', () => {
-    const config = loadConfig({ DEEPSEEK_API_KEY: '', ENABLE_OVERSEAS_MODELS: 'true' })
+  it('treats an empty gateway key as unset and supplies the default gateway model', () => {
+    const config = loadConfig({ INSTA360_AI_GATEWAY_KEY: '' })
     expect(config.ai.gatewayApiKey).toBeUndefined()
-    expect(config.ai.enableOverseasModels).toBe(true)
+    expect(config.ai.gatewayModel).toBe('gpt-6.1-sol')
   })
 })
