@@ -106,9 +106,27 @@
 }
 
 :root[data-workbench-dark]
-  :is(.directory-page, .display-workspace, .page-workbench, .pilot-layout)
+  :is(.directory-page, .display-workspace, .page-workbench, .pilot-layout, .settings-page)
   :is(input, select, textarea) {
   border-color: var(--line-strong);
+}
+
+:root[data-workbench-dark] .settings-row {
+  border-top-color: var(--line);
+}
+
+:root[data-workbench-dark] .settings-control select {
+  background: var(--surface);
+}
+
+:root[data-workbench-dark] .settings-control select:disabled {
+  background: var(--paper);
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+:root[data-workbench-dark] .settings-control input[type='checkbox'] {
+  accent-color: var(--brand);
 }
 
 :root[data-workbench-dark] input[type='search'] {

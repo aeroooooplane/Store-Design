@@ -12,6 +12,7 @@ const THEMED_ROUTES = [
   '/',
   '/display',
   '/display/:taskId',
+  '/settings',
   '/projects/:projectId',
   '/projects/:projectId/design',
 ]
