@@ -53,9 +53,13 @@ const fromMm = (x: number, z: number): [number, number] => [roundM(x / 1000), ro
 function moveVertices(space: Space, moves: z.infer<typeof VertexMove>[]): Space {
   const targets = new Map<number, [number, number]>()
   for (const { index, x_mm, z_mm } of moves) {
-    if (!space.boundary[index] || targets.has(index)) {
-      throw new AppError('VALIDATION_FAILED', '顶点编号不存在或重复：' + index)
+    if (!space.boundary[index]) {
+      throw new AppError(
+        'VALIDATION_FAILED',
+        `没有顶点 ${index}（共 ${space.boundary.length} 个，编号 0–${space.boundary.length - 1}）`,
+      )
     }
+    if (targets.has(index)) throw new AppError('VALIDATION_FAILED', '重复的顶点编号：' + index)
     targets.set(index, fromMm(x_mm, z_mm))
   }
   const follow = (point: Point): Point => {
@@ -190,7 +194,9 @@ export const editSpaceTool = tool({
     ]
     if (moves.length) {
       space = moveVertices(space, moves)
-      notes.push('已一起调整 ' + moves.length + ' 个顶点')
+      for (const { index, x_mm, z_mm } of moves) {
+        notes.push(`顶点 ${index} 已移到 (${x_mm}, ${z_mm})`)
+      }
     }
     if (input.entrances_mm) {
       space.entrances = input.entrances_mm.map(({ a, b, kind }) => ({
