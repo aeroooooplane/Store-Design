@@ -52,12 +52,6 @@ export function CompanyGatewaySettings({ gateway }: { gateway: CompanyGateway })
 
   return (
     <div aria-label="公司网关">
-      <h3>公司网关</h3>
-      <p className="hint">设计助理通过 Responses API 查询 SI 和建店规则。</p>
-      <p className="hint">
-        {gateway.hasKey ? 'API Key 已配置' : 'API Key 待配置'} ·{' '}
-        {gateway.hasRuleIndex ? '规则资料已接入' : '规则索引待后端配置'}
-      </p>
       {!gateway.baseUrl && <p className="hint">请先在后端登记公司的可信网关域名。</p>}
       {gateway.editable ? (
         <form
@@ -98,33 +92,31 @@ export function CompanyGatewaySettings({ gateway }: { gateway: CompanyGateway })
           <div className="settings-row">
             <label htmlFor="company-gateway-key">API Key</label>
             <div className="settings-control">
-              <input
-                id="company-gateway-key"
-                name="apiKey"
-                type="password"
-                autoComplete="new-password"
-                maxLength={2048}
-                disabled={pending}
-                aria-describedby="company-gateway-key-hint"
-              />
+              <div className="settings-inline">
+                <input
+                  id="company-gateway-key"
+                  name="apiKey"
+                  type="password"
+                  autoComplete="new-password"
+                  maxLength={2048}
+                  disabled={pending}
+                  aria-describedby="company-gateway-key-hint"
+                />
+                <button type="submit" className="primary" disabled={pending}>
+                  {pending ? '正在保存…' : '保存网关配置'}
+                </button>
+              </div>
               <p className="hint" id="company-gateway-key-hint">
-                {gateway.hasKey
-                  ? '留空保留现有 Key。输入新 Key 后保存即可更换。'
-                  : '填写公司网关签发的 Key。'}
+                {gateway.hasKey ? 'Key 已配置，留空保留。' : '填写公司网关签发的 Key。'}
               </p>
             </div>
           </div>
           <ErrorMessage error={error} />
-          <div className="settings-gateway-actions">
-            <button type="submit" className="primary" disabled={pending}>
-              {pending ? '正在保存…' : '保存网关配置'}
-            </button>
-            {saved && (
-              <span role="status" className="hint">
-                已保存。设计助理下次使用公司网关时生效。
-              </span>
-            )}
-          </div>
+          {saved && (
+            <p className="hint" role="status">
+              已保存，下次模型调用生效。
+            </p>
+          )}
         </form>
       ) : (
         <p className="hint">可在本机工作台修改网关配置。</p>

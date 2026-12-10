@@ -531,7 +531,7 @@ export function RecognitionPanel({
                     checked={useModel}
                     onChange={(e) => setUseModel(e.target.checked)}
                   />{' '}
-                  直接用模型识别（图纸会发到外部）
+                  用公司网关识别（发送本张图纸）
                 </label>
               )}
               <button
@@ -576,7 +576,7 @@ export function RecognitionPanel({
                   {run.error}
                   {draft && draft.confidence < RECOGNITION_MIN_CONFIDENCE
                     ? cloud
-                      ? '。可以指定一段已知长度后重新识别，或勾选“直接用模型识别”。'
+                      ? '。可以指定一段已知长度后重新识别，或勾选“用公司网关识别”。'
                       : '。可以指定一段已知长度后重新识别。'
                     : ''}
                   {!traced ? ' 也可以点“描边界”，在原图上描出店铺边界。' : ''}

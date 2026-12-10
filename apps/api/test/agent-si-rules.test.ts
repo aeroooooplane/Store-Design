@@ -152,7 +152,7 @@ describe('company gateway SI pilot', () => {
     const reply = await t.app.inject({
       method: 'POST',
       url: '/api/v1/agent/sessions/' + current.id + '/messages',
-      payload: { text: '火星的公转周期是多少？' },
+      payload: { text: 'SI2.0 手册有火星的公转周期吗？' },
     })
     expect(reply.statusCode).toBe(200)
     expect(reply.json<AgentReply>().reply.content.text).toContain(

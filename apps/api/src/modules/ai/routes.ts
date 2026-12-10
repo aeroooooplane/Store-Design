@@ -45,7 +45,7 @@ export const aiRoutes: FastifyPluginAsyncZod<{ db: Database; config: AppConfig }
       const ai = await readGatewayAi(db, config.ai)
       return {
         models: availableModels(ai).map(toAiModel),
-        settings: await readSettings(db, ai),
+        settings: readSettings(ai),
         budget: await budgetStatus(db, ai.dailyBudgetCny),
         ...(canEditCompanyGateway(config)
           ? { companyGateway: await gatewayStatus(config, ai) }
@@ -67,7 +67,7 @@ export const aiRoutes: FastifyPluginAsyncZod<{ db: Database; config: AppConfig }
     },
     async (request) => {
       authorize(request.ctx.actor, 'ai:write')
-      return writeSettings(db, await readGatewayAi(db, config.ai), request.body)
+      return writeSettings(await readGatewayAi(db, config.ai), request.body)
     },
   )
 

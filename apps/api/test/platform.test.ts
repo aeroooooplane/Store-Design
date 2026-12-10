@@ -122,7 +122,7 @@ describe('configuration', () => {
 
   it('treats empty keys as unset and parses flags', () => {
     const config = loadConfig({ DEEPSEEK_API_KEY: '', ENABLE_OVERSEAS_MODELS: 'true' })
-    expect(config.ai.deepseekApiKey).toBeUndefined()
+    expect(config.ai.gatewayApiKey).toBeUndefined()
     expect(config.ai.enableOverseasModels).toBe(true)
   })
 })

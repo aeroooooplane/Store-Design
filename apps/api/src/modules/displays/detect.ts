@@ -14,8 +14,8 @@ import type {
   VectorContent,
 } from '@store/shared'
 import { chat } from '../../ai/chat.ts'
-import { LOCAL_MODEL_ID, findModel, isAvailable } from '../../ai/models.ts'
-import { readSettings } from '../../ai/settings.ts'
+import { COMPANY_GATEWAY_MODEL_ID } from '../../ai/models.ts'
+import { readGatewayAi } from '../../ai/company-gateway.ts'
 import type { AppConfig } from '../../config/env.ts'
 import { catalogAssets } from '../assets/service.ts'
 import { recognizeVector } from '../recognition/local.ts'
@@ -41,15 +41,9 @@ interface Picture {
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
-/** A remote vision model the site may use for plans (recognition model, then its fallback). */
 async function visionModel(db: Database, config: AppConfig): Promise<string | null> {
-  const settings = await readSettings(db, config.ai)
-  for (const id of [settings.recognitionModel, settings.recognitionFallback]) {
-    if (!id || id === LOCAL_MODEL_ID) continue
-    const spec = findModel(id)
-    if (spec?.vision && isAvailable(spec, config.ai)) return id
-  }
-  return null
+  const ai = await readGatewayAi(db, config.ai)
+  return ai.gatewayApiKey && ai.gatewayBaseUrl ? COMPANY_GATEWAY_MODEL_ID : null
 }
 
 const jpeg = async (data: Buffer, side = 2000) =>

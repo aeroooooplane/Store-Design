@@ -176,7 +176,7 @@ describe('RecognitionPanel', () => {
     const file = new File([new Uint8Array([137, 80, 78, 71])], '简图.png', { type: 'image/png' })
     fireEvent.change(screen.getByLabelText('选择简图文件'), { target: { files: [file] } })
     await screen.findByText(/简图.png/)
-    expect(screen.queryByLabelText(/直接用模型识别/)).toBeNull()
+    expect(screen.queryByLabelText(/用公司网关识别/)).toBeNull()
     cleanup()
     vi.unstubAllGlobals()
 
@@ -184,7 +184,7 @@ describe('RecognitionPanel', () => {
     renderWithClient(<RecognitionPanel projectId={PROJECT} assets={ASSETS} onCreated={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: '矢量识别与描点' }))
     fireEvent.change(screen.getByLabelText('选择简图文件'), { target: { files: [file] } })
-    expect(await screen.findByLabelText(/直接用模型识别（图纸会发到外部）/)).toBeTruthy()
+    expect(await screen.findByLabelText(/用公司网关识别（发送本张图纸）/)).toBeTruthy()
   })
 
   it('uploads a picture, shows the result, lets the model be chosen, and confirms the space', async () => {
@@ -301,7 +301,7 @@ it('图片默认打开本地精细模式，开启云端设置也不自动发送'
     target: { files: [new File(['x'], '原图.png', { type: 'image/png' })] },
   })
   expect(await screen.findByRole('button', { name: '提取几何' })).toBeTruthy()
-  expect(screen.queryByLabelText(/直接用模型识别/)).toBeNull()
+  expect(screen.queryByLabelText(/用公司网关识别/)).toBeNull()
   expect(server.calls.filter((c) => c.method === 'POST').map((c) => c.path)).toEqual([
     '/api/v1/projects/' + PROJECT + '/uploads',
   ])
