@@ -6,7 +6,7 @@
     <title>空间画布</title>
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; base-uri 'none'; form-action 'none'"
     />
     <style>
       html,
@@ -32,7 +32,11 @@
               <option value="zone">专区店</option>
             </select>
           </label>
-          <button type="button" data-action="redraw" disabled>重新描边</button>
+          <div class="button-row">
+            <small data-trace-status role="status"></small>
+            <button type="button" data-action="toggle-trace" hidden>隐藏描摹底图</button>
+            <button type="button" data-action="redraw" disabled>重新描边</button>
+          </div>
         </header>
         <div class="workspace">
           <div class="surface">
@@ -49,6 +53,7 @@
                 data-canvas-background
                 aria-hidden="true"
               ></rect>
+              <g data-trace-layer opacity="0.5" pointer-events="none" aria-hidden="true"></g>
               <g class="edge-hits"></g>
               <g class="marks"></g>
               <g class="column-placement" pointer-events="none"></g>
@@ -263,6 +268,9 @@
         font-size: 16px;
         font-weight: 600;
       }
+      #space-entry-proposal [data-trace-status]:empty {
+        display: none;
+      }
       #space-entry-proposal .button-row {
         display: flex;
         align-items: center;
@@ -436,6 +444,12 @@
       #space-entry-proposal .shape-mark {
         fill: var(--entry-plan);
         pointer-events: none;
+      }
+      #space-entry-proposal svg[data-trace-visible='true'] .shape-mark {
+        fill-opacity: 0.22;
+      }
+      #space-entry-proposal svg[data-trace-visible='false'] [data-trace-layer] {
+        display: none;
       }
       #space-entry-proposal .open-mark {
         fill: none;
@@ -668,6 +682,8 @@
         const marks = root.querySelector('.marks')
         const edgeHits = root.querySelector('.edge-hits')
         const columnPlacement = root.querySelector('.column-placement')
+        const traceLayer = root.querySelector('[data-trace-layer]')
+        const traceStatus = root.querySelector('[data-trace-status]')
         const status = root.querySelector('[data-status]')
         const controls = (name) => root.querySelector('[data-action="' + name + '"]')
         const setting = (name) => root.querySelector('[data-setting="' + name + '"]')
@@ -709,6 +725,7 @@
         let traceCursor = null
         let error = ''
         let projection
+        let trace = null
         const edgeLength = root.querySelector('[data-edge-length]')
         const edgeNote = root.querySelector('[data-edge-note]')
         const edgeAnchorNote = root.querySelector('[data-edge-anchor]')
@@ -879,11 +896,20 @@
         function measure(centered = false) {
           const w = svg.clientWidth || 460,
             h = svg.clientHeight || 302
+          const traceBounds = trace
+            ? [
+                [trace.x, trace.y],
+                [trace.x + trace.width, trace.y + trace.height],
+              ]
+            : [
+                [0, 0],
+                [8000, 6000],
+              ]
           const points = state.closed
             ? centered
               ? state.points
               : [...state.points, ...state.columns.flatMap(columnCorners), ...fixedObstacles.flat()]
-            : [[0, 0], [8000, 6000], ...state.points]
+            : [...traceBounds, ...state.points]
           const { left, top, width, depth } = bounds(points)
           const shortSide = Math.min(w, h)
           const compact = shortSide < 330
@@ -951,6 +977,59 @@
           const x = (event.clientX - box.left - p.x) / p.scale
           const y = (event.clientY - box.top - p.y) / p.scale
           return step ? [Math.round(x / step) * step, Math.round(y / step) * step] : [x, y]
+        }
+
+        function setTrace({ image, status = '' }) {
+          if (trace) URL.revokeObjectURL(trace.url)
+          trace = null
+          traceLayer.replaceChildren()
+          traceStatus.textContent = status
+          if (image) {
+            const { w, h, x, y, scale } = projection
+            const inset = Math.min(24, w / 4, h / 4)
+            const url = URL.createObjectURL(image)
+            const element = node(
+              'image',
+              { preserveAspectRatio: 'xMidYMid meet' },
+              undefined,
+              traceLayer,
+            )
+            trace = {
+              url,
+              element,
+              visible: true,
+              // Store the underlay in drawing coordinates so re-centering does not shift it.
+              x: (inset - x) / scale,
+              y: (inset - y) / scale,
+              width: (w - inset * 2) / scale,
+              height: (h - inset * 2) / scale,
+            }
+            element.addEventListener(
+              'error',
+              () => {
+                if (trace?.element === element)
+                  setTrace({ status: '描摹底图无法显示，请重新点击图纸描摹。' })
+              },
+              { once: true },
+            )
+            element.setAttribute('href', url)
+          }
+          paint()
+        }
+        function paintTrace() {
+          svg.dataset.traceVisible = String(trace?.visible === true)
+          const toggle = controls('toggle-trace')
+          toggle.hidden = !trace
+          if (!trace) return
+          toggle.textContent = trace.visible ? '隐藏描摹底图' : '显示描摹底图'
+          if (!trace.visible) return
+          const [x, y] = toScreen([trace.x, trace.y])
+          Object.entries({
+            x,
+            y,
+            width: trace.width * projection.scale,
+            height: trace.height * projection.scale,
+          }).forEach(([key, value]) => trace.element.setAttribute(key, value))
         }
 
         const dot = (a, b) => a[0] * b[0] + a[1] * b[1]
@@ -1917,6 +1996,7 @@
             ['opening', 'column', 'column-rotation'].includes(drag?.key),
           )
           svg.setAttribute('viewBox', '0 0 ' + projection.w + ' ' + projection.h)
+          paintTrace()
           marks.replaceChildren()
           const points = state.points.map(toScreen)
           paintEdgeHits(points)
@@ -2583,6 +2663,11 @@
             finish()
             return
           }
+          if (action === 'toggle-trace' && trace) {
+            trace.visible = !trace.visible
+            paintTrace()
+            return
+          }
           if (action === 'undo' || action === 'redo') {
             changeHistory(action === 'undo')
             return
@@ -3236,6 +3321,10 @@
           if (!Array.isArray(incoming?.points) || !Array.isArray(incoming.openings)) return
           session = event.ports[0]
           session.onmessage = ({ data }) => {
+            if (data?.type === 'trace-plan') {
+              setTrace(data)
+              return
+            }
             if (data?.type !== 'submission-finished') return
             submitting = false
             error = typeof data.error === 'string' ? data.error : ''

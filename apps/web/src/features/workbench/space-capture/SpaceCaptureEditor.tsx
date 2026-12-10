@@ -22,6 +22,12 @@ interface SpaceCaptureEditorProps {
   onCancel?: (() => void) | undefined
 }
 
+type TracePlanMessage = {
+  type: 'trace-plan'
+  image?: Blob
+  status?: string
+}
+
 /** The sandboxed canvas only edits geometry. Validation and persistence belong to the workbench. */
 export function SpaceCaptureEditor({
   shop,
@@ -37,6 +43,8 @@ export function SpaceCaptureEditor({
 }: SpaceCaptureEditorProps) {
   const frame = useRef<HTMLIFrameElement>(null)
   const channel = useRef<MessagePort | null>(null)
+  const tracePlan = useRef<TracePlanMessage | null>(null)
+  const traceRequest = useRef<AbortController | null>(null)
   const [name, setName] = useState(initialName ?? (initial ? '空间 · v2' : '空间 A'))
   const [pending, setPending] = useState(false)
   const [draft, setDraft] = useState<Space | null>(initial ?? null)
@@ -51,10 +59,33 @@ export function SpaceCaptureEditor({
   }, [name, onSubmit])
   useEffect(
     () => () => {
+      traceRequest.current?.abort()
       channel.current?.close()
     },
     [],
   )
+
+  async function loadTracePlan(path: string) {
+    traceRequest.current?.abort()
+    const request = new AbortController()
+    traceRequest.current = request
+    function sendTracePlan(data: Omit<TracePlanMessage, 'type'>) {
+      if (request.signal.aborted) return
+      const message: TracePlanMessage = { type: 'trace-plan', ...data }
+      tracePlan.current = message
+      channel.current?.postMessage(message)
+    }
+
+    sendTracePlan({ status: '正在加载描摹底图…' })
+    try {
+      // Fetch in the parent with its normal credentials and send only the image to the sandbox.
+      const response = await fetch(path, { signal: request.signal })
+      if (!response.ok) throw new Error('描摹图纸读取失败')
+      sendTracePlan({ image: await response.blob() })
+    } catch {
+      sendTracePlan({ status: '描摹底图加载失败，请重新点击图纸描摹。' })
+    }
+  }
 
   function sendResult(port: MessagePort, error?: string) {
     port.postMessage({ type: 'submission-finished', error })
@@ -110,6 +141,7 @@ export function SpaceCaptureEditor({
       '*',
       [port2],
     )
+    if (tracePlan.current) port1.postMessage(tracePlan.current)
   }
 
   return (
@@ -147,6 +179,7 @@ export function SpaceCaptureEditor({
               projectId={projectId}
               projectName={projectName}
               query={query}
+              onTracePlan={(path) => void loadTracePlan(path)}
             />
           )}
         </div>

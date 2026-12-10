@@ -157,12 +157,14 @@ function CaseDetails({
   saved,
   toggle,
   close,
+  tracePlan,
 }: {
   match: CaseMatch
   scaled: boolean
   saved: boolean
   toggle: () => void
   close: () => void
+  tracePlan: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [media, setMedia] = useState<CaseMatch['item']['plan'] | null>(match.item.plan)
@@ -222,6 +224,9 @@ function CaseDetails({
             {item.renders.length === 1 ? '效果图' : '效果图 ' + (index + 1)}
           </button>
         ))}
+        <button type="button" onClick={tracePlan}>
+          图纸描摹
+        </button>
         <button type="button" className="similar-case-mark" aria-pressed={saved} onClick={toggle}>
           {saved ? '取消参考标记' : '标记为参考'}
         </button>
@@ -271,10 +276,12 @@ export function SimilarCasesPanel({
   projectId,
   projectName,
   query,
+  onTracePlan,
 }: {
   projectId: string
   projectName: string
   query: ReturnType<typeof caseQuery>
+  onTracePlan: (path: string) => void
 }) {
   const key = 'store-design:similar-case-references:' + projectId
   const [references, setReferences] = useState(() => readReferences(key))
@@ -396,6 +403,13 @@ export function SimilarCasesPanel({
                 {comparison.reflected && <span>案例已镜像对齐</span>}
                 <span className="similar-case-plan-action">查看门店图纸</span>
               </button>
+              <button
+                type="button"
+                className="similar-case-trace"
+                onClick={() => onTracePlan(filePath(comparison.item.plan.fileId))}
+              >
+                图纸描摹
+              </button>
             </>
           ) : (
             <p className="hint" role="status">
@@ -434,6 +448,10 @@ export function SimilarCasesPanel({
           saved={references.includes(openMatch.item.id)}
           toggle={() => toggle(openMatch.item.id)}
           close={() => setSelected(null)}
+          tracePlan={() => {
+            setSelected(null)
+            onTracePlan(filePath(openMatch.item.plan.fileId))
+          }}
         />
       )}
     </aside>
