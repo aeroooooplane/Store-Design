@@ -365,7 +365,7 @@ export async function chat(
   config: AppConfig,
   request: ChatRequest,
 ): Promise<ChatResult> {
-  const spec = findModel(request.modelId)
+  const spec = findModel(request.modelId, config.ai)
   if (!spec || spec.provider === 'local') {
     throw new AppError('VALIDATION_FAILED', `没有可调用的模型（${request.modelId}）`)
   }

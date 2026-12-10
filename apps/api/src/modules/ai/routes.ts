@@ -6,8 +6,17 @@ import {
   AiSettingsSchema,
   AiSettingsUpdateSchema,
   ApiErrorSchema,
+  CompanyGatewaySchema,
+  CompanyGatewayUpdateSchema,
 } from '@store/shared'
 import { budgetStatus } from '../../ai/budget.ts'
+import {
+  authorizeGatewayUpdate,
+  canEditCompanyGateway,
+  gatewayStatus,
+  readGatewayAi,
+  saveCompanyGateway,
+} from '../../ai/company-gateway.ts'
 import { availableModels, toAiModel } from '../../ai/models.ts'
 import { readSettings, writeSettings } from '../../ai/settings.ts'
 import type { AppConfig } from '../../config/env.ts'
@@ -32,10 +41,14 @@ export const aiRoutes: FastifyPluginAsyncZod<{ db: Database; config: AppConfig }
     },
     async (request) => {
       authorize(request.ctx.actor, 'ai:read')
+      const ai = await readGatewayAi(db, config.ai)
       return {
-        models: availableModels(config.ai).map(toAiModel),
-        settings: await readSettings(db, config.ai),
-        budget: await budgetStatus(db, config.ai.dailyBudgetCny),
+        models: availableModels(ai).map(toAiModel),
+        settings: await readSettings(db, ai),
+        budget: await budgetStatus(db, ai.dailyBudgetCny),
+        ...(canEditCompanyGateway(config)
+          ? { companyGateway: await gatewayStatus(config, ai) }
+          : {}),
       }
     },
   )
@@ -53,7 +66,26 @@ export const aiRoutes: FastifyPluginAsyncZod<{ db: Database; config: AppConfig }
     },
     async (request) => {
       authorize(request.ctx.actor, 'ai:write')
-      return writeSettings(db, config.ai, request.body)
+      return writeSettings(db, await readGatewayAi(db, config.ai), request.body)
+    },
+  )
+
+  app.patch(
+    '/ai/company-gateway',
+    {
+      config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+      onRequest: async (request) => authorizeGatewayUpdate(config, request),
+      schema: {
+        tags: ['ai'],
+        summary: '保存公司网关配置（本机工作台）',
+        body: CompanyGatewayUpdateSchema,
+        response: { 200: CompanyGatewaySchema, 400: ApiErrorSchema, 403: ApiErrorSchema },
+      },
+    },
+    async (request, reply) => {
+      authorize(request.ctx.actor, 'ai:write')
+      reply.header('Cache-Control', 'no-store')
+      return saveCompanyGateway(db, config, request.body)
     },
   )
 

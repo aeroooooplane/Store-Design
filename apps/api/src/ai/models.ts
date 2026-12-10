@@ -1,5 +1,6 @@
 import type { AiModel, AiProviderSchema, AiPurpose } from '@store/shared'
 import type { z } from 'zod'
+import { DEFAULT_COMPANY_MODEL } from '../config/env.ts'
 import type { AppConfig } from '../config/env.ts'
 
 type Provider = z.infer<typeof AiProviderSchema>
@@ -73,9 +74,9 @@ export const MODELS: readonly ModelSpec[] = [
   },
   {
     id: SI_RULES_MODEL_ID,
-    label: '公司网关 · SI 规则问答（GPT-6.1 Sol）',
+    label: '公司网关 · SI 规则问答',
     provider: 'company-gateway',
-    apiModel: 'gpt-6.1-sol',
+    apiModel: DEFAULT_COMPANY_MODEL,
     purposes: ['agent'],
     vision: false,
     overseas: false,
@@ -95,8 +96,14 @@ export const MODELS: readonly ModelSpec[] = [
 
 export const LOCAL_MODEL_ID = 'local'
 
-export function findModel(id: string): ModelSpec | undefined {
-  return MODELS.find((m) => m.id === id)
+function configuredModel(spec: ModelSpec, ai: AppConfig['ai']): ModelSpec {
+  if (spec.id !== SI_RULES_MODEL_ID) return spec
+  return { ...spec, apiModel: ai.gatewayModel, label: spec.label + '（' + ai.gatewayModel + '）' }
+}
+
+export function findModel(id: string, ai?: AppConfig['ai']): ModelSpec | undefined {
+  const spec = MODELS.find((m) => m.id === id)
+  return spec && ai ? configuredModel(spec, ai) : spec
 }
 
 /** Has the key its vendor needs; overseas models also need the switch (default off). */
@@ -117,7 +124,7 @@ export function isAvailable(spec: ModelSpec, ai: AppConfig['ai']): boolean {
 }
 
 export function availableModels(ai: AppConfig['ai']): ModelSpec[] {
-  return MODELS.filter((spec) => isAvailable(spec, ai))
+  return MODELS.filter((spec) => isAvailable(spec, ai)).map((spec) => configuredModel(spec, ai))
 }
 
 export function toAiModel(spec: ModelSpec): AiModel {

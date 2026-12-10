@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AGENT_STREAM_MEDIA_TYPE, AgentStreamEventSchema } from '@store/shared'
-import type { AgentReply, AgentSession, AiOverview } from '@store/shared'
+import type { AgentReply, AgentSession, AiOverview, CompanyGateway } from '@store/shared'
+import { schema } from '@store/database'
 import { findRulePages } from '../src/modules/agent/si-rules.ts'
 import { createProject } from './fixtures.ts'
 import { createTestApp } from './helpers.ts'
@@ -38,6 +39,7 @@ describe('company gateway SI pilot', () => {
       INSTA360_AI_GATEWAY_KEY: 'fake-company-key-for-tests',
       INSTA360_AI_GATEWAY_BASE_URL: 'https://company-gateway.test/v1/',
       SI_RULES_INDEX_PATH: index,
+      STORAGE_ROOT: path.join(directory, 'storage'),
     })
   })
   afterEach(() => vi.unstubAllGlobals())
@@ -157,5 +159,93 @@ describe('company gateway SI pilot', () => {
       '没有在已接入的规则资料中找到足够依据',
     )
     expect(request).not.toHaveBeenCalled()
+  })
+  it('restricts settings writes to the local workbench and the trusted gateway', async () => {
+    const options = {
+      method: 'PATCH' as const,
+      url: '/api/v1/ai/company-gateway',
+      payload: {
+        baseUrl: 'https://different.example/v1',
+        model: 'another-model',
+        apiKey: 'synthetic-key',
+      },
+    }
+    const local = { host: '127.0.0.1:5173', origin: 'http://127.0.0.1:5173' }
+    expect(
+      (
+        await t.app.inject({
+          ...options,
+          headers: { ...local, origin: 'https://different.example' },
+        })
+      ).statusCode,
+    ).toBe(403)
+    expect(
+      (await t.app.inject({ ...options, headers: local, remoteAddress: '192.0.2.10' })).statusCode,
+    ).toBe(403)
+    expect((await t.app.inject({ ...options, headers: local })).statusCode).toBe(400)
+  })
+
+  it('persists a masked key and applies later edits to the next reply', async () => {
+    const secret = 'synthetic-rotated-key'
+    const target = {
+      method: 'PATCH' as const,
+      url: '/api/v1/ai/company-gateway',
+      headers: { host: '127.0.0.1:5173', origin: 'http://127.0.0.1:5173' },
+    }
+    const configured = await t.app.inject({
+      ...target,
+      payload: {
+        baseUrl: 'https://company-gateway.test/v2/',
+        model: 'synthetic-first',
+        apiKey: secret,
+      },
+    })
+    expect(configured.statusCode).toBe(200)
+    expect(configured.json<CompanyGateway>()).toEqual({
+      baseUrl: 'https://company-gateway.test/v2',
+      model: 'synthetic-first',
+      hasKey: true,
+      hasRuleIndex: true,
+      editable: true,
+    })
+    expect(configured.body).not.toContain(secret)
+    const rows = await t.database.db.select().from(schema.appSettings)
+    const saved = rows.find((entry) => entry.key === 'ai.agent.company-gateway')
+    expect(saved?.value).toMatchObject({ model: 'synthetic-first', credential: expect.any(String) })
+    expect(JSON.stringify(saved)).not.toContain(secret)
+
+    const current = await session()
+    const request = vi.fn(
+      (url: string, init: { headers: NonNullable<RequestInit['headers']>; body: string }) => {
+        expect(url).toBe('https://company-gateway.test/v3/responses')
+        expect(new Headers(init.headers).get('authorization')).toBe('Bearer ' + secret)
+        expect(JSON.parse(init.body)).toMatchObject({ model: 'synthetic-second' })
+        return Response.json({
+          status: 'completed',
+          output: [
+            { type: 'message', content: [{ type: 'output_text', text: '测试回复【资料1】。' }] },
+          ],
+        })
+      },
+    )
+    vi.stubGlobal('fetch', request)
+    const updated = await t.app.inject({
+      ...target,
+      payload: { baseUrl: 'https://company-gateway.test/v3', model: 'synthetic-second' },
+    })
+    expect(updated.statusCode).toBe(200)
+    expect(updated.json<CompanyGateway>().hasKey).toBe(true)
+    const overview = await t.app.inject({ url: '/api/v1/ai' })
+    expect(overview.body).not.toContain(secret)
+    expect(
+      overview.json<AiOverview>().models.find((option) => option.id === 'company-si-rules')?.label,
+    ).toContain('synthetic-second')
+    const answer = await t.app.inject({
+      method: 'POST',
+      url: '/api/v1/agent/sessions/' + current.id + '/messages',
+      payload: { text: 'SI2.0 边厅通道净宽是多少？' },
+    })
+    expect(answer.statusCode).toBe(200)
+    expect(request).toHaveBeenCalledOnce()
   })
 })

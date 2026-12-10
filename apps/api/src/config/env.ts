@@ -16,6 +16,8 @@ const booleanFlag = z.preprocess(
     .transform((v) => v === 'true' || v === '1'),
 )
 
+export const DEFAULT_COMPANY_MODEL = 'gpt-6.1-sol'
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -67,6 +69,8 @@ export interface AppConfig {
     anthropicApiKey: string | undefined
     gatewayApiKey: string | undefined
     gatewayBaseUrl: string | undefined
+    gatewayModel: string
+    gatewayPrivateDir: string
     siRulesIndexPath: string | undefined
     dailyBudgetCny: number
   }
@@ -100,6 +104,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       anthropicApiKey: e.ANTHROPIC_API_KEY,
       gatewayApiKey: e.INSTA360_AI_GATEWAY_KEY,
       gatewayBaseUrl: e.INSTA360_AI_GATEWAY_BASE_URL?.replace(/\/+$/, ''),
+      gatewayModel: DEFAULT_COMPANY_MODEL,
+      gatewayPrivateDir: path.resolve(resolve(e.STORAGE_ROOT), '..', 'private-ai'),
       siRulesIndexPath: e.SI_RULES_INDEX_PATH ? resolve(e.SI_RULES_INDEX_PATH) : undefined,
       dailyBudgetCny: e.AI_DAILY_BUDGET_CNY,
     },

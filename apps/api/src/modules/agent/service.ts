@@ -13,6 +13,7 @@ import type {
   AgentStreamEvent,
 } from '@store/shared'
 import { chat } from '../../ai/chat.ts'
+import { readGatewayAi } from '../../ai/company-gateway.ts'
 import type { ChatMessage, ToolCall } from '../../ai/chat.ts'
 import { findModel, SI_RULES_MODEL_ID } from '../../ai/models.ts'
 import { readSettings } from '../../ai/settings.ts'
@@ -278,7 +279,8 @@ export async function sendMessage(
   authorize(ctx.actor, 'agent:write', { projectId: session.projectId })
   await requireActiveProject(db, session.projectId)
   const project = await getProject(db, ctx, session.projectId)
-  const settings = await readSettings(db, config.ai)
+  const ai = await readGatewayAi(db, config.ai)
+  const settings = await readSettings(db, ai)
   if (!settings.agentModel) {
     throw new AppError('VALIDATION_FAILED', '还没有可用的 Agent 模型，请先在设置中配置模型密钥')
   }
@@ -322,7 +324,7 @@ export async function sendMessage(
   if (!tools) {
     const result = await answerSiRules(
       db,
-      config,
+      { ...config, ai },
       sessionId,
       input.text,
       rulesNode ? nodeSiStyle(rulesNode, project.siStyle) : project.siStyle,

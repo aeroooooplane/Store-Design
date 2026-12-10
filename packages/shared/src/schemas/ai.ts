@@ -58,9 +58,41 @@ export const AiBudgetSchema = z.object({
 })
 export type AiBudget = z.infer<typeof AiBudgetSchema>
 
+const GatewayModelSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(160)
+  .regex(/^[A-Za-z0-9._:/-]+$/, '模型 ID 只能包含字母、数字和 . _ : / -')
+
+export const CompanyGatewaySchema = z.object({
+  baseUrl: z.string(),
+  model: z.string(),
+  hasKey: z.boolean(),
+  hasRuleIndex: z.boolean(),
+  editable: z.boolean(),
+})
+export type CompanyGateway = z.infer<typeof CompanyGatewaySchema>
+
+export const CompanyGatewayUpdateSchema = z
+  .object({
+    baseUrl: z.string().trim().min(1).max(300),
+    model: GatewayModelSchema,
+    apiKey: z
+      .string()
+      .trim()
+      .min(1)
+      .max(2048)
+      .regex(/^[\x21-\x7e]+$/, 'API Key 必须是无空白的字符')
+      .optional(),
+  })
+  .strict()
+export type CompanyGatewayUpdate = z.output<typeof CompanyGatewayUpdateSchema>
+
 export const AiOverviewSchema = z.object({
   models: z.array(AiModelSchema),
   settings: AiSettingsSchema,
   budget: AiBudgetSchema,
+  companyGateway: CompanyGatewaySchema.optional(),
 })
 export type AiOverview = z.infer<typeof AiOverviewSchema>
