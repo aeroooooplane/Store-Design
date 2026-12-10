@@ -368,7 +368,8 @@ table.projects tbody tr.open-row {
   font-weight: 600;
 }
 .settings-control select {
-  width: min(100%, 360px);
+  min-width: min(320px, 100%);
+  max-width: 100%;
 }
 .settings-control > input {
   width: min(100%, 360px);
@@ -418,6 +419,13 @@ table.projects tbody tr.open-row {
   }
   .toolbar .tabs {
     flex-wrap: wrap;
+  }
+  .settings-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .settings-row > label {
+    padding-top: 0;
   }
 }
 @media (min-width: 1000px) and (min-height: 600px) {
