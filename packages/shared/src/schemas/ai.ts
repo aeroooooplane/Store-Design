@@ -57,6 +57,9 @@ export const AiBudgetSchema = z.object({
   exceeded: z.boolean(),
 })
 export type AiBudget = z.infer<typeof AiBudgetSchema>
+export const AiBudgetUpdateSchema = z.strictObject({
+  limitCny: z.number().min(0).max(100000).multipleOf(0.01),
+})
 
 const GatewayModelSchema = z
   .string()

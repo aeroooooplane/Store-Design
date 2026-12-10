@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import type { Database } from '@store/database'
 import {
   AiBudgetSchema,
+  AiBudgetUpdateSchema,
   AiOverviewSchema,
   AiSettingsSchema,
   AiSettingsUpdateSchema,
@@ -9,7 +10,7 @@ import {
   CompanyGatewaySchema,
   CompanyGatewayUpdateSchema,
 } from '@store/shared'
-import { budgetStatus } from '../../ai/budget.ts'
+import { budgetStatus, writeBudgetLimit } from '../../ai/budget.ts'
 import {
   authorizeGatewayUpdate,
   canEditCompanyGateway,
@@ -86,6 +87,24 @@ export const aiRoutes: FastifyPluginAsyncZod<{ db: Database; config: AppConfig }
       authorize(request.ctx.actor, 'ai:write')
       reply.header('Cache-Control', 'no-store')
       return saveCompanyGateway(db, config, request.body)
+    },
+  )
+
+  app.patch(
+    '/ai/budget',
+    {
+      config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+      onRequest: async (request) => authorizeGatewayUpdate(config, request),
+      schema: {
+        tags: ['ai'],
+        summary: '修改每日 AI 额度（本机工作台）',
+        body: AiBudgetUpdateSchema,
+        response: { 200: AiBudgetSchema, 400: ApiErrorSchema, 403: ApiErrorSchema },
+      },
+    },
+    async (request) => {
+      authorize(request.ctx.actor, 'ai:write')
+      return writeBudgetLimit(db, request.body.limitCny)
     },
   )
 

@@ -48,6 +48,11 @@ function fakeApi(overview: AiOverview) {
       overview.settings.agentModel = 'company-si-rules'
       return json(200, overview.companyGateway)
     }
+    if (route === 'PATCH /api/v1/ai/budget') {
+      const { limitCny } = body as { limitCny: number }
+      overview.budget = { ...overview.budget, limitCny, remainingCny: limitCny }
+      return json(200, overview.budget)
+    }
     return notFound()
   })
   return { patches, gatewayPatches }
@@ -192,7 +197,7 @@ describe('SettingsPage', () => {
       },
     })
     show()
-    expect((await screen.findByLabelText<HTMLInputElement>('网关地址')).value).toBe(
+    expect((await screen.findByLabelText<HTMLInputElement>('API 地址')).value).toBe(
       'https://company-gateway.test/v1',
     )
     fireEvent.change(screen.getByLabelText('模型 ID'), { target: { value: 'different-model' } })
@@ -218,5 +223,8 @@ describe('SettingsPage', () => {
         model: 'different-model',
       }),
     )
+    fireEvent.change(screen.getByLabelText('每日额度（元）'), { target: { value: '12.50' } })
+    fireEvent.click(screen.getByRole('button', { name: '保存额度' }))
+    expect(await screen.findByText(/共 12.5 元/)).toBeTruthy()
   })
 })

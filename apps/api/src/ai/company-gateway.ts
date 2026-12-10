@@ -43,7 +43,7 @@ export function authorizeGatewayUpdate(
     !sameLocalSite ||
     !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.ip)
   ) {
-    throw new AppError('FORBIDDEN', '请在本机工作台中修改公司网关配置')
+    throw new AppError('FORBIDDEN', '请在本机工作台中修改 AI 配置')
   }
 }
 

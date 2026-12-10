@@ -1,5 +1,6 @@
 import type { AiModel, AiPurpose, AiSettings } from '@store/shared'
 import { ErrorMessage } from '../../components/ErrorMessage.tsx'
+import { BudgetLimit } from './BudgetLimit.tsx'
 import { CompanyGatewaySettings } from './CompanyGatewaySettings.tsx'
 import { useAiOverview, useUpdateAiSettings } from './queries.ts'
 
@@ -94,13 +95,13 @@ export function SettingsPage() {
       {!data && !overview.error && <p className="notice">正在加载…</p>}
       {data && settings && budget && (
         <>
-          {data.companyGateway && <CompanyGatewaySettings gateway={data.companyGateway} />}
-
           <section className="wb-card settings-section" aria-label="AI 模型">
             <h2>AI 模型</h2>
             <p className="hint">
               这里选择设计助理和平面识别使用的模型。模型配置好后会出现在列表中。
             </p>
+            {data.companyGateway && <CompanyGatewaySettings gateway={data.companyGateway} />}
+            {data.companyGateway?.editable && <BudgetLimit limitCny={budget.limitCny} />}
             <Choice
               id="agentModel"
               label="Agent"
@@ -189,8 +190,7 @@ export function SettingsPage() {
                 : '。'}
             </p>
             <p className="hint">
-              Agent 与平面识别共用；每次调用按模型报告的 token 数计费（单价为估算，见
-              apps/api/src/ai/models.ts）。总额由服务器的 AI_DAILY_BUDGET_CNY 设定。
+              设计助理和平面识别共用额度。已有单价的模型按使用量估算，公司网关的实际费用和限额以网关为准。
             </p>
           </section>
         </>

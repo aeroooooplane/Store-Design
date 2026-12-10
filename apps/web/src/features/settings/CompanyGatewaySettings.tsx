@@ -51,8 +51,8 @@ export function CompanyGatewaySettings({ gateway }: { gateway: CompanyGateway })
   }
 
   return (
-    <section className="wb-card settings-section" aria-label="公司网关">
-      <h2>公司网关</h2>
+    <div aria-label="公司网关">
+      <h3>公司网关</h3>
       <p className="hint">设计助理通过 Responses API 查询 SI 和建店规则。</p>
       <p className="hint">
         {gateway.hasKey ? 'API Key 已配置' : 'API Key 待配置'} ·{' '}
@@ -66,7 +66,7 @@ export function CompanyGatewaySettings({ gateway }: { gateway: CompanyGateway })
           onChange={() => setSaved(false)}
         >
           <div className="settings-row">
-            <label htmlFor="company-gateway-url">网关地址</label>
+            <label htmlFor="company-gateway-url">API 地址</label>
             <div className="settings-control">
               <input
                 id="company-gateway-url"
@@ -129,6 +129,6 @@ export function CompanyGatewaySettings({ gateway }: { gateway: CompanyGateway })
       ) : (
         <p className="hint">可在本机工作台修改网关配置。</p>
       )}
-    </section>
+    </div>
   )
 }
