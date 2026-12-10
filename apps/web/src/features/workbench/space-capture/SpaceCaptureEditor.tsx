@@ -3,6 +3,7 @@ import { validateSpace } from '@store/shared'
 import type { SiStyle, Space, ShopType } from '@store/shared'
 import { isBoldSite } from '../../../api/deployment.ts'
 import { SimilarCasesPanel } from '../similar-cases/SimilarCasesPanel.tsx'
+import type { TracePlanSource } from '../similar-cases/SimilarCasesPanel.tsx'
 import { caseQuery } from '../similar-cases/matching.ts'
 import outlineHtml from './outline-sketch.html?raw'
 import { sketchToSpace, spaceToSketch } from './space-sketch.ts'
@@ -22,11 +23,14 @@ interface SpaceCaptureEditorProps {
   onCancel?: (() => void) | undefined
 }
 
-type TracePlanMessage = {
-  type: 'trace-plan'
-  image?: Blob
-  status?: string
-}
+type TracePlanMessage = { type: 'trace-plan' } & (
+  | { status: string }
+  | {
+      image: Blob
+      calibration: TracePlanSource['calibration']
+      footprintSizeMm: TracePlanSource['footprintSizeMm']
+    }
+)
 
 /** The sandboxed canvas only edits geometry. Validation and persistence belong to the workbench. */
 export function SpaceCaptureEditor({
@@ -65,25 +69,29 @@ export function SpaceCaptureEditor({
     [],
   )
 
-  async function loadTracePlan(path: string) {
+  async function loadTracePlan({ path, calibration, footprintSizeMm }: TracePlanSource) {
     traceRequest.current?.abort()
     const request = new AbortController()
     traceRequest.current = request
-    function sendTracePlan(data: Omit<TracePlanMessage, 'type'>) {
+    function sendTracePlan(message: TracePlanMessage) {
       if (request.signal.aborted) return
-      const message: TracePlanMessage = { type: 'trace-plan', ...data }
       tracePlan.current = message
       channel.current?.postMessage(message)
     }
 
-    sendTracePlan({ status: '正在加载描摹底图…' })
+    sendTracePlan({ type: 'trace-plan', status: '正在加载描摹底图…' })
     try {
       // Fetch in the parent with its normal credentials and send only the image to the sandbox.
       const response = await fetch(path, { signal: request.signal })
       if (!response.ok) throw new Error('描摹图纸读取失败')
-      sendTracePlan({ image: await response.blob() })
+      sendTracePlan({
+        type: 'trace-plan',
+        image: await response.blob(),
+        calibration,
+        footprintSizeMm,
+      })
     } catch {
-      sendTracePlan({ status: '描摹底图加载失败，请重新点击图纸描摹。' })
+      sendTracePlan({ type: 'trace-plan', status: '描摹底图加载失败，请重新点击图纸描摹。' })
     }
   }
 
@@ -179,7 +187,7 @@ export function SpaceCaptureEditor({
               projectId={projectId}
               projectName={projectName}
               query={query}
-              onTracePlan={(path) => void loadTracePlan(path)}
+              onTracePlan={(source) => void loadTracePlan(source)}
             />
           )}
         </div>

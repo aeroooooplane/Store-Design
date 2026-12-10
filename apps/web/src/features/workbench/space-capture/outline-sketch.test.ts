@@ -28,6 +28,10 @@ function mountCanvas(overrides: Partial<SpaceSketch> = {}) {
       observe() {}
     },
     structuredClone,
+    URL: {
+      createObjectURL: () => 'blob:trace',
+      revokeObjectURL: vi.fn(),
+    },
   })
   const state: SpaceSketch = {
     shop: 'side_hall',
@@ -41,10 +45,14 @@ function mountCanvas(overrides: Partial<SpaceSketch> = {}) {
     ...overrides,
   }
   const submit = vi.fn<(message: { type: string; state: SpaceSketch }) => void>()
+  const port: {
+    postMessage: typeof submit
+    onmessage?: (event: { data: unknown }) => void
+  } = { postMessage: submit }
   const message = Object.assign(new Event('message'), {
     source: window,
     data: { type: 'store-space-capture', state, fixedObstacles: [] },
-    ports: [{ postMessage: submit }],
+    ports: [port],
   })
   frame.dispatchEvent(message)
   const locate = (node: number) => doc.querySelector(`[data-node-mark="${node}"]`)!
@@ -62,6 +70,7 @@ function mountCanvas(overrides: Partial<SpaceSketch> = {}) {
   }
   return {
     pointer,
+    send: (data: unknown) => port.onmessage!({ data }),
     doc,
     snap: () => doc.querySelector('.column-wall-snap'),
     alt: (held: boolean) =>
@@ -75,6 +84,40 @@ function mountCanvas(overrides: Partial<SpaceSketch> = {}) {
     },
   }
 }
+
+it('keeps the underlay at the reviewed millimetres per pixel through changes of viewport scale', () => {
+  const canvas = mountCanvas()
+  canvas.send({
+    type: 'trace-plan',
+    image: new Blob(),
+    calibration: { mmPerPixel: 2.5, originPx: [650, 500], imageSizePx: [4000, 3000] },
+    footprintSizeMm: [6000, 4500],
+  })
+  const image = canvas.doc.querySelector('[data-trace-layer] image')!
+  const projected = (element: Element, attribute: string) => Number(element.getAttribute(attribute))
+  function measured() {
+    const first = canvas.doc.querySelector('[data-node-mark="0"]')!
+    const second = canvas.doc.querySelector('[data-node-mark="1"]')!
+    const scale = (projected(second, 'cx') - projected(first, 'cx')) / 8000
+    return {
+      width: projected(image, 'width') / scale,
+      depth: projected(image, 'height') / scale,
+      footprintX: (projected(image, 'x') - projected(first, 'cx')) / scale + 650 * 2.5,
+      footprintY: (projected(image, 'y') - projected(first, 'cy')) / scale + 500 * 2.5,
+    }
+  }
+  const check = () => {
+    expect(measured().width).toBeCloseTo(10_000)
+    expect(measured().depth).toBeCloseTo(7500)
+    expect(measured().footprintX).toBeCloseTo(1000)
+    expect(measured().footprintY).toBeCloseTo(750)
+  }
+  check()
+  const before = projected(image, 'width')
+  canvas.pointer('dblclick', 4000, 3000)
+  expect(projected(image, 'width')).not.toBe(before)
+  check()
+})
 
 describe('column rotation in the captured space', () => {
   const column = { kind: 'square' as const, x: 4000, y: 1600, width: 900, depth: 500 }

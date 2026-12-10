@@ -896,20 +896,19 @@
         function measure(centered = false) {
           const w = svg.clientWidth || 460,
             h = svg.clientHeight || 302
-          const traceBounds = trace
-            ? [
-                [trace.x, trace.y],
-                [trace.x + trace.width, trace.y + trace.height],
-              ]
-            : [
-                [0, 0],
-                [8000, 6000],
-              ]
-          const points = state.closed
-            ? centered
-              ? state.points
-              : [...state.points, ...state.columns.flatMap(columnCorners), ...fixedObstacles.flat()]
-            : [...traceBounds, ...state.points]
+          const extent =
+            trace?.extent ??
+            (state.closed
+              ? []
+              : [
+                  [0, 0],
+                  [8000, 6000],
+                ])
+          const structures =
+            state.closed && !centered
+              ? [...state.columns.flatMap(columnCorners), ...fixedObstacles.flat()]
+              : []
+          const points = [...state.points, ...extent, ...structures]
           const { left, top, width, depth } = bounds(points)
           const shortSide = Math.min(w, h)
           const compact = shortSide < 330
@@ -941,7 +940,9 @@
             return false
           const inset = state.closed ? projection.pad - 4 : 22
           return (
-            state.points.every((p) => inCanvas(toScreen(p), inset)) &&
+            [...state.points, ...(trace?.extent ?? [])].every((p) =>
+              inCanvas(toScreen(p), inset),
+            ) &&
             (!state.closed ||
               projection.centered ||
               state.columns.every((column) =>
@@ -971,7 +972,7 @@
         function toScreen(p) {
           return [projection.x + p[0] * projection.scale, projection.y + p[1] * projection.scale]
         }
-        function fromScreen(event, step = 100) {
+        function fromScreen(event, step = trace?.visible ? 1 : 100) {
           const box = svg.getBoundingClientRect()
           const p = projection
           const x = (event.clientX - box.left - p.x) / p.scale
@@ -979,31 +980,43 @@
           return step ? [Math.round(x / step) * step, Math.round(y / step) * step] : [x, y]
         }
 
-        function setTrace({ image, status = '' }) {
+        function setTrace({ image, calibration, footprintSizeMm, status = '' }) {
           if (trace) URL.revokeObjectURL(trace.url)
           trace = null
           traceLayer.replaceChildren()
-          traceStatus.textContent = status
+          traceStatus.textContent = image ? '底图已按原图比例校准' : status
           if (image) {
-            const { w, h, x, y, scale } = projection
-            const inset = Math.min(24, w / 4, h / 4)
+            const {
+              mmPerPixel,
+              originPx: [originX, originY],
+              imageSizePx: [imageWidth, imageHeight],
+            } = calibration
+            const [width, depth] = footprintSizeMm
+            const {
+              left,
+              top,
+              width: currentWidth,
+              depth: currentDepth,
+            } = state.points.length ? bounds(state.points) : { left: 0, top: 0, width, depth }
+            // Center the design range over the current space by translation only.
+            const x = left + (currentWidth - width) / 2
+            const y = top + (currentDepth - depth) / 2
             const url = URL.createObjectURL(image)
-            const element = node(
-              'image',
-              { preserveAspectRatio: 'xMidYMid meet' },
-              undefined,
-              traceLayer,
-            )
+            const element = node('image', { preserveAspectRatio: 'none' }, undefined, traceLayer)
             trace = {
               url,
               element,
               visible: true,
-              // Store the underlay in drawing coordinates so re-centering does not shift it.
-              x: (inset - x) / scale,
-              y: (inset - y) / scale,
-              width: (w - inset * 2) / scale,
-              height: (h - inset * 2) / scale,
+              extent: [
+                [x, y],
+                [x + width, y + depth],
+              ],
+              x: x - originX * mmPerPixel,
+              y: y - originY * mmPerPixel,
+              width: imageWidth * mmPerPixel,
+              height: imageHeight * mmPerPixel,
             }
+            if (!drag) projection = undefined
             element.addEventListener(
               'error',
               () => {

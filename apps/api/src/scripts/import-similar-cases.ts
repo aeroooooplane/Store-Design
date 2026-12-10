@@ -6,6 +6,7 @@ import { parseArgs, promisify } from 'node:util'
 import { createDatabase, schema } from '@store/database'
 import {
   SimilarCaseIndexSchema,
+  SimilarCasePlanCalibrationSchema,
   SimilarCaseShellSchema,
   SiStyleSchema,
   distance,
@@ -22,6 +23,18 @@ import { sha256File } from '../lib/storage.ts'
 
 const exec = promisify(execFile)
 const digest = (buffer: Buffer) => createHash('sha256').update(buffer).digest('hex')
+const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex')
+
+function pngSize(image: Buffer): [number, number] {
+  if (
+    image.length < 24 ||
+    !image.subarray(0, 8).equals(pngSignature) ||
+    image.toString('ascii', 12, 16) !== 'IHDR'
+  ) {
+    throw new Error('原平面图 PNG 无法读取像素尺寸')
+  }
+  return [image.readUInt32BE(16), image.readUInt32BE(20)]
+}
 const xy = z.tuple([z.number(), z.number()])
 const hex = z.string().regex(/^[a-f0-9]{64}$/u)
 const page = z.number().int().positive()
@@ -187,11 +200,13 @@ function shellFor(store: InputStore, shopType: ShopType) {
   const explicitNoObstacles = /无独立结构柱|无原结构柱|无(?:建筑|结构)柱且无/u.test(
     store.sourceFacts?.note ?? '',
   )
-  return SimilarCaseShellSchema.parse({
+  const shell = SimilarCaseShellSchema.parse({
     boundary,
     obstacles: fixed.length || explicitNoObstacles ? fixed : null,
     openings: openings.length ? openings : null,
   })
+  const originPx: Point = [x0, y0]
+  return { shell, originPx }
 }
 
 function fileId(sha: string) {
@@ -378,10 +393,15 @@ for (const directory of packages) {
       ) {
         throw new Error('铺位、复核状态或比例尚未确认')
       }
-      const shell = shellFor(store, shopType)
+      const { shell, originPx } = shellFor(store, shopType)
       if (!/^[A-Za-z0-9_-]+\.png$/u.test(store.source.image)) throw new Error('原平面图文件名无效')
       const original = await readFile(path.join(directory, 'images', store.source.image))
       if (digest(original) !== store.source.imageSha256) throw new Error('原平面图校验失败')
+      const calibration = SimilarCasePlanCalibrationSchema.parse({
+        mmPerPixel: store.calibration.mmPerPixel,
+        originPx,
+        imageSizePx: pngSize(original),
+      })
       const plan = await stageFile(
         config.storageRoot,
         original,
@@ -404,7 +424,11 @@ for (const directory of packages) {
         shopType,
         si: SiStyleSchema.safeParse(store.si).data ?? null,
         ...shell,
-        plan: { fileId: plan.id!, page: store.source.page },
+        plan: {
+          fileId: plan.id!,
+          page: store.source.page,
+          calibration,
+        },
         renders: renders.map((render) => ({ fileId: render.file.id!, page: render.page })),
       })
       seenIds.add(store.id)

@@ -21,12 +21,20 @@ export const SimilarCaseShellSchema = z.object({
 })
 
 const media = z.object({ fileId: z.uuid(), page: z.number().int().positive() })
+const pixels = z.number().int().positive().max(100_000)
+export const SimilarCasePlanCalibrationSchema = z
+  .object({
+    mmPerPixel: z.number().positive(),
+    originPx: z.tuple([z.number().nonnegative(), z.number().nonnegative()]),
+    imageSizePx: z.tuple([pixels, pixels]),
+  })
+  .refine(({ originPx: [x, y], imageSizePx: [width, height] }) => x < width && y < height)
 export const SimilarCaseSchema = SimilarCaseShellSchema.extend({
   id: z.string().min(1).max(80),
   name: z.string().min(1).max(180),
   shopType: ShopTypeSchema,
   si: SiStyleSchema.nullable(),
-  plan: media,
+  plan: media.extend({ calibration: SimilarCasePlanCalibrationSchema.optional() }),
   renders: z.array(media).max(3),
 })
 

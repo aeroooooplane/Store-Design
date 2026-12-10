@@ -7,6 +7,12 @@ import type { caseQuery, CaseMatch, Dimensions } from './matching.ts'
 import './similar-cases.css'
 
 const filePath = (fileId: string) => '/api/v1/files/' + fileId
+
+export type TracePlanSource = {
+  path: string
+  calibration: NonNullable<SimilarCase['plan']['calibration']>
+  footprintSizeMm: Point
+}
 const normalName = (name: string) =>
   name
     .normalize('NFKC')
@@ -224,9 +230,11 @@ function CaseDetails({
             {item.renders.length === 1 ? '效果图' : '效果图 ' + (index + 1)}
           </button>
         ))}
-        <button type="button" onClick={tracePlan}>
+        <button type="button" onClick={tracePlan} disabled={!scaled || !item.plan.calibration}>
           图纸描摹
         </button>
+        {!scaled && <span className="hint">当前空间比例未校准</span>}
+        {scaled && !item.plan.calibration && <span className="hint">原图比例待核对</span>}
         <button type="button" className="similar-case-mark" aria-pressed={saved} onClick={toggle}>
           {saved ? '取消参考标记' : '标记为参考'}
         </button>
@@ -281,7 +289,7 @@ export function SimilarCasesPanel({
   projectId: string
   projectName: string
   query: ReturnType<typeof caseQuery>
-  onTracePlan: (path: string) => void
+  onTracePlan: (source: TracePlanSource) => void
 }) {
   const key = 'store-design:similar-case-references:' + projectId
   const [references, setReferences] = useState(() => readReferences(key))
@@ -306,6 +314,17 @@ export function SimilarCasesPanel({
   )
   const openMatch = matches.find(({ item }) => item.id === selected)
   const comparison = matches.find(({ item }) => item.id === comparedId) ?? matches[0]
+
+  function trace(item: SimilarCase) {
+    const { fileId, calibration } = item.plan
+    if (!query?.scaled || !calibration) return
+    const { left, top, right, bottom } = bounds(item.boundary)
+    onTracePlan({
+      path: filePath(fileId),
+      calibration,
+      footprintSizeMm: [Math.round((right - left) * 1000), Math.round((bottom - top) * 1000)],
+    })
+  }
 
   function toggle(id: string) {
     const next = references.includes(id)
@@ -406,10 +425,12 @@ export function SimilarCasesPanel({
               <button
                 type="button"
                 className="similar-case-trace"
-                onClick={() => onTracePlan(filePath(comparison.item.plan.fileId))}
+                disabled={!query.scaled || !comparison.item.plan.calibration}
+                onClick={() => trace(comparison.item)}
               >
                 图纸描摹
               </button>
+              {!comparison.item.plan.calibration && <p className="hint">原图比例待核对</p>}
             </>
           ) : (
             <p className="hint" role="status">
@@ -450,7 +471,7 @@ export function SimilarCasesPanel({
           close={() => setSelected(null)}
           tracePlan={() => {
             setSelected(null)
-            onTracePlan(filePath(openMatch.item.plan.fileId))
+            trace(openMatch.item)
           }}
         />
       )}
