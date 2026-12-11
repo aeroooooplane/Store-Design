@@ -7,6 +7,7 @@ import {
   effectiveCeiling,
   facadeGeometry,
   facadeKind,
+  resolveFacadeMounts,
   reviewFacadeConfig,
   supportsFacade,
 } from '@store/shared'
@@ -109,7 +110,12 @@ function visibleWallAt(
   const surfaces: Object3D[] = []
   scene.scene.traverseVisible((object) => {
     const surface: unknown = object.userData['surface']
-    if (object.userData['boundaryWall'] || surface === 'partition' || surface === 'floor')
+    if (
+      object.userData['facadePlacement'] ||
+      object.userData['boundaryWall'] ||
+      surface === 'partition' ||
+      surface === 'floor'
+    )
       surfaces.push(object)
   })
   const hit = ray.intersectObjects(surfaces, false)[0]
@@ -118,7 +124,11 @@ function visibleWallAt(
   if (Math.hypot(normal.x, normal.z) < 0.5) normal.copy(ray.ray.direction).negate()
   normal.y = 0
   normal.normalize()
-  return { point: [hit.point.x, hit.point.z], normal: [normal.x, normal.z] }
+  return {
+    point: [hit.point.x, hit.point.z],
+    normal: [normal.x, normal.z],
+    ...(hit.object.userData['facadePlacement'] ? { onFacade: true, height: hit.point.y } : {}),
+  }
 }
 
 export interface Viewer3DHandle {
@@ -316,8 +326,8 @@ export function Viewer3D({
   }, [space, shopType, preferFacadeView, views])
 
   useEffect(() => {
-    sceneRef.current?.setItems(layout.items, assets, market)
-  }, [layout, assets, market, space])
+    sceneRef.current?.setItems(resolveFacadeMounts(layout, facadeSpace).items, assets, market)
+  }, [layout, facadeSpace, assets, market])
 
   useEffect(() => {
     sceneRef.current?.setFixtures(layout.fixtures ?? [], layout.items)

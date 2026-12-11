@@ -3,7 +3,6 @@ import { SVGLoader } from 'three/addons/loaders/SVGLoader.js'
 import {
   WALL_THICKNESS_M,
   distance,
-  facadeOuterDepth,
   facadePoint,
   facadeWordmark,
   facadeWallSpace,
@@ -17,22 +16,23 @@ import type { FacadeSection, Market, Point, ShopType, SiStyle, Space } from '@st
 import { facadeColors, sectionPieces } from '../facade/appearance.ts'
 import { prism } from './scene-geometry.ts'
 
-function outsideFace(section: FacadeSection) {
-  return Math.max(facadeOuterDepth(), section.screens.length ? section.screenInset + 0.09 : 0)
-}
-
 function panelMaterial(siStyle: SiStyle) {
   return new THREE.MeshStandardMaterial(wallBaseFinishAppearance(siStyle))
 }
 
-function buildSection(section: FacadeSection, siStyle: SiStyle, market: Market, outside: boolean) {
+function buildSection(section: FacadeSection, siStyle: SiStyle, market: Market) {
   const root = new THREE.Group()
   const { frame } = section
   root.position.set(frame.origin[0], 0, frame.origin[1])
   root.rotation.y = Math.atan2(-frame.direction[1], frame.direction[0])
   const colors = facadeColors(siStyle)
-  const offset = outside ? outsideFace(section) : 0
-  for (const p of sectionPieces(section)) {
+  const offset = section.inwardFacing ? 0 : section.thickness
+  const inside = section.inwardFacing ? -section.thickness : 0
+  const usableInset = Math.max(0, section.thickness - 0.01)
+  for (const p of sectionPieces({
+    ...section,
+    screenInset: Math.min(section.screenInset, usableInset),
+  })) {
     const material =
       p.finish === 'screen' || p.finish === 'light'
         ? new THREE.MeshBasicMaterial({ color: colors[p.finish] })
@@ -43,12 +43,14 @@ function buildSection(section: FacadeSection, siStyle: SiStyle, market: Market, 
               roughness: p.finish === 'trim' ? 0.45 : 0.63,
               metalness: p.finish === 'trim' || siStyle === 'SI1.0' ? 0.32 : 0.12,
             })
-    const face = offset + p.front + (outside ? 0 : 0.002)
-    const back = outside && p.finish !== 'light' ? 0 : face - p.depth
+    const face = offset + p.front
+    const back = p.finish === 'light' ? face - p.depth : inside
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, face - back), material)
     mesh.position.set(p.x + p.w / 2, p.y + p.h / 2, (face + back) / 2)
     mesh.receiveShadow = true
     mesh.userData['facadeFinish'] = p.finish
+    mesh.userData['facadePlacement'] =
+      p.finish === 'panel' || p.finish === 'screen' || p.finish === 'display' || p.finish === 'trim'
     root.add(mesh)
   }
   if (section.logos.length === 0) return root
@@ -97,7 +99,7 @@ function buildSection(section: FacadeSection, siStyle: SiStyle, market: Market, 
             new THREE.CylinderGeometry(0.006, 0.006, drop, 8),
             new THREE.MeshStandardMaterial({ color: colors.trim, metalness: 0.4 }),
           )
-          pin.position.set(spec.center + width * (at - 0.5), spec.top + drop / 2, 0.017)
+          pin.position.set(spec.center + width * (at - 0.5), spec.top + drop / 2, offset + 0.017)
           root.add(pin)
         }
       }
@@ -125,7 +127,7 @@ function addCornerReturns(
       const top = Math.min(a.fasciaBottom + a.fasciaHeight, b.fasciaBottom + b.fasciaHeight)
       if (top - bottom < 0.001) continue
       const face = (section: FacadeSection): Point => {
-        const depth = outsideFace(section)
+        const depth = section.thickness
         return [
           join[0] + section.frame.outward[0] * depth,
           join[1] + section.frame.outward[1] * depth,
@@ -190,7 +192,10 @@ function addWallReturns(
   if (!walls.length) return
   for (const section of sections) {
     const { frame } = section
-    const pieces = sectionPieces(section)
+    const pieces = sectionPieces({
+      ...section,
+      screenInset: Math.min(section.screenInset, Math.max(0, section.thickness - 0.01)),
+    })
     for (const x of [0, frame.width]) {
       const end = facadePoint(frame, x)
       const wall = walls.find(({ a, b }) => distance(a, end) < 1e-6 || distance(b, end) < 1e-6)
@@ -201,7 +206,7 @@ function addWallReturns(
         if (Math.abs((x === 0 ? piece.x : piece.x + piece.w) - x) >= 1e-6) continue
         const top = Math.min(piece.y + piece.h, space.height)
         if (top - piece.y < 0.001) continue
-        const depth = outsideFace(section) + piece.front
+        const depth = section.thickness + piece.front
         const runs = bands.get(depth) ?? []
         const previous = runs.at(-1)
         if (previous && piece.y <= previous.top + 1e-6) previous.top = Math.max(previous.top, top)
@@ -240,7 +245,7 @@ export function buildFacade3d(
   if (!config || !result) return null
   const outside = !('kind' in config) || config.kind !== 'island_hanging'
   const root = new THREE.Group()
-  root.add(...result.sections.map((section) => buildSection(section, siStyle, market, outside)))
+  root.add(...result.sections.map((section) => buildSection(section, siStyle, market)))
   if (outside) addWallReturns(root, result.sections, space, shop, siStyle)
   if ('kind' in config && config.kind === 'corner')
     addCornerReturns(root, result.sections, space.boundary, siStyle)

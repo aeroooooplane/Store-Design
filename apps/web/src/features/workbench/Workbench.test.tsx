@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { followSpaceWalls, rectangleSpace } from '@store/shared'
@@ -69,7 +69,12 @@ function fakeApi(
   nodes: DesignNode[],
   draft: Draft | null,
   assets: Asset[] = [],
-  options: { failCreate?: boolean; failDraftSave?: boolean; failSpaceSave?: boolean } = {},
+  options: {
+    failCreate?: boolean
+    failDraftSave?: boolean
+    failSpaceSave?: boolean
+    beforeSpaceSave?: () => Promise<void> | undefined
+  } = {},
 ) {
   const state = {
     nodes: [...nodes],
@@ -83,7 +88,7 @@ function fakeApi(
     const parent = state.nodes.find((candidate) => candidate.id === node.parentId)
     return node.space ?? (parent ? effectiveSpace(parent) : null)
   }
-  const { calls, fetchMock } = stubFetch(({ request, url, route, body, ifMatch }) => {
+  const { calls, fetchMock } = stubFetch(async ({ request, url, route, body, ifMatch }) => {
     if (route === `GET /api/v1/projects/${PID}/nodes`) {
       const summaries = state.nodes.map(({ projectId: _p, space: _s, layout: _l, ...s }) => s)
       return json(200, { projectId: PID, nodes: summaries })
@@ -145,6 +150,7 @@ function fakeApi(
 
     const spaceEdit = /^PATCH \/api\/v1\/nodes\/([^/]+)\/space$/.exec(route)
     if (spaceEdit) {
+      await options.beforeSpaceSave?.()
       if (options.failSpaceSave) return fail(500, 'SPACE_SAVE_FAILED', '门头保存失败')
       const row = state.nodes.find((node) => node.id === spaceEdit[1])
       const prior = row && effectiveSpace(row)
@@ -184,7 +190,7 @@ function renderWorkbench(search = '') {
     [{ path: '/projects/:projectId', element: <Workbench project={project} /> }],
     { initialEntries: [`/projects/${PID}${search}`] },
   )
-  return renderWithClient(<RouterProvider router={router} />)
+  return { ...renderWithClient(<RouterProvider router={router} />), router }
 }
 
 async function connectSpaceCanvas() {
@@ -1120,7 +1126,12 @@ describe('left facade entry', () => {
     renderWorkbench(`?node=${S1}`)
     const card = await openFromLeft()
     expect(within(card).getByLabelText('门头形态')).toBeTruthy()
-    expect(within(card).getByLabelText('门头总宽')).toBeTruthy()
+    expect(within(card).queryByLabelText('门头总宽')).toBeNull()
+    expect(within(card).queryByLabelText('所在边')).toBeNull()
+    expect(within(card).queryByLabelText('沿边起点')).toBeNull()
+    expect(within(card).queryByLabelText(/门店等级/)).toBeNull()
+    expect(within(card).queryByRole('button', { name: '更多门头设置' })).toBeNull()
+    expect(within(card).getByRole('button', { name: '创建门头' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: '门头设置' })).toBeNull()
     expect(document.querySelector('.wb-center svg.plan')).toBeTruthy()
     expect(server.state.nodes).toEqual(original)
@@ -1136,7 +1147,8 @@ describe('left facade entry', () => {
     fireEvent.change(height, { target: { value: '550' } })
     height.focus()
     fireEvent.keyDown(height, { key: 'Enter' })
-    fireEvent.click(within(card).getByRole('button', { name: '保存' }))
+    expect(server.calls.some((call) => call.method === 'PATCH')).toBe(false)
+    fireEvent.click(within(card).getByRole('button', { name: '创建门头' }))
     await waitFor(() =>
       expect(server.state.nodes.find((n) => n.id === P1)?.space?.facade).toBeTruthy(),
     )
@@ -1148,16 +1160,87 @@ describe('left facade entry', () => {
     expect(screen.queryByRole('region', { name: '门头设置' })).toBeNull()
   })
   it('keeps a failed initial facade draft editable without overwriting the saved space', async () => {
-    server = fakeApi([designNode(S1, null), designNode(P1, S1)], null, [], { failSpaceSave: true })
+    const options = { failSpaceSave: true }
+    server = fakeApi([designNode(S1, null), designNode(P1, S1)], null, [], options)
     const original = structuredClone(server.state.nodes)
     renderWorkbench(`?node=${P1}`)
     const card = await openFromLeft()
-    fireEvent.click(within(card).getByRole('button', { name: '保存' }))
+    fireEvent.click(within(card).getByRole('button', { name: '创建门头' }))
     expect(await within(card).findByRole('alert')).toBeTruthy()
     expect(server.state.nodes).toEqual(original)
-    expect(within(card).getByLabelText('门头总宽')).toBeTruthy()
-    expect(within(card).getByRole('status').textContent).toBe('未保存')
+    expect(within(card).getByLabelText('入口净宽')).toBeTruthy()
+    expect(within(card).getByRole('status').textContent).toBe('保存失败')
+    options.failSpaceSave = false
+    fireEvent.click(within(card).getByRole('button', { name: '重试保存' }))
+    await waitFor(() => expect(within(card).getByRole('status').textContent).toBe('已保存'))
+    expect(server.state.nodes.find((node) => node.id === P1)?.space?.facade).toBeTruthy()
   })
+  it('serializes valid commits through a node switch, keeping the latest linked dimensions', async () => {
+    const room = rectangleSpace(8, 6, 3.2)
+    const facade = {
+      a: [0, 6] as [number, number],
+      b: [8, 6] as [number, number],
+      openingWidth: 7,
+      clearHeight: 2.5,
+      fasciaHeight: 0.7,
+      screenInset: 0.05,
+      si1: { grade: 'A1' as const },
+    }
+    let release!: () => void
+    const first = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const beforeSpaceSave = vi.fn().mockImplementationOnce(() => first)
+    server = fakeApi(
+      [
+        designNode(S1, null),
+        designNode(P1, S1, { space: { ...room, facade } }),
+        designNode(P2, S1, { name: '另一个方案' }),
+      ],
+      null,
+      [],
+      { beforeSpaceSave },
+    )
+    const { router } = renderWorkbench(`?node=${P1}`)
+    const card = await openFromLeft()
+    const field = (label: string) => within(card).getByLabelText<HTMLInputElement>(label)
+    function commit(label: string, value: string) {
+      const input = field(label)
+      fireEvent.change(input, { target: { value } })
+      input.focus()
+      fireEvent.keyDown(input, { key: 'Enter' })
+    }
+    commit('门楣面高', '3150')
+    expect(await within(card).findByRole('alert')).toBeTruthy()
+    expect(server.calls.some((call) => call.method === 'PATCH')).toBe(false)
+    expect(field('门楣面高').value).toBe('700')
+    commit('门楣面高', '800')
+    await waitFor(() => expect(beforeSpaceSave).toHaveBeenCalledTimes(1))
+    expect(field('通行净高').value).toBe('2400')
+    commit('通行净高', '2300')
+    commit('通行净高', '2250')
+    expect(field('门楣面高').value).toBe('950')
+    expect(beforeSpaceSave).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      await router.navigate(`/projects/${PID}?node=${P2}`)
+    })
+    expect(router.state.location.search).toBe(`?node=${P1}`)
+    await act(async () => {
+      release()
+    })
+    await waitFor(() => expect(router.state.location.search).toBe(`?node=${P2}`))
+    const writes = server.calls.filter((call) => call.method === 'PATCH')
+    expect(writes.map((call) => call.path)).toEqual([
+      `/api/v1/nodes/${P1}/space`,
+      `/api/v1/nodes/${P1}/space`,
+    ])
+    expect(writes[1]?.body).toMatchObject({
+      previousSpace: { facade: { clearHeight: 2.4, fasciaHeight: 0.8 } },
+      space: { facade: { ...facade, clearHeight: 2.25, fasciaHeight: 0.95 } },
+    })
+    expect(server.state.nodes.find((node) => node.id === P2)?.space).toBeNull()
+  })
+
   it('keeps the existing full-settings entry available in the render stage', async () => {
     server = fakeApi(
       [designNode(S1, null), designNode(P1, S1), designNode(P2, P1, { kind: 'render' })],

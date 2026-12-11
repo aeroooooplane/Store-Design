@@ -25,6 +25,11 @@ export * from './mounting/index.ts'
 export * from './rotation/index.ts'
 export * from './placement/index.ts'
 export { followSpaceWalls } from './placement/follow-space-walls.ts'
+export {
+  resolveFacadeMounts,
+  resolveFacadeMountedItem,
+  snapLogoToFacade,
+} from './mounting/facade.ts'
 export * from './mounting/embedded.ts'
 export * from './fixtures/index.ts'
 export * from './scaling/index.ts'

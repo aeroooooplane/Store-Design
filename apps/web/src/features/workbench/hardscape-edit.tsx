@@ -11,15 +11,12 @@ import {
   CeilingKindSchema,
   FACADE_KIND_LABELS,
   facadeKind,
+  facadeOuterDepth,
+  FacadeThicknessSchema,
   supportsFacade,
-  FacadeConfigSchema,
   ceilingChoices,
   ceilingLabel,
   effectiveCeiling,
-  facadeEdgeSize,
-  facadePlacementError,
-  facadeRun,
-  facadeSpan,
   facadeWordmark,
   isStraightFacade,
   mToMm,
@@ -41,8 +38,18 @@ import { ceilingModel } from '../viewer3d/ceiling-geometry.ts'
 import type { HardscapeKind } from './PlanView.tsx'
 import { useUpdateNodeSpace } from './api.ts'
 import { useCeilingPreview } from './ceiling-preview.ts'
+import { useFacadeAutosave, useWorkbenchSaveBlocker } from './useFacadeAutosave.ts'
+import type { FacadeEdit } from './useFacadeAutosave.ts'
+import {
+  linkedDoubleFascia,
+  linkedDoubleOpening,
+  linkedFacadeHeight,
+} from './facade-quick-dimensions.ts'
 
-export type HardscapeHandle = { select: (kind: HardscapeKind) => void }
+export type HardscapeHandle = {
+  select: (kind: HardscapeKind) => void
+  waitForSave: () => Promise<boolean> | null
+}
 
 type Update = (change: (space: Space) => Space) => void
 type HardscapeState = {
@@ -51,6 +58,7 @@ type HardscapeState = {
   select: (kind: HardscapeKind) => void
   deselect: () => void
   card: ReactNode
+  waitForFacade: HardscapeHandle['waitForSave']
 }
 const HardscapeContext = createContext<HardscapeState | null>(null)
 
@@ -64,8 +72,8 @@ export function HardscapeEditProvider({
   space,
   si,
   flush,
-  onAdvancedFacade,
   controllerRef,
+  guardNavigation = false,
   children,
 }: {
   project: Project
@@ -73,8 +81,8 @@ export function HardscapeEditProvider({
   space: Space
   si: SiStyle
   flush: () => Promise<boolean>
-  onAdvancedFacade: () => void
   controllerRef?: Ref<HardscapeHandle>
+  guardNavigation?: boolean
   children: ReactNode
 }) {
   const [selected, setSelected] = useState<HardscapeKind | null>(null)
@@ -82,34 +90,33 @@ export function HardscapeEditProvider({
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const updateNode = useUpdateNodeSpace(project.id, nodeId)
-  const pending = changes.at(-1)
-  const preview = pending ?? space
+  const facade = useFacadeAutosave(project.id, nodeId, space, flush)
+  const { open: openFacade, waitForSave } = facade
+  const ceiling = changes.at(-1)
+  const preview = selected === 'facade' ? facade.preview : (ceiling ?? space)
   const shop = space.shopType ?? project.shopType
   const select = useCallback(
     (kind: HardscapeKind) => {
-      if (selected === kind || saving) return
-      const facade =
-        kind === 'facade' && !space.facade
-          ? initialFacade(space, shop === 'island' ? 'island_hanging' : 'straight')
-          : undefined
-      setChanges(facade ? [{ ...space, facade }] : [])
-      setSaveError(
-        kind === 'facade' && !space.facade && !facade
-          ? '当前轮廓无法自动定位门头，请核对空间或选择其他形态。'
-          : '',
-      )
+      if (selected === kind || saving || waitForSave()) return
+      setChanges([])
+      setSaveError('')
+      if (kind === 'facade') {
+        const initial =
+          space.facade ?? initialFacade(space, shop === 'island' ? 'island_hanging' : 'straight')
+        openFacade(initial, !space.facade)
+      }
       setSelected(kind)
     },
-    [selected, saving, space, shop],
+    [selected, saving, space, shop, openFacade, waitForSave],
   )
-  useImperativeHandle(controllerRef, () => ({ select }), [select])
+  useImperativeHandle(controllerRef, () => ({ select, waitForSave }), [select, waitForSave])
   const deselect = () => {
-    if (!selected || saving) return
+    if (!selected || saving || waitForSave()) return
     setChanges([])
     setSaveError('')
     setSelected(null)
   }
-  const change: Update = (edit) => {
+  const changeCeiling: Update = (edit) => {
     setChanges((old) => {
       const previous = old.at(-1) ?? space
       const next = edit(previous)
@@ -118,19 +125,16 @@ export function HardscapeEditProvider({
     setSaveError('')
   }
   const validation = useMemo(
-    () => (selected && pending ? validate(pending, selected, shop, si) : ''),
-    [pending, selected, shop, si],
+    () => (ceiling ? validateCeiling(ceiling, shop, si) : ''),
+    [ceiling, shop, si],
   )
-  async function save() {
-    if (!pending || validation || saving || !selected) return
-    // An explicitly saved hardscape draft only replaces its own construction fields.
+  async function saveCeiling() {
+    if (!ceiling || validation || saving) return
     const next = { ...space }
-    if (selected === 'ceiling') {
-      if (pending.ceiling) next.ceiling = pending.ceiling
-      else delete next.ceiling
-      if (pending.ceilingLayout) next.ceilingLayout = pending.ceilingLayout
-      else delete next.ceilingLayout
-    } else if (pending.facade) next.facade = pending.facade
+    if (ceiling.ceiling) next.ceiling = ceiling.ceiling
+    else delete next.ceiling
+    if (ceiling.ceilingLayout) next.ceilingLayout = ceiling.ceilingLayout
+    else delete next.ceilingLayout
     setSaving(true)
     setSaveError('')
     try {
@@ -143,45 +147,87 @@ export function HardscapeEditProvider({
       setSaving(false)
     }
   }
-  const card = selected && (
-    <HardscapePropertiesCard
-      kind={selected}
-      dirty={!!pending}
-      status={selected === 'facade' && !preview.facade ? '尚未设置' : undefined}
-      busy={saving}
-      canUndo={!!pending}
-      error={saveError || validation}
-      onSave={() => void save()}
-      onUndo={() => setChanges((old) => old.slice(0, -1))}
-      onDeselect={deselect}
-    >
-      {selected === 'ceiling' ? (
-        <CeilingFields space={preview} shop={shop} si={si} change={change} />
-      ) : (
+  const card =
+    selected === 'ceiling' ? (
+      <HardscapePropertiesCard
+        kind="ceiling"
+        dirty={!!ceiling}
+        busy={saving}
+        canUndo={!!ceiling}
+        error={saveError || validation}
+        onSave={() => void saveCeiling()}
+        onUndo={() => setChanges((old) => old.slice(0, -1))}
+        onDeselect={deselect}
+      >
+        <CeilingFields space={preview} shop={shop} si={si} change={changeCeiling} />
+      </HardscapePropertiesCard>
+    ) : selected === 'facade' ? (
+      <HardscapePropertiesCard
+        kind="facade"
+        dirty={facade.pending}
+        busy={facade.saving}
+        status={
+          facade.failed
+            ? '保存失败'
+            : facade.saving
+              ? '自动保存中'
+              : facade.provisional
+                ? preview.facade
+                  ? '预览 · 创建后自动保存'
+                  : '尚未设置'
+                : undefined
+        }
+        canUndo={facade.canUndo}
+        error={facade.error}
+        autoSave={{
+          onCreate:
+            facade.provisional && facade.valid && preview.facade ? facade.create : undefined,
+          onRetry: facade.failed ? facade.retry : undefined,
+        }}
+        onUndo={facade.undo}
+        onDeselect={deselect}
+      >
         <FacadeFields
           space={preview}
           si={si}
           market={project.market}
           shop={shop}
           onKindChange={(kind) => {
-            const facade = initialFacade(space, kind)
-            if (!facade) {
-              setSaveError('当前轮廓无法定位此门头形态，请核对空间。')
-              return
-            }
-            change((current) => ({ ...current, facade }))
+            const initial = initialFacade(space, kind)
+            if (initial) facade.change(() => initial)
+            else facade.reject('当前轮廓无法定位此门头形态，请核对空间。')
           }}
-          change={change}
-          onAdvanced={pending ? undefined : onAdvancedFacade}
+          change={facade.change}
         />
-      )}
-    </HardscapePropertiesCard>
-  )
+      </HardscapePropertiesCard>
+    ) : null
   return (
-    <HardscapeContext.Provider value={{ selected, preview, select, deselect, card }}>
+    <HardscapeContext.Provider
+      value={{
+        selected,
+        preview,
+        select,
+        deselect,
+        card,
+        waitForFacade: waitForSave,
+      }}
+    >
+      {guardNavigation && <FacadeNavigationGuard pending={facade.pending} wait={waitForSave} />}
       {children}
     </HardscapeContext.Provider>
   )
+}
+
+function FacadeNavigationGuard({
+  pending,
+  wait,
+}: {
+  pending: boolean
+  wait: HardscapeHandle['waitForSave']
+}) {
+  const flush = useCallback(async () => (await wait()) !== false, [wait])
+  useWorkbenchSaveBlocker(pending, flush)
+  return null
 }
 
 export function usePlanHardscape(si: SiStyle) {
@@ -197,24 +243,12 @@ export function usePlanHardscape(si: SiStyle) {
     : undefined
 }
 
-function validate(space: Space, kind: HardscapeKind, shop: ShopType, si: SiStyle) {
-  if (kind === 'ceiling') {
-    if (space.ceilingLayout?.filmPanelCount && effectiveCeiling(space, shop, si) === 'film') {
-      const panels = ceilingModel(space, shop, si).parts.filter((part) => part.finish === 'film')
-      if (!panels.length) return '当前轮廓无法容纳所设软膜份数和灯槽，请减少份数。'
-    }
-    return ''
+function validateCeiling(space: Space, shop: ShopType, si: SiStyle) {
+  if (space.ceilingLayout?.filmPanelCount && effectiveCeiling(space, shop, si) === 'film') {
+    const panels = ceilingModel(space, shop, si).parts.filter((part) => part.finish === 'film')
+    if (!panels.length) return '当前轮廓无法容纳所设软膜份数和灯槽，请减少份数。'
   }
-  const facade = space.facade
-  if (!facade || !FacadeConfigSchema.safeParse(facade).success) return '请填写有效的门头尺寸。'
-  if (isStraightFacade(facade)) {
-    const span = facadeRun(space.boundary, facade)
-    if (span && facade.openingWidth > span.width + 0.001) return '入口净宽不能超过门头总宽。'
-  }
-  const faces = isStraightFacade(facade) ? [facade] : facade.kind === 'corner' ? facade.faces : []
-  if (faces.some((face) => (face.logoHeight ?? 0) > face.fasciaHeight))
-    return 'LOGO 高度不能超过门楣面高。'
-  return facadePlacementError(space, facade) ?? ''
+  return ''
 }
 
 function CeilingFields({
@@ -304,18 +338,15 @@ function FacadeFields({
   shop,
   onKindChange,
   change,
-  onAdvanced,
 }: {
   space: Space
   si: SiStyle
   market: Market
   shop: ShopType
   onKindChange: (kind: FacadeKind) => void
-  change: Update
-  onAdvanced: (() => void) | undefined
+  change: (edit: FacadeEdit) => void
 }) {
   const [side, setSide] = useState<0 | 1>(0)
-  const [positionError, setPositionError] = useState('')
   const facade = space.facade
   const kinds: FacadeKind[] = ['straight', 'corner', 'double', 'island_hanging']
   const picker = (
@@ -325,7 +356,10 @@ function FacadeFields({
         value={facade ? facadeKind(facade) : ''}
         onChange={(event) => {
           const next = kinds.find((kind) => kind === event.target.value)
-          if (next) onKindChange(next)
+          if (next) {
+            setSide(0)
+            onKindChange(next)
+          }
         }}
       >
         {!facade && <option value="">选择门头形态</option>}
@@ -342,151 +376,153 @@ function FacadeFields({
   if (!facade) return picker
   const corner = 'kind' in facade && facade.kind === 'corner' ? facade : undefined
   const face = corner ? corner.faces[side] : isStraightFacade(facade) ? facade : undefined
-  const span = face && facadeRun(space.boundary, face)
   const review = face && reviewFacade(space, face, si, market)
   const wordmark = facadeWordmark(market)
-  const updateFace = (patch: Partial<Facade>) => {
-    if (!face) return
-    setPositionError('')
+
+  const updateFace = (edit: (face: Facade) => Partial<Facade>) => {
     change((current) => {
-      const next = { ...face, ...patch }
-      if (!corner) return { ...current, facade: next }
-      const faces = [...corner.faces] as typeof corner.faces
-      faces[side] = { ...faces[side], ...next }
-      return { ...current, facade: { ...corner, faces } }
+      if (!current) return current
+      if (isStraightFacade(current)) return { ...current, ...edit(current) }
+      if (current.kind !== 'corner') return current
+      const faces = [...current.faces] as typeof current.faces
+      faces[side] = { ...faces[side], ...edit(faces[side]) }
+      return { ...current, faces }
     })
   }
-  const relocate = (edge: number, offset: number, width: number) => {
-    const points = facadeSpan(space.boundary, edge, offset, width)
-    if (points) updateFace({ a: [...points.a], b: [...points.b] })
-    else setPositionError('门头起点和宽度必须落在同一条直边内。')
-  }
-  const dimension = (key: 'openingWidth' | 'clearHeight' | 'fasciaHeight', label: string) =>
-    face && (
-      <HardscapeNumberField
-        label={label}
-        value={mToMm(face[key])}
-        step={1}
-        onCommit={(value) => updateFace({ [key]: mmToM(Number(value)) })}
-      />
-    )
+  const number = (label: string, millimetres: number, commit: (mm: number) => void) => (
+    <HardscapeNumberField
+      key={corner ? side + label : label}
+      label={label}
+      value={millimetres}
+      step={1}
+      allowEmpty
+      onCommit={(value) => commit(value === '' ? 0 : Number(value))}
+    />
+  )
+
+  const thickness = (value: number | undefined) =>
+    number('门头厚度', mToMm(facadeOuterDepth(value)), (mm) => {
+      const parsed = FacadeThicknessSchema.safeParse(mmToM(mm))
+      if (!parsed.success) {
+        change(() => '门头厚度请输入 1–1000 mm。')
+      } else if (face) {
+        updateFace(() => ({ thickness: parsed.data }))
+      } else {
+        change((current) =>
+          current && 'kind' in current && current.kind !== 'corner'
+            ? { ...current, thickness: parsed.data }
+            : current,
+        )
+      }
+    })
+
   return (
     <>
       {picker}
-      <HardscapeSection title="定位">
-        {corner && (
-          <HardscapeSelectField
-            label="门头立面"
-            value={side}
-            onChange={(e) => {
-              setSide(e.target.value === '1' ? 1 : 0)
-              setPositionError('')
-            }}
-          >
-            <option value={0}>A 面</option>
-            <option value={1}>B 面</option>
-          </HardscapeSelectField>
-        )}
-        {span && (
-          <>
-            <HardscapeSelectField
-              label="所在边"
-              value={span.edge}
-              onChange={(e) => {
-                const edge = Number(e.target.value)
-                const target = facadeEdgeSize(space, edge)
-                const position = facadeSpan(space.boundary, edge, 0, target.length)
-                if (position)
-                  updateFace({
-                    a: [...position.a],
-                    b: [...position.b],
-                    openingWidth: target.openingWidth,
-                  })
-              }}
-            >
-              {space.boundary.map((_, i) => (
-                <option key={i} value={i}>
-                  第 {i + 1} 边
-                </option>
-              ))}
-            </HardscapeSelectField>
-            <HardscapeNumberField
-              label="沿边起点"
-              step={1}
-              value={mToMm(span.offset)}
-              onCommit={(value) => relocate(span.edge, mmToM(Number(value)), span.width)}
-            />
-            <HardscapeNumberField
-              label="门头总宽"
-              step={1}
-              value={mToMm(span.width)}
-              onCommit={(value) => relocate(span.edge, span.offset, mmToM(Number(value)))}
-            />
-          </>
-        )}
-        {positionError && <p role="alert">{positionError}</p>}
-      </HardscapeSection>
       {face && (
         <>
           <HardscapeSection title="尺寸">
-            {dimension('openingWidth', '入口净宽')}
-            {dimension('clearHeight', '通行净高')}
-            {dimension('fasciaHeight', '门楣面高')}
+            {corner && (
+              <HardscapeSelectField
+                label="门头立面"
+                value={side}
+                onChange={(event) => setSide(event.target.value === '1' ? 1 : 0)}
+              >
+                <option value={0}>A 面</option>
+                <option value={1}>B 面</option>
+              </HardscapeSelectField>
+            )}
+            {number('入口净宽', mToMm(face.openingWidth), (width) =>
+              updateFace(() => ({ openingWidth: mmToM(width) })),
+            )}
+            {number('通行净高', mToMm(face.clearHeight), (height) =>
+              updateFace((current) => linkedFacadeHeight(current, 'clearHeight', height)),
+            )}
+            {number('门楣面高', mToMm(face.fasciaHeight), (height) =>
+              updateFace((current) => linkedFacadeHeight(current, 'fasciaHeight', height)),
+            )}
+            {thickness(face.thickness)}
           </HardscapeSection>
           {review && (
             <HardscapeSection title="字标">
-              <HardscapeNumberField
-                label="LOGO 高度"
-                step={1}
-                value={mToMm(review.logoHeight)}
-                onCommit={(value) => updateFace({ logoHeight: mmToM(Number(value)) })}
-              />
-              <HardscapeNumberField
-                label="LOGO 宽度"
-                step={1}
-                value={mToMm(review.logoWidth)}
-                onCommit={(value) =>
-                  updateFace({
-                    logoHeight: mmToM((Number(value) * wordmark.height) / wordmark.width),
-                  })
-                }
-              />
+              {number('LOGO 高度', mToMm(review.logoHeight), (height) =>
+                updateFace(() => ({ logoHeight: mmToM(height) })),
+              )}
+              {number('LOGO 宽度', mToMm(review.logoWidth), (width) =>
+                updateFace(() => ({
+                  logoHeight: mmToM((width * wordmark.height) / wordmark.width),
+                })),
+              )}
             </HardscapeSection>
           )}
           <HardscapeSection title="款式">
-            <FacadeStyleFields si={si} settings={face} onChange={updateFace} />
+            <FacadeStyleFields
+              si={si}
+              settings={{ si1: face.si1, si2: face.si2 }}
+              showGrade={false}
+              onChange={(style) => updateFace(() => style)}
+            />
           </HardscapeSection>
         </>
       )}
-      {!face && (
-        <HardscapeSection title="尺寸">
-          {'kind' in facade && facade.kind !== 'corner' && (
-            <HardscapeNumberField
-              label={facade.kind === 'island_hanging' ? '框架面高' : '门楣面高'}
-              step={1}
-              value={mToMm(
-                facade.kind === 'island_hanging' ? facade.beamHeight : facade.fasciaHeight,
-              )}
-              onCommit={(value) => {
-                const h = mmToM(Number(value))
-                const next =
-                  facade.kind === 'island_hanging'
-                    ? { ...facade, beamHeight: h }
-                    : { ...facade, fasciaHeight: h }
-                change((current) => ({ ...current, facade: next }))
-              }}
+      {'kind' in facade && facade.kind === 'double' && (
+        <>
+          <HardscapeSection title="尺寸">
+            {([0, 1] as const).map((slot) =>
+              number(
+                slot === 0 ? '入口 A 净高' : '入口 B 净高',
+                mToMm(facade.openings[slot].clearHeight),
+                (height) =>
+                  change((current) =>
+                    current && 'kind' in current && current.kind === 'double'
+                      ? linkedDoubleOpening(current, slot, height)
+                      : current,
+                  ),
+              ),
+            )}
+            {number('门楣面高', mToMm(facade.fasciaHeight), (height) => {
+              change((current) =>
+                current && 'kind' in current && current.kind === 'double'
+                  ? (linkedDoubleFascia(current, height) ??
+                    '门楣面高会压低另一入口的净高，请先调整该入口。')
+                  : current,
+              )
+            })}
+            {thickness(facade.thickness)}
+          </HardscapeSection>
+          <HardscapeSection title="款式">
+            <FacadeStyleFields
+              si={si}
+              settings={{ si1: facade.si1, si2: facade.si2 }}
+              showGrade={false}
+              onChange={(style) =>
+                change((current) =>
+                  current && 'kind' in current && current.kind === 'double'
+                    ? { ...current, ...style }
+                    : current,
+                )
+              }
             />
+          </HardscapeSection>
+        </>
+      )}
+      {'kind' in facade && facade.kind === 'island_hanging' && (
+        <HardscapeSection title="尺寸">
+          {number('框架面高', mToMm(facade.beamHeight), (height) =>
+            change((current) =>
+              current && 'kind' in current && current.kind === 'island_hanging'
+                ? { ...current, beamHeight: mmToM(height) }
+                : current,
+            ),
           )}
+          {thickness(facade.thickness)}
         </HardscapeSection>
       )}
       <p className="hint hardscape-facade-review">
         {reviewFacadeConfig(space, facade, si, market)?.issues.length
-          ? '当前尺寸或款式含待复核项，请在完整设置查看。'
+          ? '当前尺寸或款式含待复核项。'
           : null}
       </p>
-      <button type="button" onClick={onAdvanced} disabled={!onAdvanced}>
-        更多门头设置
-      </button>
     </>
   )
 }

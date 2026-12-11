@@ -17,6 +17,7 @@ import {
   itemTilt,
   fixtureCorners,
   facadePlanSpans,
+  resolveFacadeMounts,
   exteriorFacadeSpan,
   mToMm,
   mainEntrance,
@@ -423,7 +424,7 @@ function RotateHandle({
 export function PlanView({
   space,
   shopType = 'side_hall',
-  layout,
+  layout: inputLayout,
   issues = [],
   assets,
   selectedId,
@@ -443,6 +444,10 @@ export function PlanView({
   spacing = false,
   title,
 }: PlanViewProps) {
+  const layout = useMemo(
+    () => inputLayout && resolveFacadeMounts(inputLayout, space),
+    [inputLayout, space],
+  )
   const hatch = `hatch-${useId().replace(/:/g, '')}`
   const bounds = useMemo(() => {
     const xs = space.boundary.map((p) => p[0])
@@ -456,10 +461,7 @@ export function PlanView({
   }, [space])
   const walls = useMemo(() => wallContours(space, shopType), [space, shopType])
   const facadeOutline = useMemo(
-    () =>
-      facadePlanSpans(space, shopType).map((span) =>
-        shopType === 'side_hall' ? exteriorFacadeSpan(space, span) : span,
-      ),
+    () => facadePlanSpans(space, shopType).map((span) => exteriorFacadeSpan(space, span)),
     [space, shopType],
   )
   const ceilingVisible = hardscape?.ceiling
@@ -719,6 +721,22 @@ export function PlanView({
           </g>
         ))}
 
+      {hardscape &&
+        facadeOutline.map(({ a, b }, index) => (
+          <line
+            key={index}
+            x1={a[0]}
+            y1={a[1]}
+            x2={b[0]}
+            y2={b[1]}
+            {...hardscapeTarget(
+              hardscape,
+              'facade',
+              facadeOutline.length === 1 ? '选中门头' : '选中门头第 ' + (index + 1) + ' 段',
+            )}
+          />
+        ))}
+
       {/* Floor props first, so the wall and ceiling pieces above them stay on top. */}
       {[...(layout?.items ?? [])]
         .sort((a, b) => Number(itemMount(a) !== 'floor') - Number(itemMount(b) !== 'floor'))
@@ -779,6 +797,21 @@ export function PlanView({
                 height={item.d}
                 transform={turn}
               />
+              {item.facadeMount && onItemPointerDown && (
+                <rect
+                  data-facade-logo-hit=""
+                  x={item.cx - item.w / 2}
+                  y={item.cz - item.d / 2}
+                  width={item.w}
+                  height={item.d}
+                  transform={turn}
+                  fill="transparent"
+                  stroke="transparent"
+                  strokeWidth={8}
+                  vectorEffect="non-scaling-stroke"
+                  pointerEvents="all"
+                />
+              )}
               {!compact && numbers?.[item.id] !== undefined && (
                 <NumberBadge
                   no={numbers[item.id] ?? 0}
@@ -1092,21 +1125,7 @@ export function PlanView({
           面积 {area.toFixed(1)} m² · 层高 {mToMm(space.height)} mm
         </text>
       )}
-      {hardscape &&
-        facadeOutline.map(({ a, b }, index) => (
-          <line
-            key={index}
-            x1={a[0]}
-            y1={a[1]}
-            x2={b[0]}
-            y2={b[1]}
-            {...hardscapeTarget(
-              hardscape,
-              'facade',
-              facadeOutline.length === 1 ? '选中门头' : '选中门头第 ' + (index + 1) + ' 段',
-            )}
-          />
-        ))}
+
       {hover &&
         createPortal(
           <div

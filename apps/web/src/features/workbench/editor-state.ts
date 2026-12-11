@@ -40,6 +40,9 @@ import {
   turnItem,
   wallMountSnap,
   wallPlacementTarget,
+  resolveFacadeMountedItem,
+  resolveFacadeMounts,
+  snapLogoToFacade,
 } from '@store/shared'
 import type {
   Asset,
@@ -226,6 +229,7 @@ export type EditorAction =
       group?: string | undefined
     }
   | { type: 'redo' }
+  | { type: 'resolveFacadeMounts'; space: Space }
   /** The layout that reached the server; later edits keep the state dirty. */
   | { type: 'saved'; layout: Layout }
 
@@ -283,7 +287,7 @@ function relocate(
   space: Space,
   fixtures: readonly Fixture[] = [],
 ): LayoutItem {
-  const next = { ...item, ...placed }
+  const next = { ...detachFacade(item), ...placed }
   // A built-in piece's default height does not depend on where it is (mountedElevation).
   if (
     placed.elevation === undefined &&
@@ -295,7 +299,13 @@ function relocate(
   const same = (['cx', 'cz', 'rotation', 'w', 'd', 'elevation'] as const).every(
     (k) => next[k] === item[k],
   )
-  return same ? item : next
+  return same && !item.facadeMount ? item : next
+}
+
+function detachFacade(item: LayoutItem): LayoutItem {
+  if (!item.facadeMount) return item
+  const { facadeMount: _mount, ...free } = item
+  return free
 }
 
 /** Where a wall or built-in piece snaps to near (cx, cz), or null. */
@@ -358,8 +368,8 @@ function mountAs(
   space: Space,
   fixtures: readonly Fixture[] = [],
 ): LayoutItem {
-  if (!mount || mount === 'floor') return item
-  let mounted: LayoutItem = { ...item, mount }
+  if (!mount || mount === 'floor') return detachFacade(item)
+  let mounted: LayoutItem = { ...detachFacade(item), mount }
   const placed = snapToWall(
     mounted,
     mount,
@@ -409,6 +419,8 @@ export function nextItemId(layout: Layout, fn: string): string {
 export interface ModelPlacementClick {
   point: Point
   normal?: Point
+  height?: number
+  onFacade?: boolean
 }
 
 function wallLogo(item: Pick<LayoutItem, 'function' | 'name' | 'assetId'>, mount: Installation) {
@@ -433,6 +445,13 @@ export function placeCatalogItem(
   if (!needsWallPlacement(item, asset))
     return mountAs(positioned, mount, asset?.front ?? null, layout.items, space, layout.fixtures)
 
+  const front = asset?.front ?? null
+  if (wallLogo(item, mount)) {
+    const facade = snapLogoToFacade(item, space, click, front, 0.035)
+    if (facade || click.onFacade) return facade
+  } else if (click.onFacade) {
+    return null
+  }
   const target = wallPlacementTarget(
     click.point,
     space,
@@ -441,7 +460,6 @@ export function placeCatalogItem(
     click.normal,
   )
   if (!target) return null
-  const front = asset?.front ?? null
   if (isDisplayPanel(item)) {
     const panel = displayPanelSnap(item, x, z, space, front, layout.fixtures, layout.items, true, {
       target,
@@ -566,6 +584,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
   switch (action.type) {
     case 'load':
       return initialEditorState(action.layout)
+    case 'resolveFacadeMounts': {
+      const layout = resolveFacadeMounts(state.layout, action.space)
+      return layout === state.layout ? state : { ...state, layout }
+    }
     case 'select':
       return { ...state, selectedId: action.id, lastKey: null }
     case 'move':
@@ -574,6 +596,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         action.id,
         (item) => {
           if (item.locked) return item
+          if (action.snapTo) item = resolveFacadeMountedItem(item, action.snapTo)
           let { cx, cz } = action
           if (action.dragBoundary && (!Number.isFinite(cx) || !Number.isFinite(cz))) return item
           const limitPosition = (position: ModelPosition) =>
@@ -620,6 +643,23 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
               state.layout.fixtures,
               state.layout.items,
             )
+            if (wallLogo(item, mount)) {
+              const facade = snapLogoToFacade(
+                item,
+                action.snapTo,
+                { point: [cx, cz] },
+                action.front ?? null,
+                0.3,
+              )
+              if (
+                facade &&
+                (item.facadeMount ||
+                  !placed ||
+                  Math.hypot(facade.cx - cx, facade.cz - cz) <=
+                    Math.hypot(placed.cx - cx, placed.cz - cz))
+              )
+                return facade
+            }
             if (placed && limitPosition(placed) === placed)
               return relocate(
                 item,
@@ -649,7 +689,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
           })
           if (action.snapTo && itemMount(item) !== 'floor')
             return relocate(item, next, state.layout.items, action.snapTo, state.layout.fixtures)
-          return next.cx === item.cx && next.cz === item.cz ? item : { ...item, ...next }
+          return next.cx === item.cx && next.cz === item.cz
+            ? item
+            : { ...detachFacade(item), ...next }
         },
         action.group ?? null,
       )
@@ -671,7 +713,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         (item) => {
           if (item.locked) return item
           const rotation = (((item.rotation + (action.by ?? 90)) % 360) + 360) % 360
-          if (isCustomLogo(item)) return turnItem(item, rotation)
+          if (isCustomLogo(item)) return turnItem(detachFacade(item), rotation)
           const native = isWallArt(item)
             ? rotatedFootprint({ footprint: wallArtSize(item) }, rotation)
             : action.asset
@@ -684,7 +726,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
               ? portraitScreenFootprint(native, rotation)
               : native
           const turned = {
-            ...item,
+            ...detachFacade(item),
             rotation,
             w: roundM(size.w),
             d: roundM(size.d),
@@ -704,7 +746,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         state,
         action.id,
         (item) =>
-          item.locked || !Number.isFinite(action.rotation) ? item : turnItem(item, action.rotation),
+          item.locked || !Number.isFinite(action.rotation)
+            ? item
+            : turnItem(detachFacade(item), action.rotation),
         action.group ?? null,
       )
     case 'setMount':
@@ -888,6 +932,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
                     : {}),
                 }
               : resized
+          if (item.facadeMount) return resolveFacadeMountedItem(scaled, action.space)
           if (
             scaled === item ||
             itemMount(item) !== 'wall' ||

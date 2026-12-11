@@ -1,4 +1,4 @@
-import { wallBaseFinishAppearance } from '@store/shared'
+import { facadeOuterDepth, wallBaseFinishAppearance } from '@store/shared'
 import type { Facade, FacadeSection, SiStyle, reviewFacade } from '@store/shared'
 
 export type FacadePreview = NonNullable<ReturnType<typeof reviewFacade>>
@@ -76,6 +76,7 @@ export function facadePieces(facade: Facade, reviewed: FacadePreview): FacadePie
   return sectionPieces({
     label: '正看门头',
     frame,
+    thickness: facadeOuterDepth(facade.thickness),
     fasciaBottom: facade.clearHeight,
     fasciaHeight: facade.fasciaHeight,
     openings: [{ start: frame.openingStart, end: frame.openingEnd, height: facade.clearHeight }],

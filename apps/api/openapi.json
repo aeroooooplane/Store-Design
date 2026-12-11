@@ -2239,6 +2239,11 @@
                                                     "minimum": 0.05,
                                                     "maximum": 5
                                                   },
+                                                  "thickness": {
+                                                    "type": "number",
+                                                    "minimum": 0.001,
+                                                    "maximum": 1
+                                                  },
                                                   "screenWidth": {
                                                     "type": "number",
                                                     "minimum": 0.05,
@@ -2372,6 +2377,11 @@
                                                     "type": "number",
                                                     "minimum": 0.05,
                                                     "maximum": 5
+                                                  },
+                                                  "thickness": {
+                                                    "type": "number",
+                                                    "minimum": 0.001,
+                                                    "maximum": 1
                                                   },
                                                   "screenWidth": {
                                                     "type": "number",
@@ -2508,6 +2518,11 @@
                                             "type": "number",
                                             "minimum": 0.05,
                                             "maximum": 5
+                                          },
+                                          "thickness": {
+                                            "type": "number",
+                                            "minimum": 0.001,
+                                            "maximum": 1
                                           },
                                           "screenInset": {
                                             "type": "number",
@@ -2742,6 +2757,11 @@
                                             "minimum": 0.05,
                                             "maximum": 5
                                           },
+                                          "thickness": {
+                                            "type": "number",
+                                            "minimum": 0.001,
+                                            "maximum": 1
+                                          },
                                           "postWidth": {
                                             "type": "number",
                                             "minimum": 0,
@@ -2839,6 +2859,11 @@
                                             "type": "number",
                                             "minimum": 0.05,
                                             "maximum": 5
+                                          },
+                                          "thickness": {
+                                            "type": "number",
+                                            "minimum": 0.001,
+                                            "maximum": 1
                                           },
                                           "screenWidth": {
                                             "type": "number",
@@ -3171,6 +3196,66 @@
                                             "ceiling",
                                             "embedded"
                                           ]
+                                        },
+                                        "facadeMount": {
+                                          "type": "object",
+                                          "properties": {
+                                            "point": {
+                                              "type": "array",
+                                              "prefixItems": [
+                                                {
+                                                  "type": "number",
+                                                  "minimum": -1000,
+                                                  "maximum": 1000
+                                                },
+                                                {
+                                                  "type": "number",
+                                                  "minimum": -1000,
+                                                  "maximum": 1000
+                                                }
+                                              ],
+                                              "items": false,
+                                              "minItems": 2,
+                                              "maxItems": 2
+                                            },
+                                            "outward": {
+                                              "type": "array",
+                                              "prefixItems": [
+                                                {
+                                                  "type": "number",
+                                                  "minimum": -1000,
+                                                  "maximum": 1000
+                                                },
+                                                {
+                                                  "type": "number",
+                                                  "minimum": -1000,
+                                                  "maximum": 1000
+                                                }
+                                              ],
+                                              "items": false,
+                                              "minItems": 2,
+                                              "maxItems": 2
+                                            },
+                                            "depthAxis": {
+                                              "type": "string",
+                                              "enum": [
+                                                "x",
+                                                "z"
+                                              ]
+                                            },
+                                            "recess": {
+                                              "type": "number",
+                                              "minimum": 0,
+                                              "maximum": 1
+                                            }
+                                          },
+                                          "required": [
+                                            "point",
+                                            "outward",
+                                            "depthAxis",
+                                            "recess"
+                                          ],
+                                          "additionalProperties": false
                                         },
                                         "elevation": {
                                           "type": "number",
@@ -3662,6 +3747,66 @@
                                           "embedded"
                                         ]
                                       },
+                                      "facadeMount": {
+                                        "type": "object",
+                                        "properties": {
+                                          "point": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              },
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              }
+                                            ],
+                                            "items": false,
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "outward": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              },
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              }
+                                            ],
+                                            "items": false,
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "depthAxis": {
+                                            "type": "string",
+                                            "enum": [
+                                              "x",
+                                              "z"
+                                            ]
+                                          },
+                                          "recess": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "point",
+                                          "outward",
+                                          "depthAxis",
+                                          "recess"
+                                        ],
+                                        "additionalProperties": false
+                                      },
                                       "elevation": {
                                         "type": "number",
                                         "minimum": 0,
@@ -4083,6 +4228,66 @@
                                         "ceiling",
                                         "embedded"
                                       ]
+                                    },
+                                    "facadeMount": {
+                                      "type": "object",
+                                      "properties": {
+                                        "point": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        },
+                                        "outward": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        },
+                                        "depthAxis": {
+                                          "type": "string",
+                                          "enum": [
+                                            "x",
+                                            "z"
+                                          ]
+                                        },
+                                        "recess": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "point",
+                                        "outward",
+                                        "depthAxis",
+                                        "recess"
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     "elevation": {
                                       "type": "number",
@@ -5199,6 +5404,11 @@
                                         "minimum": 0.05,
                                         "maximum": 5
                                       },
+                                      "thickness": {
+                                        "type": "number",
+                                        "minimum": 0.001,
+                                        "maximum": 1
+                                      },
                                       "screenWidth": {
                                         "type": "number",
                                         "minimum": 0.05,
@@ -5329,6 +5539,11 @@
                                         "type": "number",
                                         "minimum": 0.05,
                                         "maximum": 5
+                                      },
+                                      "thickness": {
+                                        "type": "number",
+                                        "minimum": 0.001,
+                                        "maximum": 1
                                       },
                                       "screenWidth": {
                                         "type": "number",
@@ -5461,6 +5676,11 @@
                                 "type": "number",
                                 "minimum": 0.05,
                                 "maximum": 5
+                              },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
                               },
                               "screenInset": {
                                 "type": "number",
@@ -5690,6 +5910,11 @@
                                 "minimum": 0.05,
                                 "maximum": 5
                               },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
+                              },
                               "postWidth": {
                                 "type": "number",
                                 "minimum": 0,
@@ -5786,6 +6011,11 @@
                                 "type": "number",
                                 "minimum": 0.05,
                                 "maximum": 5
+                              },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
                               },
                               "screenWidth": {
                                 "type": "number",
@@ -6097,6 +6327,65 @@
                                 "wall",
                                 "ceiling",
                                 "embedded"
+                              ]
+                            },
+                            "facadeMount": {
+                              "type": "object",
+                              "properties": {
+                                "point": {
+                                  "type": "array",
+                                  "prefixItems": [
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    },
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    }
+                                  ],
+                                  "items": false,
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "outward": {
+                                  "type": "array",
+                                  "prefixItems": [
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    },
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    }
+                                  ],
+                                  "items": false,
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "depthAxis": {
+                                  "type": "string",
+                                  "enum": [
+                                    "x",
+                                    "z"
+                                  ]
+                                },
+                                "recess": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "point",
+                                "outward",
+                                "depthAxis",
+                                "recess"
                               ]
                             },
                             "elevation": {
@@ -6911,6 +7200,11 @@
                                                   "minimum": 0.05,
                                                   "maximum": 5
                                                 },
+                                                "thickness": {
+                                                  "type": "number",
+                                                  "minimum": 0.001,
+                                                  "maximum": 1
+                                                },
                                                 "screenWidth": {
                                                   "type": "number",
                                                   "minimum": 0.05,
@@ -7044,6 +7338,11 @@
                                                   "type": "number",
                                                   "minimum": 0.05,
                                                   "maximum": 5
+                                                },
+                                                "thickness": {
+                                                  "type": "number",
+                                                  "minimum": 0.001,
+                                                  "maximum": 1
                                                 },
                                                 "screenWidth": {
                                                   "type": "number",
@@ -7180,6 +7479,11 @@
                                           "type": "number",
                                           "minimum": 0.05,
                                           "maximum": 5
+                                        },
+                                        "thickness": {
+                                          "type": "number",
+                                          "minimum": 0.001,
+                                          "maximum": 1
                                         },
                                         "screenInset": {
                                           "type": "number",
@@ -7414,6 +7718,11 @@
                                           "minimum": 0.05,
                                           "maximum": 5
                                         },
+                                        "thickness": {
+                                          "type": "number",
+                                          "minimum": 0.001,
+                                          "maximum": 1
+                                        },
                                         "postWidth": {
                                           "type": "number",
                                           "minimum": 0,
@@ -7511,6 +7820,11 @@
                                           "type": "number",
                                           "minimum": 0.05,
                                           "maximum": 5
+                                        },
+                                        "thickness": {
+                                          "type": "number",
+                                          "minimum": 0.001,
+                                          "maximum": 1
                                         },
                                         "screenWidth": {
                                           "type": "number",
@@ -7843,6 +8157,66 @@
                                           "ceiling",
                                           "embedded"
                                         ]
+                                      },
+                                      "facadeMount": {
+                                        "type": "object",
+                                        "properties": {
+                                          "point": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              },
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              }
+                                            ],
+                                            "items": false,
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "outward": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              },
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              }
+                                            ],
+                                            "items": false,
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "depthAxis": {
+                                            "type": "string",
+                                            "enum": [
+                                              "x",
+                                              "z"
+                                            ]
+                                          },
+                                          "recess": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "point",
+                                          "outward",
+                                          "depthAxis",
+                                          "recess"
+                                        ],
+                                        "additionalProperties": false
                                       },
                                       "elevation": {
                                         "type": "number",
@@ -8826,6 +9200,11 @@
                                               "minimum": 0.05,
                                               "maximum": 5
                                             },
+                                            "thickness": {
+                                              "type": "number",
+                                              "minimum": 0.001,
+                                              "maximum": 1
+                                            },
                                             "screenWidth": {
                                               "type": "number",
                                               "minimum": 0.05,
@@ -8959,6 +9338,11 @@
                                               "type": "number",
                                               "minimum": 0.05,
                                               "maximum": 5
+                                            },
+                                            "thickness": {
+                                              "type": "number",
+                                              "minimum": 0.001,
+                                              "maximum": 1
                                             },
                                             "screenWidth": {
                                               "type": "number",
@@ -9095,6 +9479,11 @@
                                       "type": "number",
                                       "minimum": 0.05,
                                       "maximum": 5
+                                    },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 0.001,
+                                      "maximum": 1
                                     },
                                     "screenInset": {
                                       "type": "number",
@@ -9329,6 +9718,11 @@
                                       "minimum": 0.05,
                                       "maximum": 5
                                     },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 0.001,
+                                      "maximum": 1
+                                    },
                                     "postWidth": {
                                       "type": "number",
                                       "minimum": 0,
@@ -9426,6 +9820,11 @@
                                       "type": "number",
                                       "minimum": 0.05,
                                       "maximum": 5
+                                    },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 0.001,
+                                      "maximum": 1
                                     },
                                     "screenWidth": {
                                       "type": "number",
@@ -9758,6 +10157,66 @@
                                       "ceiling",
                                       "embedded"
                                     ]
+                                  },
+                                  "facadeMount": {
+                                    "type": "object",
+                                    "properties": {
+                                      "point": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "outward": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "depthAxis": {
+                                        "type": "string",
+                                        "enum": [
+                                          "x",
+                                          "z"
+                                        ]
+                                      },
+                                      "recess": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "point",
+                                      "outward",
+                                      "depthAxis",
+                                      "recess"
+                                    ],
+                                    "additionalProperties": false
                                   },
                                   "elevation": {
                                     "type": "number",
@@ -10711,6 +11170,11 @@
                                               "minimum": 0.05,
                                               "maximum": 5
                                             },
+                                            "thickness": {
+                                              "type": "number",
+                                              "minimum": 0.001,
+                                              "maximum": 1
+                                            },
                                             "screenWidth": {
                                               "type": "number",
                                               "minimum": 0.05,
@@ -10844,6 +11308,11 @@
                                               "type": "number",
                                               "minimum": 0.05,
                                               "maximum": 5
+                                            },
+                                            "thickness": {
+                                              "type": "number",
+                                              "minimum": 0.001,
+                                              "maximum": 1
                                             },
                                             "screenWidth": {
                                               "type": "number",
@@ -10980,6 +11449,11 @@
                                       "type": "number",
                                       "minimum": 0.05,
                                       "maximum": 5
+                                    },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 0.001,
+                                      "maximum": 1
                                     },
                                     "screenInset": {
                                       "type": "number",
@@ -11214,6 +11688,11 @@
                                       "minimum": 0.05,
                                       "maximum": 5
                                     },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 0.001,
+                                      "maximum": 1
+                                    },
                                     "postWidth": {
                                       "type": "number",
                                       "minimum": 0,
@@ -11311,6 +11790,11 @@
                                       "type": "number",
                                       "minimum": 0.05,
                                       "maximum": 5
+                                    },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 0.001,
+                                      "maximum": 1
                                     },
                                     "screenWidth": {
                                       "type": "number",
@@ -11643,6 +12127,66 @@
                                       "ceiling",
                                       "embedded"
                                     ]
+                                  },
+                                  "facadeMount": {
+                                    "type": "object",
+                                    "properties": {
+                                      "point": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "outward": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "depthAxis": {
+                                        "type": "string",
+                                        "enum": [
+                                          "x",
+                                          "z"
+                                        ]
+                                      },
+                                      "recess": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "point",
+                                      "outward",
+                                      "depthAxis",
+                                      "recess"
+                                    ],
+                                    "additionalProperties": false
                                   },
                                   "elevation": {
                                     "type": "number",
@@ -12460,6 +13004,11 @@
                                         "minimum": 0.05,
                                         "maximum": 5
                                       },
+                                      "thickness": {
+                                        "type": "number",
+                                        "minimum": 0.001,
+                                        "maximum": 1
+                                      },
                                       "screenWidth": {
                                         "type": "number",
                                         "minimum": 0.05,
@@ -12590,6 +13139,11 @@
                                         "type": "number",
                                         "minimum": 0.05,
                                         "maximum": 5
+                                      },
+                                      "thickness": {
+                                        "type": "number",
+                                        "minimum": 0.001,
+                                        "maximum": 1
                                       },
                                       "screenWidth": {
                                         "type": "number",
@@ -12722,6 +13276,11 @@
                                 "type": "number",
                                 "minimum": 0.05,
                                 "maximum": 5
+                              },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
                               },
                               "screenInset": {
                                 "type": "number",
@@ -12951,6 +13510,11 @@
                                 "minimum": 0.05,
                                 "maximum": 5
                               },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
+                              },
                               "postWidth": {
                                 "type": "number",
                                 "minimum": 0,
@@ -13047,6 +13611,11 @@
                                 "type": "number",
                                 "minimum": 0.05,
                                 "maximum": 5
+                              },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
                               },
                               "screenWidth": {
                                 "type": "number",
@@ -13624,6 +14193,11 @@
                                         "minimum": 0.05,
                                         "maximum": 5
                                       },
+                                      "thickness": {
+                                        "type": "number",
+                                        "minimum": 0.001,
+                                        "maximum": 1
+                                      },
                                       "screenWidth": {
                                         "type": "number",
                                         "minimum": 0.05,
@@ -13754,6 +14328,11 @@
                                         "type": "number",
                                         "minimum": 0.05,
                                         "maximum": 5
+                                      },
+                                      "thickness": {
+                                        "type": "number",
+                                        "minimum": 0.001,
+                                        "maximum": 1
                                       },
                                       "screenWidth": {
                                         "type": "number",
@@ -13886,6 +14465,11 @@
                                 "type": "number",
                                 "minimum": 0.05,
                                 "maximum": 5
+                              },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
                               },
                               "screenInset": {
                                 "type": "number",
@@ -14115,6 +14699,11 @@
                                 "minimum": 0.05,
                                 "maximum": 5
                               },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
+                              },
                               "postWidth": {
                                 "type": "number",
                                 "minimum": 0,
@@ -14211,6 +14800,11 @@
                                 "type": "number",
                                 "minimum": 0.05,
                                 "maximum": 5
+                              },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
                               },
                               "screenWidth": {
                                 "type": "number",
@@ -14925,6 +15519,11 @@
                                                   "minimum": 0.05,
                                                   "maximum": 5
                                                 },
+                                                "thickness": {
+                                                  "type": "number",
+                                                  "minimum": 0.001,
+                                                  "maximum": 1
+                                                },
                                                 "screenWidth": {
                                                   "type": "number",
                                                   "minimum": 0.05,
@@ -15058,6 +15657,11 @@
                                                   "type": "number",
                                                   "minimum": 0.05,
                                                   "maximum": 5
+                                                },
+                                                "thickness": {
+                                                  "type": "number",
+                                                  "minimum": 0.001,
+                                                  "maximum": 1
                                                 },
                                                 "screenWidth": {
                                                   "type": "number",
@@ -15194,6 +15798,11 @@
                                           "type": "number",
                                           "minimum": 0.05,
                                           "maximum": 5
+                                        },
+                                        "thickness": {
+                                          "type": "number",
+                                          "minimum": 0.001,
+                                          "maximum": 1
                                         },
                                         "screenInset": {
                                           "type": "number",
@@ -15428,6 +16037,11 @@
                                           "minimum": 0.05,
                                           "maximum": 5
                                         },
+                                        "thickness": {
+                                          "type": "number",
+                                          "minimum": 0.001,
+                                          "maximum": 1
+                                        },
                                         "postWidth": {
                                           "type": "number",
                                           "minimum": 0,
@@ -15525,6 +16139,11 @@
                                           "type": "number",
                                           "minimum": 0.05,
                                           "maximum": 5
+                                        },
+                                        "thickness": {
+                                          "type": "number",
+                                          "minimum": 0.001,
+                                          "maximum": 1
                                         },
                                         "screenWidth": {
                                           "type": "number",
@@ -15857,6 +16476,66 @@
                                           "ceiling",
                                           "embedded"
                                         ]
+                                      },
+                                      "facadeMount": {
+                                        "type": "object",
+                                        "properties": {
+                                          "point": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              },
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              }
+                                            ],
+                                            "items": false,
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "outward": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              },
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              }
+                                            ],
+                                            "items": false,
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "depthAxis": {
+                                            "type": "string",
+                                            "enum": [
+                                              "x",
+                                              "z"
+                                            ]
+                                          },
+                                          "recess": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "point",
+                                          "outward",
+                                          "depthAxis",
+                                          "recess"
+                                        ],
+                                        "additionalProperties": false
                                       },
                                       "elevation": {
                                         "type": "number",
@@ -16840,6 +17519,11 @@
                                               "minimum": 0.05,
                                               "maximum": 5
                                             },
+                                            "thickness": {
+                                              "type": "number",
+                                              "minimum": 0.001,
+                                              "maximum": 1
+                                            },
                                             "screenWidth": {
                                               "type": "number",
                                               "minimum": 0.05,
@@ -16973,6 +17657,11 @@
                                               "type": "number",
                                               "minimum": 0.05,
                                               "maximum": 5
+                                            },
+                                            "thickness": {
+                                              "type": "number",
+                                              "minimum": 0.001,
+                                              "maximum": 1
                                             },
                                             "screenWidth": {
                                               "type": "number",
@@ -17109,6 +17798,11 @@
                                       "type": "number",
                                       "minimum": 0.05,
                                       "maximum": 5
+                                    },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 0.001,
+                                      "maximum": 1
                                     },
                                     "screenInset": {
                                       "type": "number",
@@ -17343,6 +18037,11 @@
                                       "minimum": 0.05,
                                       "maximum": 5
                                     },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 0.001,
+                                      "maximum": 1
+                                    },
                                     "postWidth": {
                                       "type": "number",
                                       "minimum": 0,
@@ -17440,6 +18139,11 @@
                                       "type": "number",
                                       "minimum": 0.05,
                                       "maximum": 5
+                                    },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 0.001,
+                                      "maximum": 1
                                     },
                                     "screenWidth": {
                                       "type": "number",
@@ -17772,6 +18476,66 @@
                                       "ceiling",
                                       "embedded"
                                     ]
+                                  },
+                                  "facadeMount": {
+                                    "type": "object",
+                                    "properties": {
+                                      "point": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "outward": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "depthAxis": {
+                                        "type": "string",
+                                        "enum": [
+                                          "x",
+                                          "z"
+                                        ]
+                                      },
+                                      "recess": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "point",
+                                      "outward",
+                                      "depthAxis",
+                                      "recess"
+                                    ],
+                                    "additionalProperties": false
                                   },
                                   "elevation": {
                                     "type": "number",
@@ -18706,6 +19470,11 @@
                                               "minimum": 0.05,
                                               "maximum": 5
                                             },
+                                            "thickness": {
+                                              "type": "number",
+                                              "minimum": 0.001,
+                                              "maximum": 1
+                                            },
                                             "screenWidth": {
                                               "type": "number",
                                               "minimum": 0.05,
@@ -18839,6 +19608,11 @@
                                               "type": "number",
                                               "minimum": 0.05,
                                               "maximum": 5
+                                            },
+                                            "thickness": {
+                                              "type": "number",
+                                              "minimum": 0.001,
+                                              "maximum": 1
                                             },
                                             "screenWidth": {
                                               "type": "number",
@@ -18975,6 +19749,11 @@
                                       "type": "number",
                                       "minimum": 0.05,
                                       "maximum": 5
+                                    },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 0.001,
+                                      "maximum": 1
                                     },
                                     "screenInset": {
                                       "type": "number",
@@ -19209,6 +19988,11 @@
                                       "minimum": 0.05,
                                       "maximum": 5
                                     },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 0.001,
+                                      "maximum": 1
+                                    },
                                     "postWidth": {
                                       "type": "number",
                                       "minimum": 0,
@@ -19306,6 +20090,11 @@
                                       "type": "number",
                                       "minimum": 0.05,
                                       "maximum": 5
+                                    },
+                                    "thickness": {
+                                      "type": "number",
+                                      "minimum": 0.001,
+                                      "maximum": 1
                                     },
                                     "screenWidth": {
                                       "type": "number",
@@ -19638,6 +20427,66 @@
                                       "ceiling",
                                       "embedded"
                                     ]
+                                  },
+                                  "facadeMount": {
+                                    "type": "object",
+                                    "properties": {
+                                      "point": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "outward": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "depthAxis": {
+                                        "type": "string",
+                                        "enum": [
+                                          "x",
+                                          "z"
+                                        ]
+                                      },
+                                      "recess": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "point",
+                                      "outward",
+                                      "depthAxis",
+                                      "recess"
+                                    ],
+                                    "additionalProperties": false
                                   },
                                   "elevation": {
                                     "type": "number",
@@ -20218,6 +21067,66 @@
                                         "ceiling",
                                         "embedded"
                                       ]
+                                    },
+                                    "facadeMount": {
+                                      "type": "object",
+                                      "properties": {
+                                        "point": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        },
+                                        "outward": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        },
+                                        "depthAxis": {
+                                          "type": "string",
+                                          "enum": [
+                                            "x",
+                                            "z"
+                                          ]
+                                        },
+                                        "recess": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "point",
+                                        "outward",
+                                        "depthAxis",
+                                        "recess"
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     "elevation": {
                                       "type": "number",
@@ -20835,6 +21744,66 @@
                                   "embedded"
                                 ]
                               },
+                              "facadeMount": {
+                                "type": "object",
+                                "properties": {
+                                  "point": {
+                                    "type": "array",
+                                    "prefixItems": [
+                                      {
+                                        "type": "number",
+                                        "minimum": -1000,
+                                        "maximum": 1000
+                                      },
+                                      {
+                                        "type": "number",
+                                        "minimum": -1000,
+                                        "maximum": 1000
+                                      }
+                                    ],
+                                    "items": false,
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  },
+                                  "outward": {
+                                    "type": "array",
+                                    "prefixItems": [
+                                      {
+                                        "type": "number",
+                                        "minimum": -1000,
+                                        "maximum": 1000
+                                      },
+                                      {
+                                        "type": "number",
+                                        "minimum": -1000,
+                                        "maximum": 1000
+                                      }
+                                    ],
+                                    "items": false,
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  },
+                                  "depthAxis": {
+                                    "type": "string",
+                                    "enum": [
+                                      "x",
+                                      "z"
+                                    ]
+                                  },
+                                  "recess": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  }
+                                },
+                                "required": [
+                                  "point",
+                                  "outward",
+                                  "depthAxis",
+                                  "recess"
+                                ],
+                                "additionalProperties": false
+                              },
                               "elevation": {
                                 "type": "number",
                                 "minimum": 0,
@@ -21424,6 +22393,65 @@
                                 "embedded"
                               ]
                             },
+                            "facadeMount": {
+                              "type": "object",
+                              "properties": {
+                                "point": {
+                                  "type": "array",
+                                  "prefixItems": [
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    },
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    }
+                                  ],
+                                  "items": false,
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "outward": {
+                                  "type": "array",
+                                  "prefixItems": [
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    },
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    }
+                                  ],
+                                  "items": false,
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "depthAxis": {
+                                  "type": "string",
+                                  "enum": [
+                                    "x",
+                                    "z"
+                                  ]
+                                },
+                                "recess": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "point",
+                                "outward",
+                                "depthAxis",
+                                "recess"
+                              ]
+                            },
                             "elevation": {
                               "type": "number",
                               "minimum": 0,
@@ -21861,6 +22889,66 @@
                                       "ceiling",
                                       "embedded"
                                     ]
+                                  },
+                                  "facadeMount": {
+                                    "type": "object",
+                                    "properties": {
+                                      "point": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "outward": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -1000,
+                                            "maximum": 1000
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "depthAxis": {
+                                        "type": "string",
+                                        "enum": [
+                                          "x",
+                                          "z"
+                                        ]
+                                      },
+                                      "recess": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "point",
+                                      "outward",
+                                      "depthAxis",
+                                      "recess"
+                                    ],
+                                    "additionalProperties": false
                                   },
                                   "elevation": {
                                     "type": "number",
@@ -27818,6 +28906,11 @@
                                         "minimum": 0.05,
                                         "maximum": 5
                                       },
+                                      "thickness": {
+                                        "type": "number",
+                                        "minimum": 0.001,
+                                        "maximum": 1
+                                      },
                                       "screenWidth": {
                                         "type": "number",
                                         "minimum": 0.05,
@@ -27948,6 +29041,11 @@
                                         "type": "number",
                                         "minimum": 0.05,
                                         "maximum": 5
+                                      },
+                                      "thickness": {
+                                        "type": "number",
+                                        "minimum": 0.001,
+                                        "maximum": 1
                                       },
                                       "screenWidth": {
                                         "type": "number",
@@ -28080,6 +29178,11 @@
                                 "type": "number",
                                 "minimum": 0.05,
                                 "maximum": 5
+                              },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
                               },
                               "screenInset": {
                                 "type": "number",
@@ -28309,6 +29412,11 @@
                                 "minimum": 0.05,
                                 "maximum": 5
                               },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
+                              },
                               "postWidth": {
                                 "type": "number",
                                 "minimum": 0,
@@ -28405,6 +29513,11 @@
                                 "type": "number",
                                 "minimum": 0.05,
                                 "maximum": 5
+                              },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
                               },
                               "screenWidth": {
                                 "type": "number",
@@ -29042,6 +30155,11 @@
                                           "minimum": 0.05,
                                           "maximum": 5
                                         },
+                                        "thickness": {
+                                          "type": "number",
+                                          "minimum": 0.001,
+                                          "maximum": 1
+                                        },
                                         "screenWidth": {
                                           "type": "number",
                                           "minimum": 0.05,
@@ -29175,6 +30293,11 @@
                                           "type": "number",
                                           "minimum": 0.05,
                                           "maximum": 5
+                                        },
+                                        "thickness": {
+                                          "type": "number",
+                                          "minimum": 0.001,
+                                          "maximum": 1
                                         },
                                         "screenWidth": {
                                           "type": "number",
@@ -29311,6 +30434,11 @@
                                   "type": "number",
                                   "minimum": 0.05,
                                   "maximum": 5
+                                },
+                                "thickness": {
+                                  "type": "number",
+                                  "minimum": 0.001,
+                                  "maximum": 1
                                 },
                                 "screenInset": {
                                   "type": "number",
@@ -29545,6 +30673,11 @@
                                   "minimum": 0.05,
                                   "maximum": 5
                                 },
+                                "thickness": {
+                                  "type": "number",
+                                  "minimum": 0.001,
+                                  "maximum": 1
+                                },
                                 "postWidth": {
                                   "type": "number",
                                   "minimum": 0,
@@ -29642,6 +30775,11 @@
                                   "type": "number",
                                   "minimum": 0.05,
                                   "maximum": 5
+                                },
+                                "thickness": {
+                                  "type": "number",
+                                  "minimum": 0.001,
+                                  "maximum": 1
                                 },
                                 "screenWidth": {
                                   "type": "number",
@@ -29980,6 +31118,66 @@
                                         "ceiling",
                                         "embedded"
                                       ]
+                                    },
+                                    "facadeMount": {
+                                      "type": "object",
+                                      "properties": {
+                                        "point": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        },
+                                        "outward": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        },
+                                        "depthAxis": {
+                                          "type": "string",
+                                          "enum": [
+                                            "x",
+                                            "z"
+                                          ]
+                                        },
+                                        "recess": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "point",
+                                        "outward",
+                                        "depthAxis",
+                                        "recess"
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     "elevation": {
                                       "type": "number",
@@ -30765,6 +31963,11 @@
                                         "minimum": 0.05,
                                         "maximum": 5
                                       },
+                                      "thickness": {
+                                        "type": "number",
+                                        "minimum": 0.001,
+                                        "maximum": 1
+                                      },
                                       "screenWidth": {
                                         "type": "number",
                                         "minimum": 0.05,
@@ -30895,6 +32098,11 @@
                                         "type": "number",
                                         "minimum": 0.05,
                                         "maximum": 5
+                                      },
+                                      "thickness": {
+                                        "type": "number",
+                                        "minimum": 0.001,
+                                        "maximum": 1
                                       },
                                       "screenWidth": {
                                         "type": "number",
@@ -31027,6 +32235,11 @@
                                 "type": "number",
                                 "minimum": 0.05,
                                 "maximum": 5
+                              },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
                               },
                               "screenInset": {
                                 "type": "number",
@@ -31256,6 +32469,11 @@
                                 "minimum": 0.05,
                                 "maximum": 5
                               },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
+                              },
                               "postWidth": {
                                 "type": "number",
                                 "minimum": 0,
@@ -31352,6 +32570,11 @@
                                 "type": "number",
                                 "minimum": 0.05,
                                 "maximum": 5
+                              },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
                               },
                               "screenWidth": {
                                 "type": "number",
@@ -31663,6 +32886,65 @@
                                 "wall",
                                 "ceiling",
                                 "embedded"
+                              ]
+                            },
+                            "facadeMount": {
+                              "type": "object",
+                              "properties": {
+                                "point": {
+                                  "type": "array",
+                                  "prefixItems": [
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    },
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    }
+                                  ],
+                                  "items": false,
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "outward": {
+                                  "type": "array",
+                                  "prefixItems": [
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    },
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    }
+                                  ],
+                                  "items": false,
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "depthAxis": {
+                                  "type": "string",
+                                  "enum": [
+                                    "x",
+                                    "z"
+                                  ]
+                                },
+                                "recess": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "point",
+                                "outward",
+                                "depthAxis",
+                                "recess"
                               ]
                             },
                             "elevation": {
@@ -38084,6 +39366,11 @@
                                         "minimum": 0.05,
                                         "maximum": 5
                                       },
+                                      "thickness": {
+                                        "type": "number",
+                                        "minimum": 0.001,
+                                        "maximum": 1
+                                      },
                                       "screenWidth": {
                                         "type": "number",
                                         "minimum": 0.05,
@@ -38214,6 +39501,11 @@
                                         "type": "number",
                                         "minimum": 0.05,
                                         "maximum": 5
+                                      },
+                                      "thickness": {
+                                        "type": "number",
+                                        "minimum": 0.001,
+                                        "maximum": 1
                                       },
                                       "screenWidth": {
                                         "type": "number",
@@ -38346,6 +39638,11 @@
                                 "type": "number",
                                 "minimum": 0.05,
                                 "maximum": 5
+                              },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
                               },
                               "screenInset": {
                                 "type": "number",
@@ -38575,6 +39872,11 @@
                                 "minimum": 0.05,
                                 "maximum": 5
                               },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
+                              },
                               "postWidth": {
                                 "type": "number",
                                 "minimum": 0,
@@ -38671,6 +39973,11 @@
                                 "type": "number",
                                 "minimum": 0.05,
                                 "maximum": 5
+                              },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.001,
+                                "maximum": 1
                               },
                               "screenWidth": {
                                 "type": "number",
@@ -38982,6 +40289,65 @@
                                 "wall",
                                 "ceiling",
                                 "embedded"
+                              ]
+                            },
+                            "facadeMount": {
+                              "type": "object",
+                              "properties": {
+                                "point": {
+                                  "type": "array",
+                                  "prefixItems": [
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    },
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    }
+                                  ],
+                                  "items": false,
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "outward": {
+                                  "type": "array",
+                                  "prefixItems": [
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    },
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000,
+                                      "maximum": 1000
+                                    }
+                                  ],
+                                  "items": false,
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "depthAxis": {
+                                  "type": "string",
+                                  "enum": [
+                                    "x",
+                                    "z"
+                                  ]
+                                },
+                                "recess": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "point",
+                                "outward",
+                                "depthAxis",
+                                "recess"
                               ]
                             },
                             "elevation": {
@@ -39771,6 +41137,11 @@
                                                   "minimum": 0.05,
                                                   "maximum": 5
                                                 },
+                                                "thickness": {
+                                                  "type": "number",
+                                                  "minimum": 0.001,
+                                                  "maximum": 1
+                                                },
                                                 "screenWidth": {
                                                   "type": "number",
                                                   "minimum": 0.05,
@@ -39904,6 +41275,11 @@
                                                   "type": "number",
                                                   "minimum": 0.05,
                                                   "maximum": 5
+                                                },
+                                                "thickness": {
+                                                  "type": "number",
+                                                  "minimum": 0.001,
+                                                  "maximum": 1
                                                 },
                                                 "screenWidth": {
                                                   "type": "number",
@@ -40040,6 +41416,11 @@
                                           "type": "number",
                                           "minimum": 0.05,
                                           "maximum": 5
+                                        },
+                                        "thickness": {
+                                          "type": "number",
+                                          "minimum": 0.001,
+                                          "maximum": 1
                                         },
                                         "screenInset": {
                                           "type": "number",
@@ -40274,6 +41655,11 @@
                                           "minimum": 0.05,
                                           "maximum": 5
                                         },
+                                        "thickness": {
+                                          "type": "number",
+                                          "minimum": 0.001,
+                                          "maximum": 1
+                                        },
                                         "postWidth": {
                                           "type": "number",
                                           "minimum": 0,
@@ -40371,6 +41757,11 @@
                                           "type": "number",
                                           "minimum": 0.05,
                                           "maximum": 5
+                                        },
+                                        "thickness": {
+                                          "type": "number",
+                                          "minimum": 0.001,
+                                          "maximum": 1
                                         },
                                         "screenWidth": {
                                           "type": "number",
@@ -40703,6 +42094,66 @@
                                           "ceiling",
                                           "embedded"
                                         ]
+                                      },
+                                      "facadeMount": {
+                                        "type": "object",
+                                        "properties": {
+                                          "point": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              },
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              }
+                                            ],
+                                            "items": false,
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "outward": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              },
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              }
+                                            ],
+                                            "items": false,
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "depthAxis": {
+                                            "type": "string",
+                                            "enum": [
+                                              "x",
+                                              "z"
+                                            ]
+                                          },
+                                          "recess": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "point",
+                                          "outward",
+                                          "depthAxis",
+                                          "recess"
+                                        ],
+                                        "additionalProperties": false
                                       },
                                       "elevation": {
                                         "type": "number",

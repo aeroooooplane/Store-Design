@@ -15,7 +15,11 @@ export interface HardscapePropertiesCardProps {
   canUndo: boolean
   error?: ReactNode
   status?: ReactNode
-  onSave: () => void
+  onSave?: () => void
+  autoSave?: {
+    onCreate?: (() => void) | undefined
+    onRetry?: (() => void) | undefined
+  }
   onUndo: () => void
   onDeselect: () => void
 }
@@ -31,6 +35,7 @@ export function HardscapePropertiesCard({
   error,
   status,
   onSave,
+  autoSave,
   onUndo,
   onDeselect,
 }: HardscapePropertiesCardProps) {
@@ -48,7 +53,7 @@ export function HardscapePropertiesCard({
           className="icon-button"
           aria-label={`取消选中${title}`}
           title="取消选中"
-          disabled={busy}
+          disabled={busy || (!!autoSave && dirty)}
           onClick={onDeselect}
         >
           <X size={16} aria-hidden="true" />
@@ -57,7 +62,7 @@ export function HardscapePropertiesCard({
       <fieldset
         className="hardscape-content"
         aria-label={`${title}参数`}
-        disabled={disabled || busy}
+        disabled={disabled || (busy && !autoSave)}
       >
         {children}
       </fieldset>
@@ -75,20 +80,34 @@ export function HardscapePropertiesCard({
           className="icon-button"
           title="撤销修改"
           aria-label={`撤销${title}修改`}
-          disabled={disabled || busy || !canUndo}
+          disabled={disabled || (busy && !autoSave) || !canUndo}
           onClick={onUndo}
         >
           <Undo2 size={16} aria-hidden="true" />
         </button>
-        <button
-          type="button"
-          className="primary with-icon"
-          disabled={disabled || busy || !dirty}
-          onClick={onSave}
-        >
-          <Save size={16} aria-hidden="true" />
-          保存
-        </button>
+        {autoSave ? (
+          autoSave.onRetry ? (
+            <button type="button" disabled={disabled || busy} onClick={autoSave.onRetry}>
+              重试保存
+            </button>
+          ) : (
+            autoSave.onCreate && (
+              <button type="button" className="primary" onClick={autoSave.onCreate}>
+                创建门头
+              </button>
+            )
+          )
+        ) : (
+          <button
+            type="button"
+            className="primary with-icon"
+            disabled={disabled || busy || !dirty}
+            onClick={onSave}
+          >
+            <Save size={16} aria-hidden="true" />
+            保存
+          </button>
+        )}
       </footer>
     </section>
   )

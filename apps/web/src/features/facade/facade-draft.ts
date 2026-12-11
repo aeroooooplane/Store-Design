@@ -204,11 +204,13 @@ function settings(value: FacadeSettings) {
 export function parseFormDraft(space: Space, draft: FormsDraft): FacadeConfig | undefined {
   const span = (value: SpanDraft) =>
     facadeSpan(space.boundary, value.edge, metres(value.offset), metres(value.width))
+  const saved = space.facade && 'kind' in space.facade ? space.facade : undefined
   if (draft.kind === 'corner') {
     const result = CornerFacadeSchema.safeParse({
       kind: draft.kind,
-      faces: draft.faces.map((face) => ({
+      faces: draft.faces.map((face, index) => ({
         ...span(face),
+        thickness: saved?.kind === 'corner' ? saved.faces[index]?.thickness : undefined,
         ...settings(face),
         openingWidth: metres(face.openingWidth),
         openingOffset: optional(face.openingOffset),
@@ -227,6 +229,7 @@ export function parseFormDraft(space: Space, draft: FormsDraft): FacadeConfig | 
       ...span(draft),
       ...settings(draft),
       kind: draft.kind,
+      thickness: saved?.kind === 'double' ? saved.thickness : undefined,
       fasciaHeight: metres(draft.fasciaHeight),
       screenInset: metres(draft.screenInset),
       joint: draft.joint,
@@ -246,6 +249,7 @@ export function parseFormDraft(space: Space, draft: FormsDraft): FacadeConfig | 
   const result = HangingFacadeSchema.safeParse({
     kind: draft.kind,
     ...span(draft),
+    thickness: saved?.kind === 'island_hanging' ? saved.thickness : undefined,
     top: metres(draft.top),
     beamHeight: metres(draft.beamHeight),
     postWidth: metres(draft.postWidth),

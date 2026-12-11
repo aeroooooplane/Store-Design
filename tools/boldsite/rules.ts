@@ -29,6 +29,7 @@ import {
   LayoutSchema,
   layoutSi,
   followSpaceWalls,
+  resolveFacadeMounts,
   checkAssetFit,
   generateRequired,
   normalizeSpace,
@@ -154,9 +155,14 @@ Object.assign(globalThis, {
     if (command === 'layout-si') {
       return respond({ siStyle: layoutSi(LayoutSchema.parse(data)) })
     }
+    if (command === 'facade-mounts') {
+      const { layout, space } = data as { layout: unknown; space: unknown }
+      return respond({ layout: resolveFacadeMounts(LayoutSchema.parse(layout), SpaceSchema.parse(space)) })
+    }
     if (command === 'space-layout') {
       const { layout, before, after } = data as { layout: unknown; before: unknown; after: unknown }
-      return respond({ layout: followSpaceWalls(LayoutSchema.parse(layout), SpaceSchema.parse(before), SpaceSchema.parse(after)) })
+      const target = SpaceSchema.parse(after)
+      return respond({ layout: resolveFacadeMounts(followSpaceWalls(LayoutSchema.parse(layout), SpaceSchema.parse(before), target), target) })
     }
     if (command === 'node') {
       const parsed = NodeCreateSchema.safeParse(data)

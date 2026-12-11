@@ -16,9 +16,11 @@ export function FacadeStyleFields({
   si,
   settings,
   onChange,
+  showGrade = true,
 }: {
   si: SiStyle
   settings: FacadeSettings
+  showGrade?: boolean
   onChange: (settings: FacadeSettings) => void
 }) {
   const si1 = si === 'SI1.0'
@@ -27,42 +29,45 @@ export function FacadeStyleFields({
   const presets = si1 ? SI1_FACADE_PRESETS : SI2_FACADE_PRESETS
   return (
     <>
-      <label>
-        {si} 门店等级
-        <select
-          value={current?.grade ?? ''}
-          onChange={(event) => {
-            const value = event.currentTarget.value
-            onChange(
-              si1
-                ? {
-                    ...settings,
-                    si1: {
-                      ...settings.si1,
-                      grade: SI1_FACADE_GRADES.find((grade) => grade === value),
+      {showGrade && (
+        <label>
+          {si} 门店等级
+          <select
+            value={current?.grade ?? ''}
+            onChange={(event) => {
+              const value = event.currentTarget.value
+              onChange(
+                si1
+                  ? {
+                      ...settings,
+                      si1: {
+                        ...settings.si1,
+                        grade: SI1_FACADE_GRADES.find((grade) => grade === value),
+                      },
+                    }
+                  : {
+                      ...settings,
+                      si2: {
+                        ...settings.si2,
+                        grade: SI2_FACADE_GRADES.find((grade) => grade === value),
+                      },
                     },
-                  }
-                : {
-                    ...settings,
-                    si2: {
-                      ...settings.si2,
-                      grade: SI2_FACADE_GRADES.find((grade) => grade === value),
-                    },
-                  },
-            )
-          }}
-        >
-          <option value="">未指定</option>
-          {grades.map((grade) => (
-            <option key={grade} value={grade}>
-              {grade} 级
-            </option>
-          ))}
-        </select>
-      </label>
+              )
+            }}
+          >
+            <option value="">未指定</option>
+            {grades.map((grade) => (
+              <option key={grade} value={grade}>
+                {grade} 级
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label>
         门头款式
         <select
+          aria-label="门头款式"
           value={current?.preset ?? ''}
           onChange={(event) => {
             const value = event.currentTarget.value
@@ -92,7 +97,7 @@ export function FacadeStyleFields({
               .map((preset) => (
                 <option key={preset} value={preset}>
                   {FACADE_PRESET_LABELS[preset]}
-                  {si1 ? '' : '（B/C 级）'}
+                  {si1 || !showGrade ? '' : '（B/C 级）'}
                 </option>
               ))}
           </optgroup>
@@ -102,7 +107,7 @@ export function FacadeStyleFields({
               .map((preset) => (
                 <option key={preset} value={preset}>
                   {FACADE_PRESET_LABELS[preset]}
-                  {si1 ? '' : preset === 'led_strip' ? '（S 级）' : '（A 级）'}
+                  {si1 || !showGrade ? '' : preset === 'led_strip' ? '（S 级）' : '（A 级）'}
                 </option>
               ))}
           </optgroup>

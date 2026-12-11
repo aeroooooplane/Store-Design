@@ -37,8 +37,8 @@
   stroke-width: 3px;
 }
 
-/* Commit-on-blur must not move Save out from under the pointer. */
+/* Keep the create button in place when a blur changes the review hint. */
 .hardscape-facade-review {
-  min-height: 3em;
+  min-height: 1.75em;
   margin: 8px 0;
 }
