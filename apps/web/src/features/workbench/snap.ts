@@ -1,4 +1,11 @@
-import { fixtureStraightRect, itemTilt, roundM, wallFlushSnap, wallLines } from '@store/shared'
+import {
+  fixtureStraightRect,
+  itemTilt,
+  roundM,
+  boundaryFlushSnap,
+  wallFlushSnap,
+  wallLines,
+} from '@store/shared'
 import type { Fixture, LayoutItem, Space } from '@store/shared'
 
 /** Dragged props stick to walls and neighbours within this distance (metres). */
@@ -56,12 +63,8 @@ export function magnetSnap(
 ): { cx: number; cz: number; snappedX: boolean; snappedZ: boolean } {
   // A tilted prop has no axis-aligned edges: it only goes flush onto a wall it lies parallel to.
   if (itemTilt(item)) {
-    const flush = wallFlushSnap(
-      { w: item.w, d: item.d, rotation: item.rotation ?? 0 },
-      cx,
-      cz,
-      space,
-    )
+    const tilted = { w: item.w, d: item.d, rotation: item.rotation ?? 0 }
+    const flush = wallFlushSnap(tilted, cx, cz, space) ?? boundaryFlushSnap(tilted, cx, cz, space)
     return flush
       ? { cx: flush.cx, cz: flush.cz, snappedX: true, snappedZ: true }
       : { cx, cz, snappedX: false, snappedZ: false }
@@ -116,10 +119,31 @@ export function magnetSnap(
   }
   const dx = bestShift(cx - hw, cx + hw, cz - hd, cz + hd, xLines)
   const dz = bestShift(cz - hd, cz + hd, cx - hw, cx + hw, zLines)
+  // Lease lines are geometric references only. Real walls, bases and neighbours win per axis.
+  const boundaryX: Line[] = [],
+    boundaryZ: Line[] = []
+  for (const { a, b } of wallLines({ ...space, entrances: [], openEdges: [] })) {
+    if (Math.abs(a[0] - b[0]) < EPS)
+      boundaryX.push({
+        at: a[0],
+        from: Math.min(a[1], b[1]),
+        to: Math.max(a[1], b[1]),
+        edges: ['low', 'high'],
+      })
+    else if (Math.abs(a[1] - b[1]) < EPS)
+      boundaryZ.push({
+        at: a[1],
+        from: Math.min(a[0], b[0]),
+        to: Math.max(a[0], b[0]),
+        edges: ['low', 'high'],
+      })
+  }
+  const shiftX = dx ?? bestShift(cx - hw, cx + hw, cz - hd, cz + hd, boundaryX)
+  const shiftZ = dz ?? bestShift(cz - hd, cz + hd, cx - hw, cx + hw, boundaryZ)
   return {
-    cx: dx === null ? cx : roundM(cx + dx),
-    cz: dz === null ? cz : roundM(cz + dz),
-    snappedX: dx !== null,
-    snappedZ: dz !== null,
+    cx: shiftX === null ? cx : roundM(cx + shiftX),
+    cz: shiftZ === null ? cz : roundM(cz + shiftZ),
+    snappedX: shiftX !== null,
+    snappedZ: shiftZ !== null,
   }
 }
