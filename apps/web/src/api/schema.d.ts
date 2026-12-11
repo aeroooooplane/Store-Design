@@ -1005,6 +1005,7 @@ export interface paths {
                                     ceilingLayout?: {
                                         /** @enum {string} */
                                         direction?: "parallel" | "perpendicular";
+                                        angle?: number;
                                         filmPanelCount?: number;
                                     };
                                     /** @default [] */
@@ -1730,6 +1731,7 @@ export interface paths {
                             ceilingLayout?: {
                                 /** @enum {string} */
                                 direction?: "parallel" | "perpendicular";
+                                angle?: number;
                                 filmPanelCount?: number;
                             };
                             /** @default [] */
@@ -2115,6 +2117,7 @@ export interface paths {
                                     ceilingLayout?: {
                                         /** @enum {string} */
                                         direction?: "parallel" | "perpendicular";
+                                        angle?: number;
                                         filmPanelCount?: number;
                                     };
                                     /** @default [] */
@@ -2575,6 +2578,7 @@ export interface paths {
                                 ceilingLayout?: {
                                     /** @enum {string} */
                                     direction?: "parallel" | "perpendicular";
+                                    angle?: number;
                                     filmPanelCount?: number;
                                 };
                                 /** @default [] */
@@ -3024,6 +3028,7 @@ export interface paths {
                                 ceilingLayout?: {
                                     /** @enum {string} */
                                     direction?: "parallel" | "perpendicular";
+                                    angle?: number;
                                     filmPanelCount?: number;
                                 };
                                 /** @default [] */
@@ -3453,6 +3458,7 @@ export interface paths {
                             ceilingLayout?: {
                                 /** @enum {string} */
                                 direction?: "parallel" | "perpendicular";
+                                angle?: number;
                                 filmPanelCount?: number;
                             };
                             /** @default [] */
@@ -3711,6 +3717,7 @@ export interface paths {
                             ceilingLayout?: {
                                 /** @enum {string} */
                                 direction?: "parallel" | "perpendicular";
+                                angle?: number;
                                 filmPanelCount?: number;
                             };
                             /** @default [] */
@@ -3999,6 +4006,7 @@ export interface paths {
                                     ceilingLayout?: {
                                         /** @enum {string} */
                                         direction?: "parallel" | "perpendicular";
+                                        angle?: number;
                                         filmPanelCount?: number;
                                     };
                                     /** @default [] */
@@ -4457,6 +4465,7 @@ export interface paths {
                                 ceilingLayout?: {
                                     /** @enum {string} */
                                     direction?: "parallel" | "perpendicular";
+                                    angle?: number;
                                     filmPanelCount?: number;
                                 };
                                 /** @default [] */
@@ -4910,6 +4919,7 @@ export interface paths {
                                 ceilingLayout?: {
                                     /** @enum {string} */
                                     direction?: "parallel" | "perpendicular";
+                                    angle?: number;
                                     filmPanelCount?: number;
                                 };
                                 /** @default [] */
@@ -7783,6 +7793,7 @@ export interface paths {
                             ceilingLayout?: {
                                 /** @enum {string} */
                                 direction?: "parallel" | "perpendicular";
+                                angle?: number;
                                 filmPanelCount?: number;
                             };
                             /** @default [] */
@@ -8067,6 +8078,7 @@ export interface paths {
                                 ceilingLayout?: {
                                     /** @enum {string} */
                                     direction?: "parallel" | "perpendicular";
+                                    angle?: number;
                                     filmPanelCount?: number;
                                 };
                                 /** @default [] */
@@ -8475,6 +8487,7 @@ export interface paths {
                             ceilingLayout?: {
                                 /** @enum {string} */
                                 direction?: "parallel" | "perpendicular";
+                                angle?: number;
                                 filmPanelCount?: number;
                             };
                             /** @default [] */
@@ -10709,6 +10722,7 @@ export interface paths {
                             ceilingLayout?: {
                                 /** @enum {string} */
                                 direction?: "parallel" | "perpendicular";
+                                angle?: number;
                                 filmPanelCount?: number;
                             };
                             /** @default [] */
@@ -11087,6 +11101,7 @@ export interface paths {
                                     ceilingLayout?: {
                                         /** @enum {string} */
                                         direction?: "parallel" | "perpendicular";
+                                        angle?: number;
                                         filmPanelCount?: number;
                                     };
                                     /** @default [] */

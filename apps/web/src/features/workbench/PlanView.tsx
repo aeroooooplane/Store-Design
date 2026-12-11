@@ -466,9 +466,10 @@ export function PlanView({
   )
   const ceilingVisible = hardscape?.ceiling
   const si = hardscape?.si
+  const ceilingItems = layout?.items
   const ceilingPlan = useMemo(
-    () => (ceilingVisible && si ? ceilingModel(space, shopType, si) : null),
-    [ceilingVisible, si, space, shopType],
+    () => (ceilingVisible && si ? ceilingModel(space, shopType, si, ceilingItems) : null),
+    [ceilingVisible, si, space, shopType, ceilingItems],
   )
   const width = bounds.maxX - bounds.minX
   const depth = bounds.maxZ - bounds.minZ

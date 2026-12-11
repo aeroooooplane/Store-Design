@@ -44,6 +44,7 @@ import type { RoomMaterials, RoomSurface } from './render-look.ts'
 import { aimSun, buildRoom } from './room-builder.ts'
 import { buildFacade3d } from './facade-3d.ts'
 import { hitsVisibleFacade } from './facade-picking.ts'
+import { ceilingAngle } from './ceiling-direction.ts'
 import { buildCeiling } from './ceiling-3d.ts'
 import { islandEdgingGeometry } from './island-platform.ts'
 import {
@@ -83,6 +84,7 @@ type ShotView = Pick<Camera, 'position' | 'target' | 'fovDeg'>
 
 export interface SceneHandlers {
   onSelectFacade?: (() => void) | undefined
+  onSelectCeiling?: (() => void) | undefined
   onSelect: (itemId: string | null) => void
   onFloorPlace?: ((point: Point | null) => void) | undefined
   /**
@@ -176,7 +178,13 @@ export class WhiteScene {
   private facadeWalls: THREE.Mesh | null = null
   private replacesFacadeWalls = false
   private readonly ceiling = new THREE.Group()
-  private ceilingSource: { space: Space; shop: ShopType; si: SiStyle } | null = null
+  private ceilingSource: {
+    space: Space
+    shop: ShopType
+    si: SiStyle
+    angle: number
+    facade: boolean
+  } | null = null
   private readonly props = new THREE.Group()
   /** 空心隔板: boxes in the wall material. */
   private readonly fixtures = new THREE.Group()
@@ -194,7 +202,12 @@ export class WhiteScene {
   private statusListener: ((status: LoadStatus) => void) | null = null
   private drag: { id: string; dx: number; dz: number; group: string; plane: THREE.Plane } | null =
     null
-  private facadePress: { pointerId: number; x: number; y: number } | null = null
+  private hardscapePress: {
+    pointerId: number
+    x: number
+    y: number
+    kind: 'facade' | 'ceiling'
+  } | null = null
   /** A LOGO corner being dragged: the LOGO when the drag began and the plane of its front. */
   private cornerDrag: {
     start: LayoutItem
@@ -352,18 +365,32 @@ export class WhiteScene {
     this.sceneChanged()
   }
 
-  setCeiling(space: Space, shopType: ShopType, siStyle: SiStyle, visible: boolean) {
+  setCeiling(
+    space: Space,
+    shopType: ShopType,
+    siStyle: SiStyle,
+    visible: boolean,
+    items: readonly LayoutItem[] = [],
+    facade = true,
+  ) {
     const source = this.ceilingSource
-    if (source && (source.space !== space || source.shop !== shopType || source.si !== siStyle)) {
+    const angle = ceilingAngle(space, items)
+    if (
+      source &&
+      (source.space !== space ||
+        source.shop !== shopType ||
+        source.si !== siStyle ||
+        source.angle !== angle ||
+        source.facade !== facade)
+    ) {
       this.disposeCeiling()
       this.ceilingSource = null
     }
     if (visible && !this.ceilingSource) {
-      this.ceiling.add(buildCeiling(space, shopType, siStyle))
-      this.ceilingSource = { space, shop: shopType, si: siStyle }
+      this.ceiling.add(buildCeiling(space, shopType, siStyle, items, facade))
+      this.ceilingSource = { space, shop: shopType, si: siStyle, angle, facade }
     }
     this.ceiling.visible = visible
-    // Ceiling previews don't cast shadows. Toggling only needs a redraw.
     if (visible || source) this.requestRender()
   }
 
@@ -1249,24 +1276,31 @@ export class WhiteScene {
     return true
   }
 
-  private facadeAt(event: PointerEvent) {
-    return hitsVisibleFacade(this.ray(event), this.facade, [
-      this.room,
-      this.ceiling,
-      this.fixtures,
-      this.hits,
-    ])
+  private hardscapeAt(event: PointerEvent) {
+    const ray = this.ray(event)
+    const blockers = [this.room, this.fixtures, this.hits]
+    if (
+      this.handlers?.onSelectCeiling &&
+      hitsVisibleFacade(ray, this.ceiling, [...blockers, this.facade])
+    )
+      return 'ceiling'
+    if (
+      this.handlers?.onSelectFacade &&
+      hitsVisibleFacade(ray, this.facade, [...blockers, this.ceiling])
+    )
+      return 'facade'
+    return null
   }
 
-  private facadeClickDistance(event: PointerEvent) {
-    const press = this.facadePress
+  private hardscapeClickDistance(event: PointerEvent) {
+    const press = this.hardscapePress
     return press?.pointerId === event.pointerId
       ? Math.hypot(event.clientX - press.x, event.clientY - press.y)
       : Infinity
   }
 
   private readonly onPointerDown = (event: PointerEvent) => {
-    this.facadePress = null
+    this.hardscapePress = null
     if (event.button !== 0) return
     if (this.handlers?.onFloorPlace) {
       event.stopImmediatePropagation()
@@ -1275,9 +1309,10 @@ export class WhiteScene {
     }
     if (this.startResize(event)) return
     if (this.startTurn(event)) return
-    if (event.isPrimary && this.handlers?.onSelectFacade && this.facadeAt(event)) {
-      // Keep OrbitControls active so dragging from the facade still orbits.
-      this.facadePress = { pointerId: event.pointerId, x: event.clientX, y: event.clientY }
+    const kind = event.isPrimary ? this.hardscapeAt(event) : null
+    if (kind) {
+      // Keep OrbitControls active so dragging from the shell still orbits.
+      this.hardscapePress = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, kind }
       return
     }
     const placed = this.pick(event)
@@ -1307,8 +1342,11 @@ export class WhiteScene {
   }
 
   private readonly onPointerMove = (event: PointerEvent) => {
-    if (this.facadePress?.pointerId === event.pointerId && this.facadeClickDistance(event) > 5)
-      this.facadePress = null
+    if (
+      this.hardscapePress?.pointerId === event.pointerId &&
+      this.hardscapeClickDistance(event) > 5
+    )
+      this.hardscapePress = null
     if (this.handlers?.onFloorPlace) return
     if (this.turnDrag) {
       const { id, centre, group } = this.turnDrag
@@ -1360,15 +1398,16 @@ export class WhiteScene {
   }
 
   private readonly onPointerUp = (event: PointerEvent) => {
-    const click = this.facadeClickDistance(event) <= 5
-    this.facadePress = null
+    const kind = this.hardscapeClickDistance(event) <= 5 ? this.hardscapePress?.kind : undefined
+    this.hardscapePress = null
     this.endDrag()
-    if (click && this.handlers?.onSelectFacade && this.facadeAt(event))
-      this.handlers.onSelectFacade()
+    if (!kind || this.hardscapeAt(event) !== kind) return
+    if (kind === 'ceiling') this.handlers?.onSelectCeiling?.()
+    else this.handlers?.onSelectFacade?.()
   }
 
   private readonly onPointerCancel = () => {
-    this.facadePress = null
+    this.hardscapePress = null
     this.endDrag()
   }
 

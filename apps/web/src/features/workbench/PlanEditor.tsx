@@ -642,6 +642,14 @@ export function PlanEditor({
                         }
                       : undefined
                   }
+                  onSelectCeiling={
+                    !planMain && !drawingFixture && !placement && hardscape
+                      ? () => {
+                          select(null)
+                          hardscape.select('ceiling')
+                        }
+                      : undefined
+                  }
                   onMove={canEditModels ? move : undefined}
                   onResize={canEditModels ? resize : undefined}
                   onRotate={canEditModels ? rotate : undefined}

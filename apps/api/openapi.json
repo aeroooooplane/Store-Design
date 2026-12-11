@@ -2957,6 +2957,11 @@
                                           "perpendicular"
                                         ]
                                       },
+                                      "angle": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "exclusiveMaximum": 180
+                                      },
                                       "filmPanelCount": {
                                         "type": "integer",
                                         "minimum": 1,
@@ -6106,6 +6111,11 @@
                               "perpendicular"
                             ]
                           },
+                          "angle": {
+                            "type": "number",
+                            "minimum": 0,
+                            "exclusiveMaximum": 180
+                          },
                           "filmPanelCount": {
                             "type": "integer",
                             "minimum": 1,
@@ -7917,6 +7927,11 @@
                                         "parallel",
                                         "perpendicular"
                                       ]
+                                    },
+                                    "angle": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "exclusiveMaximum": 180
                                     },
                                     "filmPanelCount": {
                                       "type": "integer",
@@ -9918,6 +9933,11 @@
                                     "perpendicular"
                                   ]
                                 },
+                                "angle": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "exclusiveMaximum": 180
+                                },
                                 "filmPanelCount": {
                                   "type": "integer",
                                   "minimum": 1,
@@ -11888,6 +11908,11 @@
                                     "perpendicular"
                                   ]
                                 },
+                                "angle": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "exclusiveMaximum": 180
+                                },
                                 "filmPanelCount": {
                                   "type": "integer",
                                   "minimum": 1,
@@ -13706,6 +13731,11 @@
                               "perpendicular"
                             ]
                           },
+                          "angle": {
+                            "type": "number",
+                            "minimum": 0,
+                            "exclusiveMaximum": 180
+                          },
                           "filmPanelCount": {
                             "type": "integer",
                             "minimum": 1,
@@ -14894,6 +14924,11 @@
                               "parallel",
                               "perpendicular"
                             ]
+                          },
+                          "angle": {
+                            "type": "number",
+                            "minimum": 0,
+                            "exclusiveMaximum": 180
                           },
                           "filmPanelCount": {
                             "type": "integer",
@@ -16236,6 +16271,11 @@
                                         "parallel",
                                         "perpendicular"
                                       ]
+                                    },
+                                    "angle": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "exclusiveMaximum": 180
                                     },
                                     "filmPanelCount": {
                                       "type": "integer",
@@ -18237,6 +18277,11 @@
                                     "perpendicular"
                                   ]
                                 },
+                                "angle": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "exclusiveMaximum": 180
+                                },
                                 "filmPanelCount": {
                                   "type": "integer",
                                   "minimum": 1,
@@ -20187,6 +20232,11 @@
                                     "parallel",
                                     "perpendicular"
                                   ]
+                                },
+                                "angle": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "exclusiveMaximum": 180
                                 },
                                 "filmPanelCount": {
                                   "type": "integer",
@@ -29608,6 +29658,11 @@
                               "perpendicular"
                             ]
                           },
+                          "angle": {
+                            "type": "number",
+                            "minimum": 0,
+                            "exclusiveMaximum": 180
+                          },
                           "filmPanelCount": {
                             "type": "integer",
                             "minimum": 1,
@@ -30872,6 +30927,11 @@
                                 "parallel",
                                 "perpendicular"
                               ]
+                            },
+                            "angle": {
+                              "type": "number",
+                              "minimum": 0,
+                              "exclusiveMaximum": 180
                             },
                             "filmPanelCount": {
                               "type": "integer",
@@ -32664,6 +32724,11 @@
                               "parallel",
                               "perpendicular"
                             ]
+                          },
+                          "angle": {
+                            "type": "number",
+                            "minimum": 0,
+                            "exclusiveMaximum": 180
                           },
                           "filmPanelCount": {
                             "type": "integer",
@@ -40068,6 +40133,11 @@
                               "perpendicular"
                             ]
                           },
+                          "angle": {
+                            "type": "number",
+                            "minimum": 0,
+                            "exclusiveMaximum": 180
+                          },
                           "filmPanelCount": {
                             "type": "integer",
                             "minimum": 1,
@@ -41854,6 +41924,11 @@
                                         "parallel",
                                         "perpendicular"
                                       ]
+                                    },
+                                    "angle": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "exclusiveMaximum": 180
                                     },
                                     "filmPanelCount": {
                                       "type": "integer",

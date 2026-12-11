@@ -8,20 +8,16 @@ import {
 } from 'react'
 import type { ReactNode, Ref } from 'react'
 import {
-  CeilingKindSchema,
   FACADE_KIND_LABELS,
   facadeKind,
   facadeOuterDepth,
   FacadeThicknessSchema,
   supportsFacade,
-  ceilingChoices,
-  ceilingLabel,
   effectiveCeiling,
   facadeWordmark,
   isStraightFacade,
   mToMm,
   mmToM,
-  recommendedCeiling,
   reviewFacade,
   reviewFacadeConfig,
 } from '@store/shared'
@@ -34,6 +30,7 @@ import {
 } from '../hardscape-properties/HardscapePropertiesCard.tsx'
 import { initialFacade } from '../facade/facade-initial.ts'
 import { FacadeStyleFields } from '../facade/FacadeFields.tsx'
+import { CeilingFields } from './CeilingFields.tsx'
 import { ceilingModel } from '../viewer3d/ceiling-geometry.ts'
 import type { HardscapeKind } from './PlanView.tsx'
 import { useUpdateNodeSpace } from './api.ts'
@@ -249,86 +246,6 @@ function validateCeiling(space: Space, shop: ShopType, si: SiStyle) {
     if (!panels.length) return '当前轮廓无法容纳所设软膜份数和灯槽，请减少份数。'
   }
   return ''
-}
-
-function CeilingFields({
-  space,
-  shop,
-  si,
-  change,
-}: {
-  space: Space
-  shop: ShopType
-  si: SiStyle
-  change: Update
-}) {
-  const choices = ceilingChoices(shop)
-  const layout = space.ceilingLayout
-  return (
-    <>
-      <HardscapeSection title="做法">
-        <HardscapeSelectField
-          label="天花做法"
-          value={space.ceiling ?? ''}
-          onChange={(event) => {
-            const parsed = CeilingKindSchema.safeParse(event.target.value)
-            change((current) => {
-              const next = { ...current }
-              if (parsed.success && choices.includes(parsed.data)) next.ceiling = parsed.data
-              else delete next.ceiling
-              return next
-            })
-          }}
-        >
-          <option value="">自动 · {ceilingLabel(recommendedCeiling(space, shop, si), si)}</option>
-          {choices.map((kind) => (
-            <option key={kind} value={kind}>
-              {ceilingLabel(kind, si)}
-            </option>
-          ))}
-        </HardscapeSelectField>
-      </HardscapeSection>
-      {effectiveCeiling(space, shop, si) !== 'none' && (
-        <HardscapeSection title="方向与分块">
-          <HardscapeSelectField
-            label="天花方向"
-            value={layout?.direction ?? ''}
-            onChange={(event) => {
-              const value = event.target.value
-              const direction =
-                value === 'parallel' || value === 'perpendicular' ? value : undefined
-              change((current) => ({ ...current, ceilingLayout: { ...layout, direction } }))
-            }}
-          >
-            <option value="">默认</option>
-            <option value="parallel">平行入口方向</option>
-            <option value="perpendicular">垂直入口方向</option>
-          </HardscapeSelectField>
-          {effectiveCeiling(space, shop, si) === 'film' && (
-            <HardscapeNumberField
-              label="软膜份数"
-              unit="份"
-              value={layout?.filmPanelCount ?? null}
-              placeholder="自动"
-              min={1}
-              max={100}
-              step={1}
-              allowEmpty
-              onCommit={(value) => {
-                const count = value ? Number(value) : undefined
-                if (count !== undefined && (!Number.isInteger(count) || count < 1 || count > 100))
-                  return
-                change((current) => ({
-                  ...current,
-                  ceilingLayout: { ...layout, filmPanelCount: count },
-                }))
-              }}
-            />
-          )}
-        </HardscapeSection>
-      )}
-    </>
-  )
 }
 
 function FacadeFields({

@@ -52,6 +52,8 @@ export const CeilingKindSchema = z.enum(['film', 'linear', 'frame', 'none'])
 export type CeilingKind = z.output<typeof CeilingKindSchema>
 export const CeilingLayoutSchema = z.object({
   direction: z.enum(['parallel', 'perpendicular']).optional(),
+  /** Plan degrees clockwise from +X. Omitted angles follow the layout or legacy direction. */
+  angle: z.number().finite().min(0).lt(180).optional(),
   filmPanelCount: z.int().min(1).max(100).optional(),
 })
 export type CeilingLayout = z.output<typeof CeilingLayoutSchema>

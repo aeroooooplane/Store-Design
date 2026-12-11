@@ -572,6 +572,9 @@ export function RenderStage({
                   onSelectFacade={
                     facadeInView && hardscape ? () => hardscape.select('facade') : undefined
                   }
+                  onSelectCeiling={
+                    facadeInView && hardscape ? () => hardscape.select('ceiling') : undefined
+                  }
                   onReady={() => setViewerReady(true)}
                   title={`${node.name} 三维材质`}
                 />
