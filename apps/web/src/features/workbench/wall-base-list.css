@@ -1,3 +1,13 @@
+.space-info-card:has(> .wall-base-list) {
+  --wall-base-actions-width: 84px;
+  --wall-base-actions-inset: 7px;
+}
+.space-info-card:has(> .wall-base-list) .fixture-draw-button {
+  flex: none;
+  width: var(--wall-base-actions-width);
+  margin-right: var(--wall-base-actions-inset);
+  padding-inline: 8px;
+}
 .wall-base-list {
   display: grid;
   gap: 6px;
@@ -9,7 +19,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 4px 6px 4px 0;
+  padding: 4px calc(var(--wall-base-actions-inset, 7px) - 1px) 4px 0;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--paper);
@@ -17,11 +27,14 @@
 .wall-base-select {
   min-width: 0;
   min-height: 28px;
-  padding: 4px 8px;
+  padding: 4px 6px;
+  font-size: var(--fs-sm);
   border: 0;
   background: transparent;
   text-align: left;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .wall-base-row:has(.wall-base-select[aria-pressed='true']) {
   border-color: var(--brand);
@@ -35,6 +48,8 @@
 }
 .wall-base-finishes {
   display: flex;
+  width: var(--wall-base-actions-width, 84px);
+  justify-content: space-between;
   gap: 8px;
   padding: 0;
 }
