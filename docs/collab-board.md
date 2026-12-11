@@ -140,6 +140,8 @@ UI #145：圆点径向历史图已完成实现与验收（专项 21 项、全仓
 
 ## 3. 进行中的工作（开工前登记，完成后删除该行）
 
+> 2026-12-11｜工作台 IU：分支 codex/wall-base-sidebar-20261211，worktree C:/Users/insta360/.codex/worktrees/wall-base-sidebar-20261211/Store-Design，基线 7846ff35。认领 PlanEditor.tsx 左栏与本批材质接线、WallBaseList.tsx、wall-base-list.css 及专项；材质共享与状态由硬装窗口提供。无迁移、依赖或资源写入。
+
 硬装旧入口补齐（2026-12-09，IU）：codex/hardscape-entry-fix-20261209；拟 Workbench.tsx、hardscape-edit.tsx、FacadeEditor/FacadeCard、hardscape-plan.css局部提示占位及对应专项；已向硬装及经理报备，硬装窗口及经理已确认此补丁由 IU 单独修改。新建门头和左栏入口统一右卡，保留用户旧表单输入；无迁移，平面导出CSS不动。
 
 天花／门头紧凑属性卡（2026-12-09，IU）：codex/hardscape-properties-ui-20261209；认领新增 apps/web/src/features/hardscape-properties/ 的 UI、局部样式和测试。Workbench、PlanEditor、选中／保存撤销及领域字段由硬装优化窗口认领，接口待双方确认；无迁移，不改平面导出。
