@@ -1,5 +1,13 @@
-import { cross, edges, polygonArea } from '../geometry/polygon.ts'
-import { obbCorners, obbInsidePolygon, obbsOverlap, placedBox, turnPoint } from '../geometry/obb.ts'
+import { cross, distance, edges, polygonArea, polygonInsidePolygon } from '../geometry/polygon.ts'
+import { fixtureOutline, fixtureOutlineTriangles, snapFixtureVertex } from './outline.ts'
+import {
+  obbCorners,
+  obbInsidePolygon,
+  obbsOverlap,
+  placedBox,
+  polygonOverlapsObb,
+  turnPoint,
+} from '../geometry/obb.ts'
 import { rectFromCenter, rectsOverlap } from '../geometry/rect.ts'
 import type { Point, Rect } from '../geometry/types.ts'
 import type { ShopType } from '../enums.ts'
@@ -32,7 +40,7 @@ export function isAccessoryCabinet(item: Pick<LayoutItem, 'function' | 'mount'>)
 export const fixtureRect = (f: Pick<Fixture, 'cx' | 'cz' | 'w' | 'd'>): Rect =>
   rectFromCenter(f.cx, f.cz, f.w, f.d)
 
-type FixtureFootprint = Pick<Fixture, 'cx' | 'cz' | 'w' | 'd' | 'rotation'>
+type FixtureFootprint = Pick<Fixture, 'cx' | 'cz' | 'w' | 'd' | 'rotation' | 'outline'>
 const fixtureBox = (f: FixtureFootprint) => ({
   cx: f.cx,
   cz: f.cz,
@@ -45,6 +53,7 @@ export const fixtureCorners = (f: FixtureFootprint) => obbCorners(fixtureBox(f))
 
 /** The real axis-aligned footprint when the partition has horizontal and vertical faces. */
 export function fixtureStraightRect(f: FixtureFootprint): Rect | undefined {
+  if (f.outline) return undefined
   const angle = f.rotation ?? 0
   if (angle % 180 === 0) return fixtureRect(f)
   if (angle % 90 === 0) return rectFromCenter(f.cx, f.cz, f.d, f.w)
@@ -137,7 +146,7 @@ export function fixtureSnapTargets(
     ...items
       .filter(isAccessoryCabinet)
       .flatMap((item) => outlineTargets(obbCorners(placedBox(item)))),
-    ...fixtures.flatMap((fixture) => outlineTargets(fixtureCorners(fixture))),
+    ...fixtures.flatMap((fixture) => outlineTargets(fixtureOutline(fixture))),
   ]
 }
 
@@ -316,6 +325,17 @@ export function snapFixturePosition(
   targets: readonly FixtureSnapTarget[],
 ): Point {
   const { w, d, cx, cz } = fixture
+  if (fixture.outline) {
+    let best: { delta: Point; gap: number } | null = null
+    for (const vertex of fixtureOutline(fixture)) {
+      const target = snapFixtureVertex(vertex, targets, FIXTURE_SNAP_M)
+      if (target === vertex) continue
+      const gap = distance(vertex, target)
+      if (!best || gap < best.gap)
+        best = { delta: [target[0] - vertex[0], target[1] - vertex[1]], gap }
+    }
+    return best ? [roundM(cx + best.delta[0]), roundM(cz + best.delta[1])] : [cx, cz]
+  }
   const nearby = fixtureTargetsLocal(fixture, targets)
   const shift = (axis: 0 | 1, half: number, across: number) => {
     const offsets = [-half, half].flatMap((face) => {
@@ -341,7 +361,12 @@ export function fixtureIssues(space: Space, layout: Layout): LayoutIssue[] {
   const issues: LayoutIssue[] = []
   for (const fixture of layout.fixtures ?? []) {
     const box = fixtureBox(fixture)
-    if (!obbInsidePolygon(box, space.boundary)) {
+    const outline = fixture.outline ? fixtureOutline(fixture) : null
+    if (
+      !(outline
+        ? polygonInsidePolygon(outline, space.boundary)
+        : obbInsidePolygon(box, space.boundary))
+    ) {
       issues.push({
         code: 'fixture_outside_boundary',
         severity: 'warning',
@@ -351,7 +376,8 @@ export function fixtureIssues(space: Space, layout: Layout): LayoutIssue[] {
     }
     for (const item of layout.items) {
       if (itemMount(item) !== 'floor' || isAccessoryCabinet(item)) continue
-      if (obbsOverlap(box, placedBox(item))) {
+      const furniture = placedBox(item)
+      if (outline ? polygonOverlapsObb(outline, furniture) : obbsOverlap(box, furniture)) {
         issues.push({
           code: 'fixture_overlaps_item',
           severity: 'warning',
@@ -461,13 +487,22 @@ function turnedFixtureSolids(
   items: readonly LayoutItem[],
 ): FixtureSolid[] {
   const box = fixtureBox(fixture)
-  let cells: { polygon: Point[]; bottom: number }[] = [{ polygon: obbCorners(box), bottom: 0 }]
-  for (const cabinet of items.filter(isAccessoryCabinet)) {
-    const cut = placedBox(cabinet)
-    if (!obbsOverlap(box, cut)) continue
+  const outline = fixtureOutline(fixture)
+  const cuts = items
+    .filter(isAccessoryCabinet)
+    .map((item) => ({ height: item.h, cut: placedBox(item) }))
+    .filter(({ cut }) =>
+      fixture.outline ? polygonOverlapsObb(outline, cut) : obbsOverlap(box, cut),
+    )
+  const start = fixture.outline && cuts.length ? fixtureOutlineTriangles(outline) : [outline]
+  let cells: { polygon: Point[]; bottom: number }[] = start.map((polygon) => ({
+    polygon,
+    bottom: 0,
+  }))
+  for (const { height, cut } of cuts) {
     const sides = edges(obbCorners(cut))
     cells = cells.flatMap((cell) => {
-      if (cell.bottom >= cabinet.h) return [cell]
+      if (cell.bottom >= height) return [cell]
       let inside = cell.polygon
       const remaining: typeof cells = []
       for (const [a, b] of sides) {
@@ -476,7 +511,7 @@ function turnedFixtureSolids(
         if (polygonArea(outside) > 1e-8) remaining.push({ polygon: outside, bottom: cell.bottom })
         inside = clipped
       }
-      if (cabinet.h < fixture.h - EPSILON_M) remaining.push({ polygon: inside, bottom: cabinet.h })
+      if (height < fixture.h - EPSILON_M) remaining.push({ polygon: inside, bottom: height })
       return remaining
     })
   }

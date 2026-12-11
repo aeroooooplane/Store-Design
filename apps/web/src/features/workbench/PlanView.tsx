@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { KeyboardEvent, PointerEvent as ReactPointerEvent, Ref } from 'react'
+import type { ComponentProps, KeyboardEvent, PointerEvent as ReactPointerEvent, Ref } from 'react'
 import {
   MODEL_BOUNDARY_MARGIN_M,
   WALL_THICKNESS_M,
@@ -15,7 +15,7 @@ import {
   itemElevation,
   itemMount,
   itemTilt,
-  fixtureCorners,
+  fixtureOutline,
   facadePlanSpans,
   resolveFacadeMounts,
   exteriorFacadeSpan,
@@ -61,6 +61,7 @@ import { placeSpacingLabels, spacingItems, spacingMarks } from './plan-spacing.t
 import { renderShapes, usePlanSymbols } from './plan-symbols.ts'
 import type { PlanSymbol } from './plan-symbols.ts'
 import { ceilingModel } from '../viewer3d/ceiling-geometry.ts'
+import { WallBaseOutlineLayer } from './wall-base-polygon/WallBaseOutlineLayer.tsx'
 import './hardscape-plan.css'
 
 export type HardscapeKind = 'ceiling' | 'facade'
@@ -109,6 +110,8 @@ export interface PlanViewProps {
     ((item: LayoutItem, event: ReactPointerEvent<SVGGElement>) => void) | undefined
   onBackgroundPointerDown?: (() => void) | undefined
   hardscape?: PlanHardscape | undefined
+  outlineEditing?:
+    { fixtureId: string; layer: ComponentProps<typeof WallBaseOutlineLayer> } | undefined
   /**
    * Pointer down on an end of a LOGO (drawn, on hover, only when this is given): the editor
    * resizes it while the pointer moves, the other end staying put (see scaleFromEnd).
@@ -139,15 +142,17 @@ export interface PlanViewProps {
   title: string
 }
 
-type FixtureOutline = Pick<Fixture, 'cx' | 'cz' | 'w' | 'd' | 'rotation'>
+type FixtureRect = Pick<Fixture, 'cx' | 'cz' | 'w' | 'd' | 'rotation'>
 
-const fixtureTransform = ({ cx, cz, rotation }: FixtureOutline) =>
+const fixtureTransform = ({ cx, cz, rotation }: FixtureRect) =>
   rotation ? `rotate(${rotation} ${cx} ${cz})` : undefined
 
 function FixturePreview({
   preview,
   fontSize,
+  fixture,
 }: {
+  fixture?: Fixture | undefined
   preview: FixtureDragPreview & { turning?: boolean }
   fontSize: number
 }) {
@@ -159,17 +164,22 @@ function FixturePreview({
     d: maxZ - minZ,
     rotation: preview.rotation,
   }
-  const top = Math.min(...fixtureCorners(f).map((point) => point[1]))
+  const shape = fixtureOutline({ ...f, outline: fixture?.outline })
+  const top = Math.min(...shape.map((point) => point[1]))
   return (
     <g className="plan-fixture-preview" aria-hidden="true">
-      <rect
-        className="plan-fixture-draft"
-        x={minX}
-        y={minZ}
-        width={f.w}
-        height={f.d}
-        transform={fixtureTransform(f)}
-      />
+      {fixture?.outline ? (
+        <polygon className="plan-fixture-draft" points={points(shape)} />
+      ) : (
+        <rect
+          className="plan-fixture-draft"
+          x={minX}
+          y={minZ}
+          width={f.w}
+          height={f.d}
+          transform={fixtureTransform(f)}
+        />
+      )}
       {preview.guides.map(({ a, b }, index) => (
         <line key={index} className="plan-fixture-guide" x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />
       ))}
@@ -393,7 +403,7 @@ function RotateHandle({
   onPointerDown,
   partition = false,
 }: {
-  item: FixtureOutline & { id: string }
+  item: FixtureRect & { id: string }
   size: number
   onPointerDown: (event: ReactPointerEvent<SVGGElement>) => void
   partition?: boolean
@@ -434,6 +444,7 @@ export function PlanView({
   onResizeHandlePointerDown,
   onBackgroundPointerDown,
   hardscape,
+  outlineEditing,
   onFixturePointerDown,
   onFixtureResize,
   onFixtureRotate,
@@ -699,19 +710,32 @@ export function PlanView({
             }
           >
             <title>{`空心隔板（${mToMm(f.w)} × ${mToMm(f.d)} × ${mToMm(f.h)} mm）`}</title>
-            <rect
-              x={f.cx - f.w / 2}
-              y={f.cz - f.d / 2}
-              width={f.w}
-              height={f.d}
-              transform={fixtureTransform(f)}
-              fill={`url(#${hatch})`}
-            />
+            {f.outline || outlineEditing?.fixtureId === f.id ? (
+              <polygon
+                className="plan-fixture-shape"
+                points={points(
+                  outlineEditing?.fixtureId === f.id
+                    ? outlineEditing.layer.points
+                    : fixtureOutline(f),
+                )}
+                fill={`url(#${hatch})`}
+              />
+            ) : (
+              <rect
+                className="plan-fixture-shape"
+                x={f.cx - f.w / 2}
+                y={f.cz - f.d / 2}
+                width={f.w}
+                height={f.d}
+                transform={fixtureTransform(f)}
+                fill={`url(#${hatch})`}
+              />
+            )}
             {!compact && (
               <text
                 className="plan-label"
                 x={f.cx}
-                y={Math.max(...fixtureCorners(f).map((point) => point[1])) + fontSize * 0.6}
+                y={Math.max(...fixtureOutline(f).map((point) => point[1])) + fontSize * 0.6}
                 fontSize={fontSize * 0.7}
                 textAnchor="middle"
                 dominantBaseline="middle"
@@ -894,7 +918,13 @@ export function PlanView({
       {!compact &&
         onFixtureResize &&
         layout?.fixtures
-          ?.filter((f) => f.id === selectedId && f.id !== fixturePreview?.fixtureId)
+          ?.filter(
+            (f) =>
+              f.id === selectedId &&
+              !f.outline &&
+              f.id !== fixturePreview?.fixtureId &&
+              f.id !== outlineEditing?.fixtureId,
+          )
           .map((f) => {
             const x1 = f.cx - f.w / 2
             const x2 = f.cx + f.w / 2
@@ -956,7 +986,9 @@ export function PlanView({
         onFixtureRotate &&
         !fixturePreview &&
         layout?.fixtures
-          ?.filter((fixture) => fixture.id === selectedId)
+          ?.filter(
+            (fixture) => fixture.id === selectedId && fixture.id !== outlineEditing?.fixtureId,
+          )
           .map((fixture) => (
             <RotateHandle
               key={fixture.id}
@@ -966,7 +998,13 @@ export function PlanView({
               onPointerDown={(event) => onFixtureRotate(fixture, event)}
             />
           ))}
-      {fixturePreview && <FixturePreview preview={fixturePreview} fontSize={fontSize} />}
+      {fixturePreview && (
+        <FixturePreview
+          preview={fixturePreview}
+          fixture={layout?.fixtures?.find((fixture) => fixture.id === fixturePreview.fixtureId)}
+          fontSize={fontSize}
+        />
+      )}
       {guide && (
         <line
           className="plan-rotate-guide"
@@ -1125,6 +1163,10 @@ export function PlanView({
         >
           面积 {area.toFixed(1)} m² · 层高 {mToMm(space.height)} mm
         </text>
+      )}
+
+      {outlineEditing && !compact && (
+        <WallBaseOutlineLayer key={outlineEditing.fixtureId} {...outlineEditing.layer} />
       )}
 
       {hover &&

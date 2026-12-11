@@ -1118,6 +1118,10 @@ export interface paths {
                                         rotation?: number;
                                         /** @enum {string} */
                                         finish?: "si_aluminum" | "matte_white_gypsum";
+                                        outline?: [
+                                            number,
+                                            number
+                                        ][];
                                     }[];
                                 } | null;
                                 strategy: ("max" | "area" | "min" | "case") | null;
@@ -1218,6 +1222,10 @@ export interface paths {
                                         rotation?: number;
                                         /** @enum {string} */
                                         finish?: "si_aluminum" | "matte_white_gypsum";
+                                        outline?: [
+                                            number,
+                                            number
+                                        ][];
                                     }[];
                                 };
                             } | null;
@@ -1311,6 +1319,10 @@ export interface paths {
                                         rotation?: number;
                                         /** @enum {string} */
                                         finish?: "si_aluminum" | "matte_white_gypsum";
+                                        outline?: [
+                                            number,
+                                            number
+                                        ][];
                                     }[];
                                 };
                             }[];
@@ -1844,6 +1856,10 @@ export interface paths {
                                 rotation?: number;
                                 /** @enum {string} */
                                 finish?: "si_aluminum" | "matte_white_gypsum";
+                                outline?: [
+                                    number,
+                                    number
+                                ][];
                             }[];
                         };
                         /** @enum {string} */
@@ -2230,6 +2246,10 @@ export interface paths {
                                         rotation?: number;
                                         /** @enum {string} */
                                         finish?: "si_aluminum" | "matte_white_gypsum";
+                                        outline?: [
+                                            number,
+                                            number
+                                        ][];
                                     }[];
                                 } | null;
                             };
@@ -2691,6 +2711,10 @@ export interface paths {
                                     rotation?: number;
                                     /** @enum {string} */
                                     finish?: "si_aluminum" | "matte_white_gypsum";
+                                    outline?: [
+                                        number,
+                                        number
+                                    ][];
                                 }[];
                             } | null;
                         };
@@ -3141,6 +3165,10 @@ export interface paths {
                                     rotation?: number;
                                     /** @enum {string} */
                                     finish?: "si_aluminum" | "matte_white_gypsum";
+                                    outline?: [
+                                        number,
+                                        number
+                                    ][];
                                 }[];
                             } | null;
                         };
@@ -4119,6 +4147,10 @@ export interface paths {
                                         rotation?: number;
                                         /** @enum {string} */
                                         finish?: "si_aluminum" | "matte_white_gypsum";
+                                        outline?: [
+                                            number,
+                                            number
+                                        ][];
                                     }[];
                                 } | null;
                             };
@@ -4578,6 +4610,10 @@ export interface paths {
                                     rotation?: number;
                                     /** @enum {string} */
                                     finish?: "si_aluminum" | "matte_white_gypsum";
+                                    outline?: [
+                                        number,
+                                        number
+                                    ][];
                                 }[];
                             } | null;
                         };
@@ -5032,6 +5068,10 @@ export interface paths {
                                     rotation?: number;
                                     /** @enum {string} */
                                     finish?: "si_aluminum" | "matte_white_gypsum";
+                                    outline?: [
+                                        number,
+                                        number
+                                    ][];
                                 }[];
                             } | null;
                         };
@@ -5212,6 +5252,10 @@ export interface paths {
                                         rotation?: number;
                                         /** @enum {string} */
                                         finish?: "si_aluminum" | "matte_white_gypsum";
+                                        outline?: [
+                                            number,
+                                            number
+                                        ][];
                                     }[];
                                 };
                                 revision: number;
@@ -5413,6 +5457,10 @@ export interface paths {
                                     rotation?: number;
                                     /** @enum {string} */
                                     finish?: "si_aluminum" | "matte_white_gypsum";
+                                    outline?: [
+                                        number,
+                                        number
+                                    ][];
                                 }[];
                             };
                             revision: number;
@@ -5593,6 +5641,10 @@ export interface paths {
                                 rotation?: number;
                                 /** @enum {string} */
                                 finish?: "si_aluminum" | "matte_white_gypsum";
+                                outline?: [
+                                    number,
+                                    number
+                                ][];
                             }[];
                         };
                     };
@@ -5699,6 +5751,10 @@ export interface paths {
                                         rotation?: number;
                                         /** @enum {string} */
                                         finish?: "si_aluminum" | "matte_white_gypsum";
+                                        outline?: [
+                                            number,
+                                            number
+                                        ][];
                                     }[];
                                 };
                                 revision: number;
@@ -8194,6 +8250,10 @@ export interface paths {
                                         rotation?: number;
                                         /** @enum {string} */
                                         finish?: "si_aluminum" | "matte_white_gypsum";
+                                        outline?: [
+                                            number,
+                                            number
+                                        ][];
                                     }[];
                                 };
                                 issues: {
@@ -8600,6 +8660,10 @@ export interface paths {
                                 rotation?: number;
                                 /** @enum {string} */
                                 finish?: "si_aluminum" | "matte_white_gypsum";
+                                outline?: [
+                                    number,
+                                    number
+                                ][];
                             }[];
                         };
                     };
@@ -10835,6 +10899,10 @@ export interface paths {
                                 rotation?: number;
                                 /** @enum {string} */
                                 finish?: "si_aluminum" | "matte_white_gypsum";
+                                outline?: [
+                                    number,
+                                    number
+                                ][];
                             }[];
                         };
                     };
@@ -11214,6 +11282,10 @@ export interface paths {
                                         rotation?: number;
                                         /** @enum {string} */
                                         finish?: "si_aluminum" | "matte_white_gypsum";
+                                        outline?: [
+                                            number,
+                                            number
+                                        ][];
                                     }[];
                                 } | null;
                             };

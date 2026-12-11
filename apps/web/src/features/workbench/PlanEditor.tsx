@@ -11,6 +11,12 @@ import {
 import type { ReactNode } from 'react'
 import {
   checkAssetFit,
+  fixtureOutline,
+  fixtureOutlineProblem,
+  fixtureSnapTargets,
+  MIN_FIXTURE_M,
+  roundM,
+  snapFixtureVertex,
   WALL_ART_ID,
   fitBodyFootprints,
   resolveFacadeMounts,
@@ -56,6 +62,9 @@ import type { ModelPlacementClick } from './editor-state.ts'
 import { PlanView } from './PlanView.tsx'
 import { MiniPreviewCollapse, MiniPreviewRestore, useMiniPreview } from './MiniPreview.tsx'
 import { WallBaseList } from './WallBaseList.tsx'
+import { WallBasePropertiesCard } from './wall-base-polygon/WallBasePropertiesCard.tsx'
+import type { WallBaseDimensions } from './wall-base-polygon/WallBasePropertiesCard.tsx'
+import { useWallBaseOutline } from './wall-base-polygon/useWallBaseOutline.ts'
 import { useHardscapeEdit, usePlanHardscape } from './hardscape-edit.tsx'
 import { useWorkbenchSaveBlocker } from './useFacadeAutosave.ts'
 import { EditorToolbar } from './plan-editor/EditorToolbar.tsx'
@@ -349,6 +358,31 @@ export function PlanEditor({
     (item) => (item.assetId ? assetMap.get(item.assetId) : undefined),
   )
   const selectedFixture = state.layout.fixtures?.find((f) => f.id === state.selectedId) ?? null
+  const [fixtureProblem, setFixtureProblem] = useState<{ id: string; message: string } | null>(null)
+  const outline = useWallBaseOutline({
+    fixture: selectedFixture,
+    onStartPlan: () => {
+      cancelFixtureDrawing()
+      setPlacement(null)
+      switchView('plan')
+      canvasRef.current?.focus({ preventScroll: true })
+    },
+    onApply: (id, edit) => {
+      setFixtureProblem(null)
+      dispatch({ type: 'editFixtureOutline', id, edit })
+    },
+    snapPoint: (point, id) =>
+      snapFixtureVertex(
+        point,
+        fixtureSnapTargets(
+          space,
+          shopType,
+          state.layout.items,
+          state.layout.fixtures?.filter((fixture) => fixture.id !== id) ?? [],
+          true,
+        ),
+      ),
+  })
   const { onKeyDown, rotateSelected } = useEditorKeys(selected, assetMap, dispatch)
 
   function cancelFixtureDrawing() {
@@ -356,7 +390,24 @@ export function PlanEditor({
     setDrawingFixture(false)
   }
 
+  function patchFixture(patch: Partial<WallBaseDimensions>) {
+    if (!selectedFixture) return
+    const next = { ...selectedFixture, ...patch }
+    if (selectedFixture.outline) {
+      if (patch.w !== undefined) next.w = roundM(Math.max(MIN_FIXTURE_M, patch.w))
+      if (patch.d !== undefined) next.d = roundM(Math.max(MIN_FIXTURE_M, patch.d))
+      const message = fixtureOutlineProblem(fixtureOutline(next))
+      if (message) {
+        setFixtureProblem({ id: selectedFixture.id, message })
+        return
+      }
+    }
+    setFixtureProblem(null)
+    dispatch({ type: 'updateFixture', id: selectedFixture.id, patch, group: null })
+  }
+
   function preparePlacement(item: LayoutItem) {
+    outline.close()
     cancelFixtureDrawing()
     setPlacement({ item })
     canvasRef.current?.focus({ preventScroll: true })
@@ -418,13 +469,17 @@ export function PlanEditor({
   })
 
   function switchView(next: 'plan' | '3d') {
-    if (next === '3d') cancelFixtureDrawing()
+    if (next === '3d') {
+      outline.close()
+      cancelFixtureDrawing()
+    }
     setView(next)
     memory.update({ view: { [stage]: next } })
   }
 
   function toggleFixtureDrawing() {
     if (drawingFixture) return cancelFixtureDrawing()
+    outline.close()
     switchView('plan')
     setPlacement(null)
     setDrawingFixture(true)
@@ -475,6 +530,8 @@ export function PlanEditor({
                 },
               ]}
               onSelect={(id) => {
+                if (id !== selectedFixture?.id) outline.close()
+                hardscape?.deselect()
                 select(id)
                 canvasRef.current?.focus({ preventScroll: true })
               }}
@@ -567,6 +624,16 @@ export function PlanEditor({
                 if (event.key === 'Escape') setPlacement(null)
                 return
               }
+              if (outline.editingId) {
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  outline.close()
+                } else if (event.key === 'Delete' || event.key === 'Backspace') {
+                  event.preventDefault()
+                  outline.editor.onRemove()
+                }
+                return
+              }
               if (event.key === 'Escape' && (drawingFixture || fixturePreview))
                 cancelFixtureDrawing()
               else if (selectedFixture && (event.key === 'Delete' || event.key === 'Backspace'))
@@ -631,9 +698,19 @@ export function PlanEditor({
                   selectedId={state.selectedId}
                   flaggedIds={flaggedIds}
                   onSelect={(id) => {
+                    outline.close()
                     if (id) hardscape?.deselect()
                     select(canEditModels ? id : null)
                   }}
+                  onSelectFixture={
+                    !planMain && !drawingFixture && !placement
+                      ? (id) => {
+                          outline.close()
+                          hardscape?.deselect()
+                          select(id)
+                        }
+                      : undefined
+                  }
                   onSelectFacade={
                     !planMain && !drawingFixture && !placement && hardscape
                       ? () => {
@@ -707,12 +784,18 @@ export function PlanEditor({
               <PlanView
                 svgRef={svgRef}
                 space={hardscape?.preview ?? space}
+                outlineEditing={
+                  planMain && outline.editingId && outline.layer
+                    ? { fixtureId: outline.editingId, layer: outline.layer }
+                    : undefined
+                }
                 hardscape={
                   planMain && !drawingFixture && !placement && planHardscape
                     ? {
                         ...planHardscape,
                         onSelect: (kind) => {
-                          dispatch({ type: 'select', id: null })
+                          outline.close()
+                          select(null)
                           planHardscape.onSelect(kind)
                         },
                       }
@@ -726,12 +809,18 @@ export function PlanEditor({
                 onItemPointerDown={
                   canEditModels
                     ? (item, event) => {
+                        outline.close()
                         hardscape?.deselect()
                         onItemPointerDown(item, event)
                       }
                     : undefined
                 }
                 onFixturePointerDown={(fixture, event) => {
+                  if (outline.editingId === fixture.id) {
+                    event.stopPropagation()
+                    return
+                  }
+                  outline.close()
                   hardscape?.deselect()
                   onFixturePointerDown(fixture, event)
                 }}
@@ -746,6 +835,7 @@ export function PlanEditor({
                 }
                 fixturePreview={fixturePreview}
                 onBackgroundPointerDown={() => {
+                  outline.close()
                   hardscape?.deselect()
                   dispatch({ type: 'select', id: null })
                 }}
@@ -807,14 +897,55 @@ export function PlanEditor({
             <ErrorMessage error={actionError} />
           </div>
 
-          {!hardscape?.selected && (canEditModels || selectedFixture) && (
+          {!hardscape?.selected && selectedFixture && (
+            <WallBasePropertiesCard
+              key={selectedFixture.id}
+              fixture={selectedFixture}
+              label={`墙面基层${String((state.layout.fixtures?.indexOf(selectedFixture) ?? 0) + 1).padStart(2, '0')}`}
+              siStyle={siStyle}
+              editor={outline.editor}
+              spaceHeight={space.height}
+              rotationPreview={fixturePreview?.turning ? fixturePreview.rotation : undefined}
+              problem={
+                saveState === 'conflict'
+                  ? '草稿已在其他窗口修改，墙面编辑尚未保存。'
+                  : saveState === 'error'
+                    ? '墙面编辑保存失败，修改仍保留在当前窗口。'
+                    : fixtureProblem?.id === selectedFixture.id
+                      ? fixtureProblem.message
+                      : undefined
+              }
+              onResolveProblem={
+                saveState === 'conflict'
+                  ? () => void reloadDraft()
+                  : saveState === 'error'
+                    ? () => void flush()
+                    : undefined
+              }
+              problemAction={saveState === 'conflict' ? '载入最新草稿并放弃本地修改' : '重试保存'}
+              onPatch={patchFixture}
+              onRotate={(rotation) =>
+                dispatch({ type: 'turnFixture', id: selectedFixture.id, rotation })
+              }
+              onFinish={(finish) =>
+                dispatch({ type: 'setFixtureFinish', id: selectedFixture.id, finish })
+              }
+              onDelete={() => {
+                outline.close()
+                dispatch({ type: 'remove', id: selectedFixture.id })
+              }}
+              onDeselect={() => {
+                outline.close()
+                select(null)
+              }}
+            />
+          )}
+          {!hardscape?.selected && !selectedFixture && canEditModels && (
             <PropertiesPanel
               layout={state.layout}
               projectId={projectId}
               market={market}
               selected={selected}
-              fixture={selectedFixture}
-              fixtureRotationPreview={fixturePreview?.turning ? fixturePreview.rotation : undefined}
               assetMap={assetMap}
               space={space}
               dispatch={dispatch}

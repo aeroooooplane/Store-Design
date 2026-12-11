@@ -1,6 +1,7 @@
 import {
   EPSILON_M,
   MIN_FIXTURE_M,
+  WALL_SNAP_M,
   advertisingScreenName,
   closestPointOnSegment,
   distance,
@@ -19,8 +20,12 @@ import {
   isDisplayPanel,
   embeddedSnap,
   fixtureSnapTargets,
+  fixtureOutline,
+  fixtureOutlineProblem,
+  followFixtureOutline,
   interiorPoint,
   itemMount,
+  mountedFixture,
   mountedWall,
   roundM,
   scaleItem,
@@ -37,6 +42,7 @@ import {
   rotatedFootprint,
   snapFixturePosition,
   snapFixtureRect,
+  snapToFixtureOutline,
   turnItem,
   wallMountSnap,
   wallPlacementTarget,
@@ -47,6 +53,7 @@ import {
 import type {
   Asset,
   Fixture,
+  FixtureOutlineEdit,
   WallBaseFinish,
   FrontAxis,
   Installation,
@@ -64,6 +71,7 @@ import type {
 import { floorPlacementProblem } from './plan-editor/floor-placement.ts'
 import { magnetSnap } from './snap.ts'
 import { wallClearanceCenter } from './plan-editor/wall-clearance.ts'
+import { applyWallBaseOutline } from './wall-base-polygon/apply-wall-base-outline.ts'
 
 /** Drag and keyboard moves snap to 10 mm. */
 export const SNAP_M = 0.01
@@ -164,6 +172,7 @@ export type EditorAction =
       group?: string | undefined
       snapTo?: Space | null | undefined
     }
+  | { type: 'editFixtureOutline'; id: string; edit: FixtureOutlineEdit }
   | { type: 'resizeFixture'; id: string; rect: Rect }
   | { type: 'turnFixture'; id: string; rotation: number }
   | { type: 'setFixtureFinish'; id: string; finish: WallBaseFinish }
@@ -282,7 +291,7 @@ function changeItem(
  */
 function relocate(
   item: LayoutItem,
-  placed: Partial<Pick<LayoutItem, 'cx' | 'cz' | 'rotation' | 'w' | 'd' | 'elevation'>>,
+  placed: Partial<Pick<LayoutItem, 'cx' | 'cz' | 'rotation' | 'w' | 'd' | 'elevation' | 'mount'>>,
   items: readonly LayoutItem[],
   space: Space,
   fixtures: readonly Fixture[] = [],
@@ -296,7 +305,7 @@ function relocate(
       item.elevation === defaultElevation(item, items, space, fixtures))
   )
     next.elevation = defaultElevation(next, items, space, fixtures)
-  const same = (['cx', 'cz', 'rotation', 'w', 'd', 'elevation'] as const).every(
+  const same = (['cx', 'cz', 'rotation', 'w', 'd', 'elevation', 'mount'] as const).every(
     (k) => next[k] === item[k],
   )
   return same && !item.facadeMount ? item : next
@@ -306,6 +315,19 @@ function detachFacade(item: LayoutItem): LayoutItem {
   if (!item.facadeMount) return item
   const { facadeMount: _mount, ...free } = item
   return free
+}
+
+function nearerWallPlacement<T extends { cx: number; cz: number }>(
+  first: T | null,
+  second: T | null,
+  cx: number,
+  cz: number,
+): T | null {
+  if (!first) return second
+  if (!second) return first
+  return Math.hypot(first.cx - cx, first.cz - cz) <= Math.hypot(second.cx - cx, second.cz - cz)
+    ? first
+    : second
 }
 
 /** Where a wall or built-in piece snaps to near (cx, cz), or null. */
@@ -321,26 +343,31 @@ function snapToWall(
   items: readonly LayoutItem[] = [],
   forceDefaultHeight = false,
 ) {
-  if (mount === 'wall') {
-    if (wallLogo(item, mount)) {
-      return wallMountSnap(item, cx, cz, space, front, reach, fixtures, items, undefined, {
-        defaultTop: true,
-        preferPartitions: true,
-        adding: forceDefaultHeight,
-      })
-    }
-    const autoHeight =
-      forceDefaultHeight ||
-      item.elevation === undefined ||
-      item.elevation === defaultElevation(item, items, space, fixtures)
-    return wallMountSnap(item, cx, cz, space, front, reach, fixtures, items, (placed) =>
-      autoHeight
-        ? defaultElevation({ ...item, ...placed }, items, space, fixtures)
-        : item.elevation!,
-    )
+  if (mount !== 'wall' && mount !== 'embedded') return null
+  const polygon = snapToFixtureOutline({ ...item, mount }, fixtures, items, {
+    point: [cx, cz],
+    front,
+    reach: reach ?? WALL_SNAP_M,
+    adding: forceDefaultHeight,
+  })
+  if (mount === 'embedded')
+    return nearerWallPlacement(embeddedSnap(item, cx, cz, space, front, reach), polygon, cx, cz)
+  if (wallLogo(item, mount)) {
+    const wall = wallMountSnap(item, cx, cz, space, front, reach, fixtures, items, undefined, {
+      defaultTop: true,
+      preferPartitions: true,
+      adding: forceDefaultHeight,
+    })
+    return nearerWallPlacement(wall, polygon, cx, cz)
   }
-  if (mount === 'embedded') return embeddedSnap(item, cx, cz, space, front, reach)
-  return null
+  const autoHeight =
+    forceDefaultHeight ||
+    item.elevation === undefined ||
+    item.elevation === defaultElevation(item, items, space, fixtures)
+  const wall = wallMountSnap(item, cx, cz, space, front, reach, fixtures, items, (placed) =>
+    autoHeight ? defaultElevation({ ...item, ...placed }, items, space, fixtures) : item.elevation!,
+  )
+  return nearerWallPlacement(wall, polygon, cx, cz)
 }
 
 /** Default height of a raised piece where it is. */
@@ -398,14 +425,26 @@ function changeFixture(
   change: (fixture: Fixture) => Fixture,
   key: string | null,
 ): EditorState {
-  let changed = false
-  const fixtures = (state.layout.fixtures ?? []).map((f) => {
-    if (f.id !== id) return f
-    const next = change(f)
-    if (next !== f) changed = true
-    return next
-  })
-  return changed ? commit(state, withFixtures(state.layout, fixtures), key) : state
+  const fixtures = state.layout.fixtures ?? []
+  const before = fixtures.find((fixture) => fixture.id === id)
+  if (!before) return state
+  const after = change(before)
+  if (after === before) return state
+  const changedGeometry = (['cx', 'cz', 'w', 'd', 'h', 'rotation'] as const).some(
+    (field) => after[field] !== before[field],
+  )
+  const items =
+    changedGeometry && before.outline
+      ? followFixtureOutline(state.layout.items, before, after)
+      : state.layout.items
+  return commit(
+    state,
+    withFixtures(
+      { ...state.layout, items },
+      fixtures.map((fixture) => (fixture === before ? after : fixture)),
+    ),
+    key,
+  )
 }
 
 /** A fresh id for a new item of this function, e.g. island_table-3. */
@@ -423,6 +462,7 @@ export interface ModelPlacementClick {
   normal?: Point
   height?: number
   onFacade?: boolean
+  fixtureId?: string
 }
 
 function wallLogo(item: Pick<LayoutItem, 'function' | 'name' | 'assetId'>, mount: Installation) {
@@ -461,19 +501,41 @@ export function placeCatalogItem(
   }
 
   const front = asset?.front ?? null
-  if (wallLogo(item, mount)) {
+  if (wallLogo(item, mount) && !click.fixtureId) {
     const facade = snapLogoToFacade(item, space, click, front, 0.035)
     if (facade || click.onFacade) return facade
   } else if (click.onFacade) {
     return null
   }
-  const target = wallPlacementTarget(
-    click.point,
-    space,
-    layout.fixtures ?? [],
+  const fixtures = layout.fixtures ?? []
+  const polygon = snapToFixtureOutline(
+    { ...item, mount: isDisplayPanel(item) ? item.mount : 'wall' },
+    fixtures,
     layout.items,
-    click.normal,
+    {
+      point: click.point,
+      front,
+      normal: click.normal,
+      targetId: click.fixtureId,
+      surface: true,
+      reach: 0.035,
+      adding: true,
+      allowInset: isDisplayPanel(item),
+    },
   )
+  if (
+    click.fixtureId &&
+    fixtures.some((fixture) => fixture.id === click.fixtureId && fixture.outline)
+  )
+    return polygon ? { ...item, ...polygon } : null
+  const target = wallPlacementTarget(click.point, space, fixtures, layout.items, click.normal)
+  if (
+    polygon &&
+    (!target ||
+      distance(click.point, [polygon.cx, polygon.cz]) - Math.min(polygon.w, polygon.d) / 2 <=
+        distance(click.point, closestPointOnSegment(click.point, target.a, target.b)))
+  )
+    return { ...item, ...polygon }
   if (!target) return null
   if (isDisplayPanel(item)) {
     const panel = displayPanelSnap(item, x, z, space, front, layout.fixtures, layout.items, true, {
@@ -618,7 +680,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
             limitDrag(position, item, action.dragBoundary, action.asset)
           if (isDisplayPanel(item)) {
             if (cx === item.cx && cz === item.cz) return item
-            const placed =
+            const wall =
               action.snapTo &&
               displayPanelSnap(
                 item,
@@ -631,7 +693,23 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
                 false,
                 { defaultTop: true, preferPartitions: item.function === 'screen' },
               )
-            if (placed && limitPosition(placed) === placed) return { ...item, ...placed }
+            const polygon = action.snapTo
+              ? snapToFixtureOutline(item, state.layout.fixtures ?? [], state.layout.items, {
+                  point: [cx, cz],
+                  front: action.front ?? null,
+                  reach: WALL_SNAP_M,
+                  allowInset: true,
+                })
+              : null
+            const placed = nearerWallPlacement(wall || null, polygon, cx, cz)
+            if (placed && limitPosition(placed) === placed)
+              return relocate(
+                item,
+                placed,
+                state.layout.items,
+                action.snapTo!,
+                state.layout.fixtures,
+              )
             const aligned = action.snapTo
               ? magnetSnap(item, cx, cz, state.layout.items, action.snapTo)
               : null
@@ -954,12 +1032,19 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
                 }
               : resized
           if (item.facadeMount) return resolveFacadeMountedItem(scaled, action.space)
-          if (
-            scaled === item ||
-            itemMount(item) !== 'wall' ||
-            !mountedWall(item, action.space, state.layout.fixtures, state.layout.items)
-          )
-            return scaled
+          if (scaled === item || itemMount(item) !== 'wall') return scaled
+          const fixtures = state.layout.fixtures ?? []
+          const support = mountedFixture(item, fixtures, state.layout.items)
+          if (support) {
+            const placed = snapToFixtureOutline(scaled, fixtures, state.layout.items, {
+              point: [scaled.cx, scaled.cz],
+              targetId: support.id,
+              front: action.front,
+              reach: WALL_SNAP_M,
+            })
+            return placed ? { ...scaled, cx: placed.cx, cz: placed.cz } : item
+          }
+          if (!mountedWall(item, action.space, fixtures, state.layout.items)) return scaled
           // The back stays on the wall as the depth changes.
           const placed = wallMountSnap(
             scaled,
@@ -1012,6 +1097,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       }
       const fixtures = [...(state.layout.fixtures ?? []), fixture]
       return commit(state, withFixtures(state.layout, fixtures), null, { selectedId: fixture.id })
+    }
+    case 'editFixtureOutline': {
+      const layout = applyWallBaseOutline(state.layout, action.id, action.edit)
+      return layout === state.layout ? state : commit(state, layout, null)
     }
     case 'moveFixture':
       return changeFixture(
@@ -1090,7 +1179,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
             next[key] =
               key === 'cx' || key === 'cz' ? roundM(value) : roundM(Math.max(MIN_FIXTURE_M, value))
           }
-          return next
+          if (next.outline && fixtureOutlineProblem(fixtureOutline(next))) return f
+          return (['cx', 'cz', 'w', 'd', 'h'] as const).some((key) => next[key] !== f[key])
+            ? next
+            : f
         },
         action.group === null ? null : `fixture:${action.id}`,
       )
@@ -1140,7 +1232,11 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         future: [...state.future, state.layout],
         lastKey: null,
         dirty: true,
-        selectedId: previous.items.some((i) => i.id === state.selectedId) ? state.selectedId : null,
+        selectedId: [...previous.items, ...(previous.fixtures ?? [])].some(
+          (i) => i.id === state.selectedId,
+        )
+          ? state.selectedId
+          : null,
       }
     }
     case 'redo': {
@@ -1153,7 +1249,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         future: state.future.slice(0, -1),
         lastKey: null,
         dirty: true,
-        selectedId: next.items.some((i) => i.id === state.selectedId) ? state.selectedId : null,
+        selectedId: [...next.items, ...(next.fixtures ?? [])].some((i) => i.id === state.selectedId)
+          ? state.selectedId
+          : null,
       }
     }
     case 'saved':
