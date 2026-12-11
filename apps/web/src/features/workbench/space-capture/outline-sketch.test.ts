@@ -186,11 +186,11 @@ describe('column rotation in the captured space', () => {
     const canvas = mountCanvas({ columns: [column, other] })
     select(canvas)
     angle(canvas).value = '90'
-    angle(canvas).dispatchEvent(new Event('change'))
+    angle(canvas).dispatchEvent(new Event('blur'))
     expect(angle(canvas).value).toBe('0')
     expect(canvas.doc.body.textContent).toContain('旋转后会与其他柱子重叠')
     angle(canvas).value = '-15.5'
-    angle(canvas).dispatchEvent(new Event('change'))
+    angle(canvas).dispatchEvent(new Event('blur'))
     expect(angle(canvas).value).toBe('344.5')
     expect(canvas.saved()).toEqual([{ ...column, rotation: 344.5 }, other])
   })
@@ -278,4 +278,78 @@ describe('column wall snap in the captured space', () => {
     expect(saved?.x).toBeCloseTo(3550)
     expect(saved?.y).toBeCloseTo(3850)
   })
+})
+
+describe('numeric arrow drafts in the space canvas', () => {
+  it('steps millimetres by ten and commits height only on blur', () => {
+    const canvas = mountCanvas()
+    const field = canvas.doc.querySelector<HTMLInputElement>('[data-setting="height"]')!
+    const press = (key: string) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      field.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(true)
+    }
+    press('ArrowUp')
+    expect(field.value).toBe('3210')
+    // Saving through the canvas still sees its previous geometry while the draft is active.
+    expect(canvas.doc.querySelector<HTMLButtonElement>('[data-action="undo"]')!.disabled).toBe(true)
+    field.dispatchEvent(new Event('blur'))
+    expect(canvas.save()?.height).toBe(3210)
+    field.value = '20000'
+    press('ArrowUp')
+    expect(field.value).toBe('20000')
+    field.value = ''
+    press('ArrowDown')
+    expect(field.value).toBe('1500')
+  })
+  it('preserves the angle unit and one tenth degree without early geometry writes', () => {
+    const canvas = mountCanvas({
+      columns: [{ kind: 'square', x: 2000, y: 2000, width: 500, depth: 600 }],
+    })
+    canvas.pointer('pointerdown', 2200, 2200, canvas.doc.querySelector('[data-column="0"]')!)
+    canvas.pointer('pointerup', 2200, 2200)
+    const field = canvas.doc.querySelector<HTMLInputElement>('[data-column-angle]')!
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }),
+    )
+    expect(field.value).toBe('0.1')
+    expect(canvas.doc.querySelector<HTMLButtonElement>('[data-action="undo"]')!.disabled).toBe(true)
+    field.dispatchEvent(new Event('blur'))
+    expect(canvas.saved()?.[0]?.rotation).toBe(0.1)
+  })
+})
+
+it.each([
+  '[data-setting="height"]',
+  '[data-edge-length]',
+  '[data-opening-value="start"]',
+  '[data-opening-value="width"]',
+  '[data-column-value="width"]',
+  '[data-column-value="depth"]',
+  '[data-column-angle]',
+])('cancels an arrow draft in %s before a later blur', (selector) => {
+  const canvas = mountCanvas({
+    columns: [{ kind: 'square', x: 2000, y: 2000, width: 500, depth: 600 }],
+    openings: [{ mode: 'partial', start: 100, width: 1000 }],
+  })
+  const before = canvas.save()
+  if (selector.includes('column')) {
+    canvas.pointer('pointerdown', 2200, 2200, canvas.doc.querySelector('[data-column="0"]')!)
+    canvas.pointer('pointerup', 2200, 2200)
+  }
+  const field = canvas.doc.querySelector<HTMLInputElement>(selector)!
+  const original = field.value
+  field.dispatchEvent(new Event('focus'))
+  field.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }),
+  )
+  expect(field.value).not.toBe(original)
+  field.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+  )
+  expect(field.value).toBe(original)
+  // A later outside click must not apply the cancelled geometry.
+  field.dispatchEvent(new Event('blur'))
+  expect(canvas.doc.querySelector<HTMLButtonElement>('[data-action="undo"]')!.disabled).toBe(true)
+  expect(canvas.save()).toEqual(before)
 })

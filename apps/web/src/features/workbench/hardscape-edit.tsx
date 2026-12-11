@@ -394,7 +394,7 @@ function FacadeFields({
       key={corner ? side + label : label}
       label={label}
       value={millimetres}
-      step={1}
+      step={10}
       allowEmpty
       onCommit={(value) => commit(value === '' ? 0 : Number(value))}
     />

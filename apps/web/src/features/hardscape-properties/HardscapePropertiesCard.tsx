@@ -147,6 +147,7 @@ export function HardscapeNumberField({
       <span className="hardscape-number">
         <CommitInput
           {...input}
+          step={unit === 'mm' ? 10 : unit === 'm' ? 0.01 : (input.step ?? 1)}
           id={id}
           aria-label={label}
           aria-describedby={[input['aria-describedby'], id + '-unit'].filter(Boolean).join(' ')}

@@ -2734,10 +2734,45 @@
           if (event.key === 'Shift') setShift(event.shiftKey)
         })
         window.addEventListener('blur', () => setShift(false))
-        function numberOnEnter(event) {
-          if (event.key !== 'Enter' || event.isComposing) return
+        // Native number inputs here cannot use the React control in the parent document.
+        // Arrow keys edit only the field; existing blur/change handlers still own geometry.
+        const numberDrafts = new WeakMap()
+        root.addEventListener(
+          'focus',
+          (event) => {
+            const field = event.target
+            if (field.matches?.('input[type="number"]')) numberDrafts.set(field, field.value)
+          },
+          true,
+        )
+        root.addEventListener('keydown', (event) => {
+          const field = event.target
+          if (event.isComposing || !field.matches?.('input[type="number"]')) return
+          if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
           event.preventDefault()
-          event.currentTarget.blur()
+          event.stopPropagation()
+          if (field.disabled || field.readOnly || field.validity.badInput) return
+          if (!numberDrafts.has(field)) numberDrafts.set(field, field.value)
+          const step = field.hasAttribute('data-column-angle') ? 0.1 : 10
+          const value = field.value === '' ? 0 : field.valueAsNumber
+          if (!Number.isFinite(value)) return
+          const min = field.min === '' ? -Infinity : Number(field.min)
+          const max = field.max === '' ? Infinity : Number(field.max)
+          const next = Math.min(
+            max,
+            Math.max(min, value + (event.key === 'ArrowUp' ? step : -step)),
+          )
+          if (Number.isFinite(next)) field.value = String(Number(next.toFixed(10)))
+        })
+        function numberOnEnter(event) {
+          if (event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return
+          event.preventDefault()
+          event.stopPropagation()
+          const field = event.currentTarget
+          if (event.key === 'Escape' && numberDrafts.has(field))
+            field.value = numberDrafts.get(field)
+          numberDrafts.delete(field)
+          field.blur()
         }
         root.addEventListener(
           'pointerdown',
@@ -2775,7 +2810,7 @@
           finish()
         }
         columnFields.forEach((field) => {
-          field.addEventListener('change', () => updateColumnSize(field))
+          field.addEventListener('blur', () => updateColumnSize(field))
           field.addEventListener('keydown', numberOnEnter)
         })
         function columnRotation(angle) {
@@ -2812,7 +2847,7 @@
           includeEditedColumn(next)
           finish()
         }
-        columnAngle.addEventListener('change', saveColumnRotation)
+        columnAngle.addEventListener('blur', saveColumnRotation)
         columnAngle.addEventListener('keydown', numberOnEnter)
         function saveOpeningValue(field) {
           const opening = state.openings[state.edge],
@@ -2835,7 +2870,7 @@
           finish()
         }
         ;[offsetField, widthField].forEach((field) => {
-          field.addEventListener('change', () => saveOpeningValue(field))
+          field.addEventListener('blur', () => saveOpeningValue(field))
           field.addEventListener('keydown', numberOnEnter)
         })
         function saveEdgeLength() {
@@ -2871,7 +2906,7 @@
           updateOutline(points, openings)
           finish()
         }
-        edgeLength.addEventListener('change', saveEdgeLength)
+        edgeLength.addEventListener('blur', saveEdgeLength)
         edgeLength.addEventListener('keydown', numberOnEnter)
         shopSelect.addEventListener('change', () => {
           const shop = shopSelect.value
@@ -2890,7 +2925,7 @@
         })
         const heightField = setting('height')
         heightField.addEventListener('keydown', numberOnEnter)
-        heightField.addEventListener('change', (event) => {
+        heightField.addEventListener('blur', (event) => {
           const field = event.target,
             value = field.valueAsNumber
           if (!field.checkValidity() || !Number.isFinite(value)) {

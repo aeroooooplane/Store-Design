@@ -15,6 +15,7 @@ import {
   storeTitle,
 } from '@store/shared'
 import type { Asset, GeneratedStrategy, PlannerCatalog, Project } from '@store/shared'
+import { CommitInput } from '../../components/CommitInput.tsx'
 import { ErrorMessage } from '../../components/ErrorMessage.tsx'
 import { Viewer3D } from '../viewer3d/Viewer3D.tsx'
 import type { Viewer3DHandle } from '../viewer3d/Viewer3D.tsx'
@@ -289,15 +290,14 @@ function PilotLayout({ project }: { project: Project }) {
         ).map(([key, label, min, max]) => (
           <label key={key}>
             {label}
-            <input
-              type="number"
+            <CommitInput
               min={min}
               max={max}
-              step="0.1"
+              step={0.01}
               required
               value={Number.isFinite(dimensions[key]) ? dimensions[key] : ''}
-              onChange={(event) =>
-                setDimensions({ ...dimensions, [key]: event.target.valueAsNumber })
+              onCommit={(value) =>
+                setDimensions((current) => ({ ...current, [key]: Number(value) }))
               }
             />
           </label>
