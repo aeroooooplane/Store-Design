@@ -140,6 +140,8 @@ UI #145：圆点径向历史图已完成实现与验收（专项 21 项、全仓
 
 ## 3. 进行中的工作（开工前登记，完成后删除该行）
 
+> 2026-12-11，模型开发接续草稿 #389。实际认领 shared/scene/wall-base-finish.ts、viewer3d/render-look.ts、facade-3d.ts、ceiling-3d.ts（只改 SI 外顶盖）、新 wall-base-material.ts 与专项、room-environment.test.ts 和材质依据文档。只在 SI1 金属材质绑定已有环境贴图及局部反射增益，保留全局光照、白石膏和 SI2，不改硬装持有的 white-scene、安装、拖动。隔离右侧验收 5288；只读对照 5285。
+
 > 2026-12-11，模型开发：红线辅助吸附，codex/lease-line-snap-20261211，从 3461cf62 开工。实际认领 snap.ts、editor-state.ts、PlanEditor.tsx、white-scene.ts（放置 Alt 传递）、shared rotation/index.ts 和专项。不改 mounting 实际安装面。遵照 QCOORD-WALL-POLYGON-SNAP，交付后释放公共接线。隔离端口 5286。
 
 > 2026-12-11，Codex【工作台IU优化】数值框上下方向键调节，分支 codex/dimension-input-step-20261211，基线 b3fbe177，工作树 C:/Users/insta360/.codex/worktrees/dimension-input-step-20261211/Store-Design；隔离端口 5273／3073。独占 CommitInput.tsx 及专项；仅改 CompactProperties.tsx、FacadeFields.tsx、HardscapePropertiesCard.tsx、hardscape-edit.tsx 单位步长，FineGeometryPanel.tsx 的毫米 step；outline-sketch.html／专项接键盘草稿和失焦提交；BackgroundEditor.tsx 复用公共输入；新增 PilotLayoutPage.tsx 米制尺寸输入认领（0.01 m），已向项目经理补报。已向项目经理与硬装窗口报备，不碰几何、模型或受保护导出。其他已复用输入只读审计。全仓低并发1309项通过；补7类Esc取消的专项36项通过，类型／静态／格式通过。右侧桌面／390px、暗夜、小数步进及层高／边长取消后再失焦通过，默认视口已恢复。首次默认并发2个异步确认用例失败，低并发通过；后段内置WebGL不可用，未计三维复验。完整入口见 docs/dimension-input-audit-20261211.md。

@@ -9,15 +9,15 @@ import {
   locatePoint,
   polygonArea,
   reviewFacadeConfig,
-  wallBaseFinishAppearance,
   wallSegments,
 } from '@store/shared'
 import type { FacadeSection, Market, Point, ShopType, SiStyle, Space } from '@store/shared'
 import { facadeColors, sectionPieces } from '../facade/appearance.ts'
 import { prism } from './scene-geometry.ts'
+import { wallMetalMaterial } from './wall-base-material.ts'
 
 function panelMaterial(siStyle: SiStyle) {
-  return new THREE.MeshStandardMaterial(wallBaseFinishAppearance(siStyle))
+  return wallMetalMaterial(siStyle)
 }
 
 function buildSection(section: FacadeSection, siStyle: SiStyle, market: Market) {

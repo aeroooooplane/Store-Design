@@ -107,7 +107,7 @@ describe('RENDER_LOOK', () => {
 
   it('fixes walls per SI style and the island edging (80 mm wide, 30 mm high)', () => {
     expect(RENDER_LOOK.walls).toEqual({
-      'SI1.0': { color: '#999c9e', roughness: 0.63, metalness: 0.32 },
+      'SI1.0': { color: '#999c9e', roughness: 0.52, metalness: 0.18 },
       'SI2.0': { color: '#48443f', roughness: 0.55, metalness: 0.2 },
     })
     expect(RENDER_LOOK.edging).toEqual({
@@ -191,7 +191,7 @@ describe('roomMaterials without a 2D canvas', () => {
     expect(si1.floor.roughness).toBe(0.45)
     expect(si1.floor.metalness).toBe(0)
     expect(si1.wall.color.getHexString()).toBe('999c9e')
-    expect([si1.wall.roughness, si1.wall.metalness]).toEqual([0.63, 0.32])
+    expect([si1.wall.roughness, si1.wall.metalness]).toEqual([0.52, 0.18])
     expect(si1.partition.color.equals(si1.wall.color)).toBe(true)
     expect(si1.partition.metalness).toBe(si1.wall.metalness)
     expect(si1.edging.color.getHexString()).toBe('b3b3b3')
