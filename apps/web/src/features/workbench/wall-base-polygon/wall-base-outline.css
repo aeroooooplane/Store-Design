@@ -1,0 +1,40 @@
+.wall-base-outline-edge {
+  stroke: transparent;
+  stroke-width: 10px;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.wall-base-outline-edge[aria-pressed='true'],
+.wall-base-outline-edge:focus-visible {
+  stroke: var(--brand, #ffd200);
+  stroke-width: 3px;
+  outline: none;
+}
+
+.wall-base-outline-vertex {
+  fill: var(--paper, #fff);
+  stroke: var(--brand, #ffd200);
+  stroke-width: 6px;
+  paint-order: stroke;
+  pointer-events: all;
+  cursor: grab;
+}
+
+.wall-base-outline-vertex[aria-pressed='true'],
+.wall-base-outline-vertex:focus-visible {
+  fill: var(--brand, #ffd200);
+  stroke: var(--ink, #24211e);
+  outline: none;
+}
+
+.wall-base-outline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wall-base-outline-error {
+  color: var(--danger, #b52d27);
+  margin: 0;
+}

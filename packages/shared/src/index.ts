@@ -32,6 +32,8 @@ export {
 } from './mounting/facade.ts'
 export * from './mounting/embedded.ts'
 export * from './fixtures/index.ts'
+export * from './fixtures/outline.ts'
+export * from './fixtures/surfaces.ts'
 export * from './scaling/index.ts'
 export * from './catalog/function.ts'
 export * from './catalog/availability.ts'

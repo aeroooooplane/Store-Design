@@ -3535,6 +3535,29 @@
                                             "si_aluminum",
                                             "matte_white_gypsum"
                                           ]
+                                        },
+                                        "outline": {
+                                          "minItems": 3,
+                                          "maxItems": 64,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                              {
+                                                "type": "number",
+                                                "minimum": -0.5,
+                                                "maximum": 0.5
+                                              },
+                                              {
+                                                "type": "number",
+                                                "minimum": -0.5,
+                                                "maximum": 0.5
+                                              }
+                                            ],
+                                            "items": false,
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          }
                                         }
                                       },
                                       "required": [
@@ -4085,6 +4108,29 @@
                                           "si_aluminum",
                                           "matte_white_gypsum"
                                         ]
+                                      },
+                                      "outline": {
+                                        "minItems": 3,
+                                        "maxItems": 64,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -0.5,
+                                              "maximum": 0.5
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -0.5,
+                                              "maximum": 0.5
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        }
                                       }
                                     },
                                     "required": [
@@ -4567,6 +4613,29 @@
                                         "si_aluminum",
                                         "matte_white_gypsum"
                                       ]
+                                    },
+                                    "outline": {
+                                      "minItems": 3,
+                                      "maxItems": 64,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -0.5,
+                                            "maximum": 0.5
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -0.5,
+                                            "maximum": 0.5
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      }
                                     }
                                   },
                                   "required": [
@@ -6656,6 +6725,29 @@
                                 "si_aluminum",
                                 "matte_white_gypsum"
                               ]
+                            },
+                            "outline": {
+                              "minItems": 3,
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "type": "number",
+                                    "minimum": -0.5,
+                                    "maximum": 0.5
+                                  },
+                                  {
+                                    "type": "number",
+                                    "minimum": -0.5,
+                                    "maximum": 0.5
+                                  }
+                                ],
+                                "items": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
                             }
                           },
                           "required": [
@@ -8496,6 +8588,29 @@
                                           "si_aluminum",
                                           "matte_white_gypsum"
                                         ]
+                                      },
+                                      "outline": {
+                                        "minItems": 3,
+                                        "maxItems": 64,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -0.5,
+                                              "maximum": 0.5
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -0.5,
+                                              "maximum": 0.5
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        }
                                       }
                                     },
                                     "required": [
@@ -10496,6 +10611,29 @@
                                       "si_aluminum",
                                       "matte_white_gypsum"
                                     ]
+                                  },
+                                  "outline": {
+                                    "minItems": 3,
+                                    "maxItems": 64,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "number",
+                                          "minimum": -0.5,
+                                          "maximum": 0.5
+                                        },
+                                        {
+                                          "type": "number",
+                                          "minimum": -0.5,
+                                          "maximum": 0.5
+                                        }
+                                      ],
+                                      "items": false,
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    }
                                   }
                                 },
                                 "required": [
@@ -12466,6 +12604,29 @@
                                       "si_aluminum",
                                       "matte_white_gypsum"
                                     ]
+                                  },
+                                  "outline": {
+                                    "minItems": 3,
+                                    "maxItems": 64,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "number",
+                                          "minimum": -0.5,
+                                          "maximum": 0.5
+                                        },
+                                        {
+                                          "type": "number",
+                                          "minimum": -0.5,
+                                          "maximum": 0.5
+                                        }
+                                      ],
+                                      "items": false,
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    }
                                   }
                                 },
                                 "required": [
@@ -16815,6 +16976,29 @@
                                           "si_aluminum",
                                           "matte_white_gypsum"
                                         ]
+                                      },
+                                      "outline": {
+                                        "minItems": 3,
+                                        "maxItems": 64,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -0.5,
+                                              "maximum": 0.5
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -0.5,
+                                              "maximum": 0.5
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        }
                                       }
                                     },
                                     "required": [
@@ -18815,6 +18999,29 @@
                                       "si_aluminum",
                                       "matte_white_gypsum"
                                     ]
+                                  },
+                                  "outline": {
+                                    "minItems": 3,
+                                    "maxItems": 64,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "number",
+                                          "minimum": -0.5,
+                                          "maximum": 0.5
+                                        },
+                                        {
+                                          "type": "number",
+                                          "minimum": -0.5,
+                                          "maximum": 0.5
+                                        }
+                                      ],
+                                      "items": false,
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    }
                                   }
                                 },
                                 "required": [
@@ -20766,6 +20973,29 @@
                                       "si_aluminum",
                                       "matte_white_gypsum"
                                     ]
+                                  },
+                                  "outline": {
+                                    "minItems": 3,
+                                    "maxItems": 64,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "number",
+                                          "minimum": -0.5,
+                                          "maximum": 0.5
+                                        },
+                                        {
+                                          "type": "number",
+                                          "minimum": -0.5,
+                                          "maximum": 0.5
+                                        }
+                                      ],
+                                      "items": false,
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    }
                                   }
                                 },
                                 "required": [
@@ -21406,6 +21636,29 @@
                                         "si_aluminum",
                                         "matte_white_gypsum"
                                       ]
+                                    },
+                                    "outline": {
+                                      "minItems": 3,
+                                      "maxItems": 64,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -0.5,
+                                            "maximum": 0.5
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -0.5,
+                                            "maximum": 0.5
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      }
                                     }
                                   },
                                   "required": [
@@ -22082,6 +22335,29 @@
                                   "si_aluminum",
                                   "matte_white_gypsum"
                                 ]
+                              },
+                              "outline": {
+                                "minItems": 3,
+                                "maxItems": 64,
+                                "type": "array",
+                                "items": {
+                                  "type": "array",
+                                  "prefixItems": [
+                                    {
+                                      "type": "number",
+                                      "minimum": -0.5,
+                                      "maximum": 0.5
+                                    },
+                                    {
+                                      "type": "number",
+                                      "minimum": -0.5,
+                                      "maximum": 0.5
+                                    }
+                                  ],
+                                  "items": false,
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                }
                               }
                             },
                             "required": [
@@ -22720,6 +22996,29 @@
                                 "si_aluminum",
                                 "matte_white_gypsum"
                               ]
+                            },
+                            "outline": {
+                              "minItems": 3,
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "type": "number",
+                                    "minimum": -0.5,
+                                    "maximum": 0.5
+                                  },
+                                  {
+                                    "type": "number",
+                                    "minimum": -0.5,
+                                    "maximum": 0.5
+                                  }
+                                ],
+                                "items": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
                             }
                           },
                           "required": [
@@ -23228,6 +23527,29 @@
                                       "si_aluminum",
                                       "matte_white_gypsum"
                                     ]
+                                  },
+                                  "outline": {
+                                    "minItems": 3,
+                                    "maxItems": 64,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "number",
+                                          "minimum": -0.5,
+                                          "maximum": 0.5
+                                        },
+                                        {
+                                          "type": "number",
+                                          "minimum": -0.5,
+                                          "maximum": 0.5
+                                        }
+                                      ],
+                                      "items": false,
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    }
                                   }
                                 },
                                 "required": [
@@ -31457,6 +31779,29 @@
                                         "si_aluminum",
                                         "matte_white_gypsum"
                                       ]
+                                    },
+                                    "outline": {
+                                      "minItems": 3,
+                                      "maxItems": 64,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -0.5,
+                                            "maximum": 0.5
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -0.5,
+                                            "maximum": 0.5
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      }
                                     }
                                   },
                                   "required": [
@@ -33215,6 +33560,29 @@
                                 "si_aluminum",
                                 "matte_white_gypsum"
                               ]
+                            },
+                            "outline": {
+                              "minItems": 3,
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "type": "number",
+                                    "minimum": -0.5,
+                                    "maximum": 0.5
+                                  },
+                                  {
+                                    "type": "number",
+                                    "minimum": -0.5,
+                                    "maximum": 0.5
+                                  }
+                                ],
+                                "items": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
                             }
                           },
                           "required": [
@@ -40618,6 +40986,29 @@
                                 "si_aluminum",
                                 "matte_white_gypsum"
                               ]
+                            },
+                            "outline": {
+                              "minItems": 3,
+                              "maxItems": 64,
+                              "type": "array",
+                              "items": {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "type": "number",
+                                    "minimum": -0.5,
+                                    "maximum": 0.5
+                                  },
+                                  {
+                                    "type": "number",
+                                    "minimum": -0.5,
+                                    "maximum": 0.5
+                                  }
+                                ],
+                                "items": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
                             }
                           },
                           "required": [
@@ -42433,6 +42824,29 @@
                                           "si_aluminum",
                                           "matte_white_gypsum"
                                         ]
+                                      },
+                                      "outline": {
+                                        "minItems": 3,
+                                        "maxItems": 64,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -0.5,
+                                              "maximum": 0.5
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -0.5,
+                                              "maximum": 0.5
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        }
                                       }
                                     },
                                     "required": [
