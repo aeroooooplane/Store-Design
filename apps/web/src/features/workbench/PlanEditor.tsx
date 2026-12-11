@@ -54,6 +54,7 @@ import {
 } from './editor-state.ts'
 import type { ModelPlacementClick } from './editor-state.ts'
 import { PlanView } from './PlanView.tsx'
+import { MiniPreviewCollapse, MiniPreviewRestore, useMiniPreview } from './MiniPreview.tsx'
 import { WallBaseList } from './WallBaseList.tsx'
 import { useHardscapeEdit, usePlanHardscape } from './hardscape-edit.tsx'
 import { EditorToolbar } from './plan-editor/EditorToolbar.tsx'
@@ -433,6 +434,7 @@ export function PlanEditor({
     else pendingCamera.current = camera.camera
   }
 
+  const miniPreview = useMiniPreview()
   const planMain = view === 'plan'
   return (
     <WorkbenchLayout
@@ -605,7 +607,15 @@ export function PlanEditor({
                 </button>
               </div>
             )}
-            <div className={planMain ? 'view-mini' : 'view-main'}>
+            <div
+              className={
+                planMain
+                  ? `view-mini mini-preview${miniPreview.collapsed ? ' is-collapsed' : ''}`
+                  : 'view-main'
+              }
+              inert={planMain && miniPreview.collapsed}
+              aria-hidden={planMain && miniPreview.collapsed ? true : undefined}
+            >
               <Suspense fallback={<p className="notice">正在载入三维…</p>}>
                 <Viewer3D
                   ref={viewerRef}
@@ -657,9 +667,16 @@ export function PlanEditor({
                   onClick={() => switchView('3d')}
                 />
               )}
+              {planMain && <MiniPreviewCollapse preview={miniPreview} />}
             </div>
             <div
-              className={planMain ? 'view-main' : 'view-mini'}
+              className={
+                planMain
+                  ? 'view-main'
+                  : `view-mini mini-preview${miniPreview.collapsed ? ' is-collapsed' : ''}`
+              }
+              inert={!planMain && miniPreview.collapsed}
+              aria-hidden={!planMain && miniPreview.collapsed ? true : undefined}
               style={
                 planMain && (placement || drawingFixture) ? { cursor: 'crosshair' } : undefined
               }
@@ -733,7 +750,9 @@ export function PlanEditor({
                   onClick={() => switchView('plan')}
                 />
               )}
+              {!planMain && <MiniPreviewCollapse preview={miniPreview} />}
             </div>
+            <MiniPreviewRestore preview={miniPreview} />
           </div>
         </section>
       }

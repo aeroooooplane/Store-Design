@@ -229,6 +229,37 @@ afterEach(() => {
 })
 
 describe('Workbench', () => {
+  it('收起和展开预览保留主视图及图形节点，工具栏换图时小窗保持收起', async () => {
+    server = fakeApi([designNode(S1, null), designNode(P1, S1)], null)
+    const { container } = renderWorkbench(`?node=${P1}`)
+    const collapse = await screen.findByRole('button', { name: '收起预览小窗' })
+    const originalMain = container.querySelector('.view-main')
+    const originalMini = container.querySelector('.view-mini')
+    const plan = originalMini?.querySelector('svg.plan')
+    expect(plan).toBeTruthy()
+    fireEvent.click(collapse)
+    expect(container.querySelector('.view-main')).toBe(originalMain)
+    expect(originalMini?.getAttribute('aria-hidden')).toBe('true')
+    expect(originalMini?.hasAttribute('inert')).toBe(true)
+    const expand = screen.getByRole('button', { name: '展开预览小窗' })
+    expect(document.activeElement).toBe(expand)
+    expect(screen.queryByRole('button', { name: '切换到平面' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '平面' }))
+    expect(container.querySelector('.view-main')).toBe(originalMini)
+    expect(container.querySelector('.view-main svg.plan')).toBe(plan)
+    expect(originalMain?.getAttribute('aria-hidden')).toBe('true')
+    expect(container.querySelector('.view-mini')?.classList.contains('is-collapsed')).toBe(true)
+    fireEvent.click(expand)
+    const nextCollapse = screen.getByRole('button', { name: '收起预览小窗' })
+    expect(document.activeElement).toBe(nextCollapse)
+    expect(originalMain?.hasAttribute('inert')).toBe(false)
+    expect(originalMain?.hasAttribute('aria-hidden')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: '切换到三维' }))
+    expect(container.querySelector('.view-main')).toBe(originalMain)
+    expect(container.querySelector('.view-mini svg.plan')).toBe(plan)
+    expect(server.state.drafts.size).toBe(0)
+  })
+
   it.each(['SI1.0', 'SI2.0'] as const)(
     '墙面基层左栏在%s下独立选材、保留选择并保存重开',
     async (siStyle) => {
