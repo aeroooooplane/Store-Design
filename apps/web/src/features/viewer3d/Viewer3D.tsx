@@ -158,6 +158,7 @@ interface Viewer3DProps {
   /** The project's market: LOGO models with a version per market show that one. */
   market?: Market | undefined
   onSelect: (itemId: string | null) => void
+  onSelectFacade?: SceneHandlers['onSelectFacade'] | undefined
   /** Leave out for a read-only view: props can be selected but not dragged. */
   onMove?:
     | ((itemId: string, cx: number, cz: number, gesture: { group: string; snap: boolean }) => void)
@@ -199,6 +200,7 @@ export function Viewer3D({
   siStyle = 'SI1.0',
   market = 'domestic',
   onSelect,
+  onSelectFacade,
   onMove,
   onResize,
   onRotate,
@@ -280,8 +282,15 @@ export function Viewer3D({
 
   // Latest callbacks without re-creating the scene.
   useEffect(() => {
-    sceneRef.current?.setHandlers({ onSelect, onMove, onResize, onRotate, onFloorPlace })
-  }, [onSelect, onMove, onResize, onRotate, onFloorPlace])
+    sceneRef.current?.setHandlers({
+      onSelect,
+      onSelectFacade,
+      onMove,
+      onResize,
+      onRotate,
+      onFloorPlace,
+    })
+  }, [onSelect, onSelectFacade, onMove, onResize, onRotate, onFloorPlace])
 
   // Set the correct SI before building the room so the default SI's floor is never painted first.
   useEffect(() => {

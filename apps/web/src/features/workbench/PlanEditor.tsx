@@ -611,7 +611,18 @@ export function PlanEditor({
                   placementAsset={!planMain && !placementOnWall ? placementAsset : undefined}
                   selectedId={state.selectedId}
                   flaggedIds={flaggedIds}
-                  onSelect={(id) => select(canEditModels ? id : null)}
+                  onSelect={(id) => {
+                    if (id) hardscape?.deselect()
+                    select(canEditModels ? id : null)
+                  }}
+                  onSelectFacade={
+                    !planMain && !drawingFixture && !placement && hardscape
+                      ? () => {
+                          select(null)
+                          hardscape.select('facade')
+                        }
+                      : undefined
+                  }
                   onMove={canEditModels ? move : undefined}
                   onResize={canEditModels ? resize : undefined}
                   onRotate={canEditModels ? rotate : undefined}

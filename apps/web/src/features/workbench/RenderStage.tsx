@@ -47,6 +47,7 @@ import {
 import { useBackgroundEditor } from './render-background/useBackgroundEditor.ts'
 import { LeftTabContext, WorkbenchLayout } from './WorkbenchLayout.tsx'
 import { CameraPanel } from './CameraPanel.tsx'
+import { useHardscapeEdit } from './hardscape-edit.tsx'
 
 import type { LeftTab } from './WorkbenchLayout.tsx'
 
@@ -106,6 +107,9 @@ export function RenderStage({
   const currentTab = sharedTabs ? sharedTabs.tab : localTab
   const setLeftTab = sharedTabs?.setTab ?? setLocalTab
   const editingBackground = currentTab === 'background' && show === '3d'
+  const hardscape = useHardscapeEdit()
+  const facadeDraft = !!hardscape && hardscape.preview.facade !== space.facade
+  const facadeInView = show === '3d' && !editingBackground
   const posed = useRef<string | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
@@ -184,6 +188,7 @@ export function RenderStage({
       !viewer.current ||
       progress ||
       cameraBusy ||
+      facadeDraft ||
       !targets.length ||
       backgroundEditor.uploading.size
     )
@@ -238,6 +243,7 @@ export function RenderStage({
   useEffect(() => {
     if (
       show === 'display' ||
+      facadeDraft ||
       started.current ||
       !viewerReady ||
       !cameras.data ||
@@ -548,6 +554,7 @@ export function RenderStage({
                 <Viewer3D
                   ref={viewer}
                   space={space}
+                  previewSpace={facadeInView ? hardscape?.preview : undefined}
                   shopType={space.shopType ?? project.shopType}
                   layout={layout}
                   assets={assets}
@@ -562,6 +569,9 @@ export function RenderStage({
                   siStyle={siStyle}
                   market={project.market}
                   onSelect={() => undefined}
+                  onSelectFacade={
+                    facadeInView && hardscape ? () => hardscape.select('facade') : undefined
+                  }
                   onReady={() => setViewerReady(true)}
                   title={`${node.name} 三维材质`}
                 />
@@ -595,6 +605,14 @@ export function RenderStage({
           />
         ) : (
           <>
+            {facadeInView && hardscape?.card && (
+              <fieldset
+                disabled={busy || delivering}
+                style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
+              >
+                {hardscape.card}
+              </fieldset>
+            )}
             <div className="wb-card render-controls">
               <StagePanel
                 title="渲染阶段"
@@ -612,11 +630,14 @@ export function RenderStage({
                 first={[
                   {
                     label: '重新渲染',
-                    title: '按当前模型与视角重新渲染全部材质图',
+                    title: facadeDraft
+                      ? '请先保存或取消门头修改'
+                      : '按当前模型与视角重新渲染全部材质图',
                     onClick: () => void render(all),
                     disabled:
                       busy ||
                       delivering ||
+                      facadeDraft ||
                       !!selectedDraft?.gesture ||
                       !!backgroundEditor.uploading.size ||
                       !viewerReady ||
@@ -634,7 +655,7 @@ export function RenderStage({
                   <>
                     已渲染 {Math.max(current, 0)}/{all.length} 张：每个视角一张材质图（
                     {RENDER_SIZE.width}×{RENDER_SIZE.height}
-                    ），与三维查看同一场景。渲染节点保存了确认时的布局，不能直接编辑；如需修改，请回到来源方案。
+                    ），与三维查看同一场景。如需调整道具布局，请回到来源方案。
                   </>
                 }
               />

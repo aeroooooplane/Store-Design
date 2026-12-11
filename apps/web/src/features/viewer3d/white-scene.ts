@@ -43,6 +43,7 @@ import { disposeRoomMaterials, roomMaterials } from './render-look.ts'
 import type { RoomSurface } from './render-look.ts'
 import { aimSun, buildRoom } from './room-builder.ts'
 import { buildFacade3d } from './facade-3d.ts'
+import { hitsVisibleFacade } from './facade-picking.ts'
 import { buildCeiling } from './ceiling-3d.ts'
 import { islandEdgingGeometry } from './island-platform.ts'
 import {
@@ -81,6 +82,7 @@ export type Look = 'white' | 'material'
 type ShotView = Pick<Camera, 'position' | 'target' | 'fovDeg'>
 
 export interface SceneHandlers {
+  onSelectFacade?: (() => void) | undefined
   onSelect: (itemId: string | null) => void
   onFloorPlace?: ((point: Point | null) => void) | undefined
   /**
@@ -191,6 +193,7 @@ export class WhiteScene {
   private handlers: SceneHandlers | null = null
   private statusListener: ((status: LoadStatus) => void) | null = null
   private drag: { id: string; dx: number; dz: number; group: string } | null = null
+  private facadePress: { pointerId: number; x: number; y: number } | null = null
   /** A LOGO corner being dragged: the LOGO when the drag began and the plane of its front. */
   private cornerDrag: {
     start: LayoutItem
@@ -275,8 +278,8 @@ export class WhiteScene {
     // Registered before OrbitControls so a press on a prop can switch orbiting off first.
     canvas.addEventListener('pointerdown', this.onPointerDown)
     canvas.addEventListener('pointermove', this.onPointerMove)
-    canvas.addEventListener('pointerup', this.endDrag)
-    canvas.addEventListener('pointercancel', this.endDrag)
+    canvas.addEventListener('pointerup', this.onPointerUp)
+    canvas.addEventListener('pointercancel', this.onPointerCancel)
     canvas.addEventListener('webglcontextrestored', this.onContextRestored)
     this.controls = new OrbitControls(this.camera, canvas)
     this.controls.maxPolarAngle = Math.PI * 0.7
@@ -987,8 +990,8 @@ export class WhiteScene {
     cancelAnimationFrame(this.frame)
     this.canvas.removeEventListener('pointerdown', this.onPointerDown)
     this.canvas.removeEventListener('pointermove', this.onPointerMove)
-    this.canvas.removeEventListener('pointerup', this.endDrag)
-    this.canvas.removeEventListener('pointercancel', this.endDrag)
+    this.canvas.removeEventListener('pointerup', this.onPointerUp)
+    this.canvas.removeEventListener('pointercancel', this.onPointerCancel)
     this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored)
     this.controls.dispose()
     this.viewListener = null
@@ -1239,7 +1242,24 @@ export class WhiteScene {
     return true
   }
 
+  private facadeAt(event: PointerEvent) {
+    return hitsVisibleFacade(this.ray(event), this.facade, [
+      this.room,
+      this.ceiling,
+      this.fixtures,
+      this.hits,
+    ])
+  }
+
+  private facadeClickDistance(event: PointerEvent) {
+    const press = this.facadePress
+    return press?.pointerId === event.pointerId
+      ? Math.hypot(event.clientX - press.x, event.clientY - press.y)
+      : Infinity
+  }
+
   private readonly onPointerDown = (event: PointerEvent) => {
+    this.facadePress = null
     if (event.button !== 0) return
     if (this.handlers?.onFloorPlace) {
       event.stopImmediatePropagation()
@@ -1248,6 +1268,11 @@ export class WhiteScene {
     }
     if (this.startResize(event)) return
     if (this.startTurn(event)) return
+    if (event.isPrimary && this.handlers?.onSelectFacade && this.facadeAt(event)) {
+      // Keep OrbitControls active so dragging from the facade still orbits.
+      this.facadePress = { pointerId: event.pointerId, x: event.clientX, y: event.clientY }
+      return
+    }
     const placed = this.pick(event)
     this.handlers?.onSelect(placed?.item.id ?? null)
     if (!placed || placed.item.locked || !this.handlers?.onMove) return
@@ -1264,6 +1289,8 @@ export class WhiteScene {
   }
 
   private readonly onPointerMove = (event: PointerEvent) => {
+    if (this.facadePress?.pointerId === event.pointerId && this.facadeClickDistance(event) > 5)
+      this.facadePress = null
     if (this.handlers?.onFloorPlace) return
     if (this.turnDrag) {
       const { id, centre, group } = this.turnDrag
@@ -1314,7 +1341,20 @@ export class WhiteScene {
     }
   }
 
-  private readonly endDrag = () => {
+  private readonly onPointerUp = (event: PointerEvent) => {
+    const click = this.facadeClickDistance(event) <= 5
+    this.facadePress = null
+    this.endDrag()
+    if (click && this.handlers?.onSelectFacade && this.facadeAt(event))
+      this.handlers.onSelectFacade()
+  }
+
+  private readonly onPointerCancel = () => {
+    this.facadePress = null
+    this.endDrag()
+  }
+
+  private endDrag() {
     if (!this.drag && !this.cornerDrag && !this.turnDrag) return
     this.drag = null
     this.cornerDrag = null
