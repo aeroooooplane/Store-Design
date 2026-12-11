@@ -653,7 +653,6 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
               )
               if (
                 facade &&
-                limitPosition(facade) === facade &&
                 (item.facadeMount ||
                   !placed ||
                   Math.hypot(facade.cx - cx, facade.cz - cz) <=

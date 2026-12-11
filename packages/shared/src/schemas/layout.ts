@@ -458,7 +458,11 @@ export function validateLayout(
     // A built-in piece's body is inside the wall, beyond the boundary, clear of the floor.
     const builtIn = mount === 'embedded'
     const asset = item.assetId && !item.placeholder ? assets?.get(item.assetId) : undefined
-    if (!modelWithinBoundary({ ...item, ...modelBox(item, asset) }, space.boundary)) {
+    const facadeMounted = hasFacadeMount(item, space)
+    if (
+      !facadeMounted &&
+      !modelWithinBoundary({ ...item, ...modelBox(item, asset) }, space.boundary)
+    ) {
       issues.push({
         code: 'item_outside_boundary',
         severity: 'error',
@@ -510,7 +514,7 @@ export function validateLayout(
     }
     if (
       mount === 'wall' &&
-      !hasFacadeMount(item, space) &&
+      !facadeMounted &&
       !mountedWall(item, space, layout.fixtures, layout.items)
     ) {
       issues.push({

@@ -48,6 +48,10 @@ describe('门头外表面上的外加 LOGO', () => {
     expect(resolveFacadeMounts(moved, next)).toBe(moved)
     expect(resolveFacadeMounts(moved, space).items[0]).toEqual(placed)
     expect(hasFacadeMount(moved.items[0]!, next)).toBe(true)
+    const thickest = { ...space, facade: { ...facade, thickness: 1 } }
+    expect(
+      validateLayout(thickest, layout).filter((issue) => issue.itemIds?.includes(logo.id)),
+    ).toEqual([])
     expect(validateLayout(next, moved).filter((issue) => issue.itemIds?.includes(logo.id))).toEqual(
       [],
     )
