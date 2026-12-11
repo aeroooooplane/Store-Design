@@ -135,7 +135,7 @@ export function snapLogoToFacade(
   reach: number,
 ) {
   const native = facingAfter(front && front !== 'any' ? front : '+Z', 0)
-  let closest: { placement: LayoutItem; gap: number } | null = null
+  let closest: { placement: LayoutItem; gap: number; heightShift: number } | null = null
   for (const face of faces(space)) {
     const { outward, width } = face.frame
     if (hit.normal && dot(outward, hit.normal) < 0.96) continue
@@ -165,14 +165,25 @@ export function snapLogoToFacade(
         ? item.facadeMount!.recess
         : 0
     const surfaceGap = Math.abs(face.thickness - recess - across)
-    if (surfaceGap > reach + depth / 2 || (closest && closest.gap <= surfaceGap)) continue
+    if (surfaceGap > reach + depth / 2) continue
     const planePoint = facadePoint(face.frame, Math.max(half, Math.min(width - half, along)))
     const elevation =
       hit.height === undefined && retained && item.elevation !== undefined
         ? Math.max(bottom, Math.min(top - item.h, item.elevation))
         : Math.max(bottom, Math.min(top - item.h, (hit.height ?? (bottom + top) / 2) - item.h / 2))
+    // A jamb and its fascia can share the same outer plane. Stay in the current height band
+    // when both pieces are equally close to the pointer.
+    const heightShift =
+      retained && item.elevation !== undefined ? Math.abs(elevation - item.elevation) : 0
+    if (
+      closest &&
+      (closest.gap < surfaceGap - EPSILON_M ||
+        (Math.abs(closest.gap - surfaceGap) <= EPSILON_M && closest.heightShift <= heightShift))
+    )
+      continue
     closest = {
       gap: surfaceGap,
+      heightShift,
       placement: {
         ...item,
         ...size,

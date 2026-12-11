@@ -78,6 +78,19 @@ describe('门头外表面上的外加 LOGO', () => {
     ).toBe(4.27)
   })
 
+  it('在同一门头侧框横拖时保持原安装高度', () => {
+    const room = { ...space, facade: { ...facade, openingWidth: 4 } }
+    const placed = snapLogoToFacade(
+      { ...logo, w: 0.45 },
+      room,
+      { point: [0.5, 4.2], height: 1.5, normal: [0, 1], onFacade: true },
+      '+Z',
+      0.035,
+    )!
+    const moved = snapLogoToFacade(placed, room, { point: [0.6, 4.22] }, '+Z', 0.3)
+    expect(moved).toMatchObject({ cx: 0.6, cz: 4.22, elevation: placed.elevation })
+  })
+
   it('转角两面分别随各自厚度变化', () => {
     const a = { ...facade, logo: true }
     const b = {
