@@ -98,23 +98,28 @@ export function snapRotation(
   const rotation = normalizeRotation(angle)
   if (free) return { rotation, wall: null, kind: 'free' }
   const reach = WALL_ANGLE_REACH_M + Math.hypot(item.w, item.d) / 2
-  let best: { rotation: number; wall: WallLine; off: number; distance: number } | null = null
-  for (const wall of wallLines(space)) {
-    const distance = distanceToSegment([item.cx, item.cz], wall.a, wall.b)
-    if (distance > reach) continue
-    for (const k of [0, 90, 180, 270]) {
-      const candidate = normalizeRotation(wall.angle + k)
-      const off = angleBetween(rotation, candidate)
-      if (off > WALL_ANGLE_SNAP_DEG + 1e-9) continue
-      if (
-        !best ||
-        off < best.off - 1e-9 ||
-        (Math.abs(off - best.off) <= 1e-9 && distance < best.distance)
-      )
-        best = { rotation: candidate, wall, off, distance }
+  for (const references of [
+    wallLines(space),
+    wallLines({ ...space, entrances: [], openEdges: [] }),
+  ]) {
+    let best: { rotation: number; wall: WallLine; off: number; distance: number } | null = null
+    for (const wall of references) {
+      const distance = distanceToSegment([item.cx, item.cz], wall.a, wall.b)
+      if (distance > reach) continue
+      for (const k of [0, 90, 180, 270]) {
+        const candidate = normalizeRotation(wall.angle + k)
+        const off = angleBetween(rotation, candidate)
+        if (off > WALL_ANGLE_SNAP_DEG + 1e-9) continue
+        if (
+          !best ||
+          off < best.off - 1e-9 ||
+          (Math.abs(off - best.off) <= 1e-9 && distance < best.distance)
+        )
+          best = { rotation: candidate, wall, off, distance }
+      }
     }
+    if (best) return { rotation: best.rotation, wall: best.wall, kind: 'wall' }
   }
-  if (best) return { rotation: best.rotation, wall: best.wall, kind: 'wall' }
   const step = normalizeRotation(Math.round(rotation / ANGLE_STEP_DEG) * ANGLE_STEP_DEG)
   if (angleBetween(rotation, step) <= ANGLE_STEP_SNAP_DEG + 1e-9)
     return { rotation: step, wall: null, kind: 'step' }
@@ -191,6 +196,42 @@ export function wallFlushSnap(
   const [nx, nz] = best.wall.inward
   const round = (v: number) => Math.round(v * 1000) / 1000 + 0
   return { cx: round(cx - nx * best.shift), cz: round(cz - nz * best.shift), wall: best.wall }
+}
+
+/** Whole red outline, including open edges, for alignment only; never mounting support. */
+export function boundaryFlushSnap(
+  item: { w: number; d: number; rotation: number },
+  cx: number,
+  cz: number,
+  space: Pick<Space, 'boundary'>,
+  reach = WALL_FLUSH_SNAP_M,
+): { cx: number; cz: number; wall: WallLine } | null {
+  const corners = obbCorners(placedBox({ ...item, cx, cz }))
+  let best: { shift: number; wall: WallLine } | null = null
+  for (const wall of wallLines({ ...space, entrances: [], openEdges: [] })) {
+    const delta = angleBetween(item.rotation % 90, wall.angle % 90)
+    if (delta > 0.05 && delta < 89.95) continue
+    const ux = wall.b[0] - wall.a[0],
+      uz = wall.b[1] - wall.a[1],
+      length = Math.hypot(ux, uz)
+    const along = corners.map((p) => ((p[0] - wall.a[0]) * ux + (p[1] - wall.a[1]) * uz) / length)
+    if (Math.max(...along) <= 1e-6 || Math.min(...along) >= length - 1e-6) continue
+    const projected = corners.map(
+      (p) => (p[0] - wall.a[0]) * wall.inward[0] + (p[1] - wall.a[1]) * wall.inward[1],
+    )
+    for (const shift of [Math.min(...projected), Math.max(...projected)]) {
+      if (Math.abs(shift) > reach + 1e-9 || (best && Math.abs(shift) >= Math.abs(best.shift)))
+        continue
+      best = { shift, wall }
+    }
+  }
+  if (!best) return null
+  const round = (v: number) => Math.round(v * 1000) / 1000 + 0
+  return {
+    cx: round(cx - best.wall.inward[0] * best.shift),
+    cz: round(cz - best.wall.inward[1] * best.shift),
+    wall: best.wall,
+  }
 }
 
 /** Read or imported angles within this many degrees of a quarter turn count as that turn. */

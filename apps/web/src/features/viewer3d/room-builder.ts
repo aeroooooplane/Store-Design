@@ -3,10 +3,8 @@ import type { Point, ShopType, Space } from '@store/shared'
 import { prism } from './scene-geometry.ts'
 import { boundaryWallMesh } from './boundary-wall.ts'
 import { contextFloor } from './context-floor.ts'
-import { islandEdgingGeometry, ISLAND_PLATFORM_HEIGHT_M } from './island-platform.ts'
-
-/** Legacy white-mode look (demo/src/scene.js in tag archive/pre-cleanup-20261013). */
-const FLOOR_THICKNESS_M = 0.16
+import { islandEdgingGeometry } from './island-platform.ts'
+import { floorConstruction } from './floor-construction.ts'
 
 /** Floor, walls and obstacles of a room, all in the given material, added to `room`. */
 export function buildRoom(
@@ -15,8 +13,8 @@ export function buildRoom(
   shopType: ShopType,
   material: THREE.Material,
 ) {
-  const thickness = shopType === 'island' ? ISLAND_PLATFORM_HEIGHT_M : FLOOR_THICKNESS_M
-  const floor = new THREE.Mesh(prism(space.boundary, -thickness, thickness), material)
+  const { thickness, top } = floorConstruction(shopType)
+  const floor = new THREE.Mesh(prism(space.boundary, top - thickness, thickness), material)
   floor.receiveShadow = true
   floor.userData['surface'] = 'floor'
   room.add(floor)

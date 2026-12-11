@@ -656,7 +656,8 @@ export function PlanEditor({
                   onWallPlace={!planMain && placementOnWall ? placeModel : undefined}
                   onFloorPlace={
                     !planMain && placement && !placementOnWall
-                      ? (point) => placeModel(point && { point })
+                      ? (point, gesture) =>
+                          placeModel(point && { point, snap: gesture?.snap ?? true })
                       : undefined
                   }
                   onReady={onViewerReady}
@@ -698,7 +699,7 @@ export function PlanEditor({
                       if (event.button !== 0) return
                       event.stopPropagation()
                       const point = toWorld(svgRef.current, event)
-                      placeModel(point && { point })
+                      placeModel(point && { point, snap: !event.altKey })
                     }
                   : undefined
               }
