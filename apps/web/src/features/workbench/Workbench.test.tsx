@@ -229,6 +229,88 @@ afterEach(() => {
 })
 
 describe('Workbench', () => {
+  it.each(['SI1.0', 'SI2.0'] as const)(
+    '墙面基层左栏在%s下独立选材、保留选择并保存重开',
+    async (siStyle) => {
+      const walls: Layout = {
+        ...layout([]),
+        fixtures: [
+          { id: 'base-a', kind: 'hollow_partition', cx: 2, cz: 2, w: 2, d: 0.2, h: 3.2 },
+          { id: 'base-b', kind: 'hollow_partition', cx: 5, cz: 3, w: 0.2, d: 2, h: 1.2 },
+        ],
+      }
+      server = fakeApi(
+        [designNode(S1, null, { name: '墙面基层验收', layout: walls, siStyle })],
+        null,
+      )
+      const view = renderWorkbench(`?node=${S1}&mode=placement`)
+      await screen.findByRole('heading', { name: '墙面基层验收' })
+      fireEvent.click(screen.getByRole('tab', { name: '空间' }))
+      const card = within(screen.getByRole('region', { name: '墙面基层' }))
+      expect(card.getByRole('heading', { name: '墙面基层 2 件' })).toBeTruthy()
+      expect(card.queryByText(/mm/)).toBeNull()
+      expect(server.state.drafts.size).toBe(0)
+      const second = card.getByRole('button', { name: '墙面基层02' })
+      fireEvent.click(second)
+      expect(second.getAttribute('aria-pressed')).toBe('true')
+      expect(screen.getByRole('spinbutton', { name: /长度/ })).toBeTruthy()
+      fireEvent.click(card.getByRole('button', { name: '墙面基层01：白色磨砂石膏板' }))
+      expect(second.getAttribute('aria-pressed')).toBe('true')
+      expect(
+        card
+          .getByRole('button', { name: '墙面基层01：白色磨砂石膏板' })
+          .getAttribute('aria-pressed'),
+      ).toBe('true')
+      expect(
+        card
+          .getByRole('button', {
+            name: `墙面基层02：${siStyle} ${siStyle === 'SI1.0' ? '灰色' : '黑色'}铝塑板`,
+          })
+          .getAttribute('aria-pressed'),
+      ).toBe('true')
+      fireEvent.click(screen.getByRole('button', { name: '撤回' }))
+      expect(
+        card
+          .getByRole('button', { name: '墙面基层01：白色磨砂石膏板' })
+          .getAttribute('aria-pressed'),
+      ).toBe('false')
+      fireEvent.click(screen.getByRole('button', { name: '重做' }))
+      await waitFor(() =>
+        expect(server.state.drafts.get(S1)?.layout.fixtures?.[0]?.finish).toBe(
+          'matte_white_gypsum',
+        ),
+      )
+      expect(server.state.drafts.get(S1)?.layout.fixtures?.[1]?.finish).toBeUndefined()
+      expect(server.state.nodes[0]?.layout).toEqual(walls)
+      view.unmount()
+      renderWorkbench(`?node=${S1}&mode=placement`)
+      await screen.findByRole('heading', { name: '墙面基层验收' })
+      fireEvent.click(screen.getByRole('tab', { name: '空间' }))
+      expect(
+        screen
+          .getByRole('button', { name: '墙面基层01：白色磨砂石膏板' })
+          .getAttribute('aria-pressed'),
+      ).toBe('true')
+      const otherSi = siStyle === 'SI1.0' ? 'SI2.0' : 'SI1.0'
+      fireEvent.click(screen.getByRole('button', { name: otherSi }))
+      await screen.findByRole('heading', { name: '墙面基层验收 · v2' }, { timeout: 5000 })
+      expect(
+        screen
+          .getByRole('button', { name: '墙面基层01：白色磨砂石膏板' })
+          .getAttribute('aria-pressed'),
+      ).toBe('true')
+      expect(
+        screen
+          .getByRole('button', {
+            name: `墙面基层02：${otherSi} ${otherSi === 'SI1.0' ? '灰色' : '黑色'}铝塑板`,
+          })
+          .getAttribute('aria-pressed'),
+      ).toBe('true')
+      expect(server.state.nodes.at(-1)?.layout?.fixtures?.[0]?.finish).toBe('matte_white_gypsum')
+      expect(server.state.nodes.at(-1)?.layout?.fixtures?.[1]?.finish).toBeUndefined()
+    },
+  )
+
   it('copies a furniture snapshot, pastes or duplicates it, and keeps text shortcuts native', async () => {
     server = fakeApi([designNode(S1, null), designNode(P1, S1)], null)
     const { container } = renderWorkbench(`?node=${P1}`)
@@ -887,7 +969,11 @@ describe('Workbench', () => {
     fireEvent.keyDown(screen.getByLabelText(/平面画布/), { key: 'Delete' })
     expect(container.querySelector('[data-item-id="island_table-1"]')).toBe(item)
     fireEvent.click(screen.getByRole('tab', { name: '空间' }))
-    expect(screen.getByRole('button', { name: '画隔板' })).toBeTruthy()
+    expect(
+      within(screen.getByRole('region', { name: '墙面基层' })).getByRole('button', {
+        name: '修改墙面',
+      }),
+    ).toBeTruthy()
   })
 
   it('puts history, models and space info in left tabs, opening the models in the plan stage', async () => {

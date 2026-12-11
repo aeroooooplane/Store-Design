@@ -14,7 +14,8 @@ import {
   checkAssetFit,
   WALL_ART_ID,
   fitBodyFootprints,
-  mToMm,
+  DEFAULT_WALL_BASE_FINISH,
+  wallBaseFinishAppearance,
   snapRotation,
   spaceAncestor,
   stageOf,
@@ -53,6 +54,7 @@ import {
 } from './editor-state.ts'
 import type { ModelPlacementClick } from './editor-state.ts'
 import { PlanView } from './PlanView.tsx'
+import { WallBaseList } from './WallBaseList.tsx'
 import { useHardscapeEdit, usePlanHardscape } from './hardscape-edit.tsx'
 import { EditorToolbar } from './plan-editor/EditorToolbar.tsx'
 import { EMPTY_LAYOUT } from './plan-editor/empty-layout.ts'
@@ -436,10 +438,10 @@ export function PlanEditor({
     <WorkbenchLayout
       left={left}
       spaceFixtures={
-        <section className="space-info-card">
+        <section className="space-info-card" aria-label="墙面基层">
           <header className="space-info-heading">
             <h3>
-              空心隔板 <small>{state.layout.fixtures?.length ?? 0} 件</small>
+              墙面基层 <small>{state.layout.fixtures?.length ?? 0} 件</small>
             </h3>
             <button
               type="button"
@@ -447,30 +449,34 @@ export function PlanEditor({
               className="fixture-draw-button"
               onClick={toggleFixtureDrawing}
             >
-              画隔板
+              修改墙面
             </button>
           </header>
           {state.layout.fixtures?.length ? (
-            <div className="space-fixture-list" aria-label="隔板列表">
-              {state.layout.fixtures.map((fixture, index) => (
-                <button
-                  type="button"
-                  key={fixture.id}
-                  aria-pressed={fixture.id === selectedFixture?.id}
-                  onClick={() => {
-                    select(fixture.id)
-                    canvasRef.current?.focus({ preventScroll: true })
-                  }}
-                >
-                  隔板 {String(index + 1).padStart(2, '0')}
-                  <small>
-                    {mToMm(fixture.w)} × {mToMm(fixture.d)} mm
-                  </small>
-                </button>
-              ))}
-            </div>
+            <WallBaseList
+              walls={state.layout.fixtures}
+              selectedId={selectedFixture?.id}
+              defaultFinish={DEFAULT_WALL_BASE_FINISH}
+              finishes={[
+                {
+                  value: 'matte_white_gypsum',
+                  name: '白色磨砂石膏板',
+                  color: wallBaseFinishAppearance(siStyle, 'matte_white_gypsum').color,
+                },
+                {
+                  value: 'si_aluminum',
+                  name: `${siStyle} ${siStyle === 'SI1.0' ? '灰色' : '黑色'}铝塑板`,
+                  color: wallBaseFinishAppearance(siStyle, 'si_aluminum').color,
+                },
+              ]}
+              onSelect={(id) => {
+                select(id)
+                canvasRef.current?.focus({ preventScroll: true })
+              }}
+              onFinishChange={(id, finish) => dispatch({ type: 'setFixtureFinish', id, finish })}
+            />
           ) : (
-            <p className="hint">暂无隔板</p>
+            <p className="hint">暂无墙面基层</p>
           )}
         </section>
       }
