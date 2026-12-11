@@ -28,6 +28,7 @@ import {
   customLogoAsset,
   changeLogoText,
   DEFAULT_LOGO_TEXT,
+  DEFAULT_WALL_BASE_FINISH,
   nextFixtureId,
   normalizeRotation,
   supportsModelArtwork,
@@ -43,6 +44,7 @@ import {
 import type {
   Asset,
   Fixture,
+  WallBaseFinish,
   FrontAxis,
   Installation,
   Layout,
@@ -161,6 +163,7 @@ export type EditorAction =
     }
   | { type: 'resizeFixture'; id: string; rect: Rect }
   | { type: 'turnFixture'; id: string; rotation: number }
+  | { type: 'setFixtureFinish'; id: string; finish: WallBaseFinish }
   /** Size, position or height from the properties panel. Pass null for a separate undo step. */
   | {
       type: 'updateFixture'
@@ -939,6 +942,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         w,
         d,
         h: roundM(action.space.height),
+        finish: DEFAULT_WALL_BASE_FINISH,
       }
       const fixtures = [...(state.layout.fixtures ?? []), fixture]
       return commit(state, withFixtures(state.layout, fixtures), null, { selectedId: fixture.id })
@@ -996,6 +1000,16 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         null,
       )
     }
+    case 'setFixtureFinish':
+      return changeFixture(
+        state,
+        action.id,
+        (fixture) =>
+          (fixture.finish ?? DEFAULT_WALL_BASE_FINISH) === action.finish
+            ? fixture
+            : { ...fixture, finish: action.finish },
+        null,
+      )
     case 'updateFixture':
       return changeFixture(
         state,

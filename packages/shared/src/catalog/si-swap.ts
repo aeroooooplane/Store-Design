@@ -2,7 +2,7 @@ import type { SiStyle } from '../enums.ts'
 import { facingAfter, rotationFacing } from '../planner/orientation.ts'
 import type { PlanDirection } from '../planner/orientation.ts'
 import type { Asset } from '../schemas/asset.ts'
-import { rotatedFootprint } from '../schemas/layout.ts'
+import { DEFAULT_WALL_BASE_FINISH, rotatedFootprint } from '../schemas/layout.ts'
 import type { Layout, LayoutItem, Rotation } from '../schemas/layout.ts'
 import { roundM } from '../units.ts'
 
@@ -205,9 +205,27 @@ export function nodeSiStyle(
   return node.siStyle ?? (node.layout ? layoutSi(node.layout) : null) ?? projectSi
 }
 
-/** The same props in the same places (to the millimetre): an untouched copy of a layout. */
+/** The same props and wall bases (to the millimetre): an untouched copy of a layout. */
 export function sameLayoutProps(a: Layout, b: Layout): boolean {
   if (a.items.length !== b.items.length) return false
+  const fixtures = a.fixtures ?? []
+  const otherFixtures = new Map((b.fixtures ?? []).map((fixture) => [fixture.id, fixture]))
+  if (fixtures.length !== otherFixtures.size) return false
+  const sameFixtures = fixtures.every((fixture) => {
+    const other = otherFixtures.get(fixture.id)
+    return (
+      !!other &&
+      other.kind === fixture.kind &&
+      (other.rotation ?? 0) === (fixture.rotation ?? 0) &&
+      (other.finish ?? DEFAULT_WALL_BASE_FINISH) === (fixture.finish ?? DEFAULT_WALL_BASE_FINISH) &&
+      Math.abs(other.cx - fixture.cx) <= 0.001 &&
+      Math.abs(other.cz - fixture.cz) <= 0.001 &&
+      Math.abs(other.w - fixture.w) <= 0.001 &&
+      Math.abs(other.d - fixture.d) <= 0.001 &&
+      Math.abs(other.h - fixture.h) <= 0.001
+    )
+  })
+  if (!sameFixtures) return false
   const byId = new Map(b.items.map((item) => [item.id, item]))
   return a.items.every((item) => {
     const other = byId.get(item.id)

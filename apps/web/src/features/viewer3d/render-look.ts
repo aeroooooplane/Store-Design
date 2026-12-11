@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mainEntrance } from '@store/shared'
+import { SI_WALL_BASE_APPEARANCE, mainEntrance, wallBaseFinishAppearance } from '@store/shared'
 import type { ShopType, SiStyle, Space } from '@store/shared'
 
 type FloorKind = SiStyle | 'island'
@@ -63,16 +63,7 @@ export const RENDER_LOOK = {
       roughness: 0.5,
     },
   },
-  walls: {
-    /** SI1.0 p.113/137: white micro-cement (万磊 WSZ-6201). */
-    'SI1.0': { color: '#e4dfd3', roughness: 0.85, metalness: 0 },
-    /** SI2.0 p.39–42: 星空灰 aluminium composite panels. */
-    'SI2.0': { color: '#48443f', roughness: 0.55, metalness: 0.2 },
-  },
-  /** SI1.0 PDF p.113–114: matte silver-grey metal, specified by physical sample (no HEX code).
-   * A light neutral silver approximation; structural micro-cement walls keep their own finish.
-   */
-  partition: { color: '#d4d6d7', roughness: 0.48, metalness: 0.45 },
+  walls: SI_WALL_BASE_APPEARANCE,
   /** Both island styles: 30 mm platform, 80 mm matte silver stainless cap (SI2 PDF p.142). */
   edging: { color: '#b3b3b3', metalness: 0.6, roughness: 0.45, width: 0.08, height: 0.03 },
   /** Props keep their own colours and textures; material names adjust the finish. */
@@ -91,6 +82,7 @@ export const RENDER_LOOK = {
 }
 
 export type RoomSurface = 'floor' | 'floorWhite' | 'wall' | 'partition' | 'edging'
+export type RoomMaterials = Record<RoomSurface | 'gypsum', THREE.MeshStandardMaterial>
 
 /** Island shops have their own floor whatever the SI style. */
 export function floorKind(siStyle: SiStyle, shopType: ShopType): FloorKind {
@@ -262,14 +254,9 @@ function floorTexture(spec: FloorSpec, layout: FloorLayout): THREE.Texture | nul
 }
 
 /** Room materials of the material look for one shop (the floor depends on its entrance). */
-export function roomMaterials(
-  siStyle: SiStyle,
-  shopType: ShopType,
-  space: Space,
-): Record<RoomSurface, THREE.MeshStandardMaterial> {
+export function roomMaterials(siStyle: SiStyle, shopType: ShopType, space: Space): RoomMaterials {
   const floor = RENDER_LOOK.floors[floorKind(siStyle, shopType)]
   const wall = RENDER_LOOK.walls[siStyle]
-  const partition = siStyle === 'SI1.0' ? RENDER_LOOK.partition : wall
   const layout = floorLayout(space, shopType)
   const map = floorTexture(floor, layout)
   const whiteMap = floorTexture(
@@ -288,12 +275,9 @@ export function roomMaterials(
       roughness: floor.roughness,
       metalness: 0,
     }),
-    wall: new THREE.MeshStandardMaterial({
-      color: wall.color,
-      roughness: wall.roughness,
-      metalness: wall.metalness,
-    }),
-    partition: new THREE.MeshStandardMaterial(partition),
+    wall: new THREE.MeshStandardMaterial(wall),
+    partition: new THREE.MeshStandardMaterial(wall),
+    gypsum: new THREE.MeshStandardMaterial(wallBaseFinishAppearance(siStyle, 'matte_white_gypsum')),
     edging: new THREE.MeshStandardMaterial({
       color: RENDER_LOOK.edging.color,
       roughness: RENDER_LOOK.edging.roughness,
@@ -302,7 +286,7 @@ export function roomMaterials(
   }
 }
 
-export function disposeRoomMaterials(materials: Record<RoomSurface, THREE.MeshStandardMaterial>) {
+export function disposeRoomMaterials(materials: RoomMaterials) {
   for (const material of Object.values(materials)) {
     material.map?.dispose()
     material.dispose()
