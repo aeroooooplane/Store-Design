@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Trash2, X } from 'lucide-react'
 import { mToMm, mmToM, normalizeRotation, roundM } from '@store/shared'
-import type { Fixture, WallBaseFinish } from '@store/shared'
+import type { Fixture, SiStyle, WallBaseFinish } from '@store/shared'
 import {
   HardscapeNumberField,
   HardscapeSection,
@@ -14,6 +14,7 @@ export type WallBaseDimensions = Pick<Fixture, 'w' | 'd' | 'h' | 'cx' | 'cz'>
 interface Props {
   fixture: Fixture
   label?: string | undefined
+  siStyle?: SiStyle | undefined
   editor: WallBaseOutlineEditor
   spaceHeight: number
   rotationPreview?: number | undefined
@@ -30,6 +31,7 @@ interface Props {
 export function WallBasePropertiesCard({
   fixture,
   label = '墙面基层',
+  siStyle,
   editor,
   spaceHeight,
   rotationPreview,
@@ -97,7 +99,12 @@ export function WallBasePropertiesCard({
           onCommit={(value) => onRotate(normalizeRotation(Number(value)))}
         />
       </HardscapeSection>
-      <WallBaseOutlineFields fixture={fixture} onFinish={onFinish} editor={editor} />
+      <WallBaseOutlineFields
+        fixture={fixture}
+        siStyle={siStyle}
+        onFinish={onFinish}
+        editor={editor}
+      />
       {problem && (
         <p className="wall-base-outline-error" role="alert">
           {problem}{' '}

@@ -158,6 +158,7 @@ export interface FixtureSnapRequest {
   front: FrontAxis | null
   reach: number
   normal?: Point | undefined
+  surface?: boolean | undefined
   targetId?: string | undefined
   adding?: boolean | undefined
   allowInset?: boolean | undefined
@@ -174,13 +175,14 @@ export function snapToFixtureOutline(
   items: readonly LayoutItem[],
   request: FixtureSnapRequest,
 ): FixtureMountPlacement | null {
-  const { point, front, reach, normal, targetId, adding, allowInset } = request
+  const { point, front, reach, normal, surface, targetId, adding, allowInset } = request
   const native = facingAfter(front && front !== 'any' ? front : '+Z', 0)
   let best: { gap: number; placement: FixtureMountPlacement } | null = null
   for (const fixture of fixtures) {
     if (!fixture.outline || (targetId && fixture.id !== targetId) || item.h > fixture.h) continue
     const polygon = fixtureOutline(fixture)
     const contact = !adding && fixtureContact(item, fixture, items)
+    const inside = surface && !normal && locatePoint(point, polygon) === 'inside'
     const faces = fixtureOutlineFaces(polygon)
     for (const face of faces) {
       if (normal && dot(face.outward, normal) < 0.95) continue
@@ -202,8 +204,12 @@ export function snapToFixtureOutline(
       const mount = canEmbed ? 'embedded' : 'wall'
       if (item.mount === 'embedded' && !allowInset && !canEmbed) continue
       const offset = ((canEmbed ? -1 : 1) * shape.depth) / 2
-      const gap = Math.hypot(centre - along, normal ? across : across - offset)
-      if (gap > reach + (normal ? 0 : shape.depth / 2) || (best && best.gap <= gap)) continue
+      const gap = surface || normal ? Math.abs(across) : Math.hypot(centre - along, across - offset)
+      if (
+        (!inside && gap > reach + (surface || normal ? 0 : shape.depth / 2)) ||
+        (best && best.gap <= gap)
+      )
+        continue
       const defaultBottom =
         fixture.h < 1.6 ? (fixture.h - item.h) / 2 : Math.min(2.4, fixture.h) - item.h
       const elevation = roundM(

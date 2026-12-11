@@ -1,5 +1,5 @@
-import { cross, edges, polygonArea, polygonInsidePolygon } from '../geometry/polygon.ts'
-import { fixtureOutline, fixtureOutlineTriangles } from './outline.ts'
+import { cross, distance, edges, polygonArea, polygonInsidePolygon } from '../geometry/polygon.ts'
+import { fixtureOutline, fixtureOutlineTriangles, snapFixtureVertex } from './outline.ts'
 import {
   obbCorners,
   obbInsidePolygon,
@@ -325,6 +325,17 @@ export function snapFixturePosition(
   targets: readonly FixtureSnapTarget[],
 ): Point {
   const { w, d, cx, cz } = fixture
+  if (fixture.outline) {
+    let best: { delta: Point; gap: number } | null = null
+    for (const vertex of fixtureOutline(fixture)) {
+      const target = snapFixtureVertex(vertex, targets, FIXTURE_SNAP_M)
+      if (target === vertex) continue
+      const gap = distance(vertex, target)
+      if (!best || gap < best.gap)
+        best = { delta: [target[0] - vertex[0], target[1] - vertex[1]], gap }
+    }
+    return best ? [roundM(cx + best.delta[0]), roundM(cz + best.delta[1])] : [cx, cz]
+  }
   const nearby = fixtureTargetsLocal(fixture, targets)
   const shift = (axis: 0 | 1, half: number, across: number) => {
     const offsets = [-half, half].flatMap((face) => {

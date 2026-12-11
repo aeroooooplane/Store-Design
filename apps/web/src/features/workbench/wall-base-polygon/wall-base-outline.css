@@ -1,4 +1,5 @@
 .wall-base-outline-edge {
+  outline: none;
   stroke: transparent;
   stroke-width: 10px;
   pointer-events: stroke;
@@ -13,6 +14,7 @@
 }
 
 .wall-base-outline-vertex {
+  outline: none;
   fill: var(--paper, #fff);
   stroke: var(--brand, #ffd200);
   stroke-width: 6px;

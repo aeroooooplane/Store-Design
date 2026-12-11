@@ -10,7 +10,6 @@ import {
   isDisplayPanel,
   wallArtSize,
   wallArtFromCorner,
-  fixtureSolids,
   frontCorners,
   itemElevation,
   itemMount,
@@ -43,18 +42,12 @@ import { disposeRoomMaterials, roomMaterials } from './render-look.ts'
 import type { RoomMaterials, RoomSurface } from './render-look.ts'
 import { aimSun, buildRoom } from './room-builder.ts'
 import { buildFacade3d } from './facade-3d.ts'
+import { fixtureSceneMeshes, fixtureSelectionLine, pickVisibleFixture } from './fixture-scene.ts'
 import { hitsVisibleFacade } from './facade-picking.ts'
 import { ceilingAngle } from './ceiling-direction.ts'
 import { buildCeiling } from './ceiling-3d.ts'
 import { islandEdgingGeometry } from './island-platform.ts'
-import {
-  disposeGeometry,
-  disposeTree,
-  placeholderBox,
-  prism,
-  surface,
-  toVec3,
-} from './scene-geometry.ts'
+import { disposeGeometry, disposeTree, placeholderBox, surface, toVec3 } from './scene-geometry.ts'
 import { signFaces, wallPicture } from './wall-picture.ts'
 import { displayPanelBody } from './display-panel-body.ts'
 import { modelArtworkFace } from './model-artwork.ts'
@@ -81,10 +74,12 @@ export interface ViewPose {
 /** White model, or the material look of the renders (same scene, other materials). */
 export type Look = 'white' | 'material'
 type ShotView = Pick<Camera, 'position' | 'target' | 'fovDeg'>
+type HardscapeHit = { kind: 'facade' | 'ceiling'; id?: never } | { kind: 'fixture'; id: string }
 
 export interface SceneHandlers {
   onSelectFacade?: (() => void) | undefined
   onSelectCeiling?: (() => void) | undefined
+  onSelectFixture?: ((id: string) => void) | undefined
   onSelect: (itemId: string | null) => void
   onFloorPlace?: ((point: Point | null, gesture?: { snap: boolean }) => void) | undefined
   /**
@@ -188,6 +183,7 @@ export class WhiteScene {
   private readonly props = new THREE.Group()
   /** 空心隔板: boxes in the wall material. */
   private readonly fixtures = new THREE.Group()
+  private fixtureDefinitions: readonly Fixture[] = []
   private readonly marks = new THREE.Group()
   /** Hit boxes of the props; picking tests these, not the models. */
   private readonly hits = new THREE.Group()
@@ -206,7 +202,7 @@ export class WhiteScene {
     pointerId: number
     x: number
     y: number
-    kind: 'facade' | 'ceiling'
+    hit: HardscapeHit
   } | null = null
   /** A LOGO corner being dragged: the LOGO when the drag began and the plane of its front. */
   private cornerDrag: {
@@ -687,24 +683,8 @@ export class WhiteScene {
   setFixtures(fixtures: readonly Fixture[], items: readonly LayoutItem[]) {
     this.fixtures.children.forEach(disposeGeometry)
     this.fixtures.clear()
-    const solids = fixtures.flatMap((fixture) =>
-      fixtureSolids(fixture, items).map((solid) => ({ ...solid, finish: fixture.finish })),
-    )
-    for (const { rect, polygon, bottom, top, finish } of solids) {
-      const h = top - bottom
-      const geometry = polygon
-        ? prism(polygon, bottom, h)
-        : new THREE.BoxGeometry(rect.maxX - rect.minX, h, rect.maxZ - rect.minZ)
-      if (!polygon) {
-        geometry.translate((rect.minX + rect.maxX) / 2, bottom + h / 2, (rect.minZ + rect.maxZ) / 2)
-      }
-      const box = new THREE.Mesh(geometry, this.roomWhite)
-      box.castShadow = true
-      box.receiveShadow = true
-      box.userData['surface'] = 'partition' satisfies RoomSurface
-      box.userData['wallBaseFinish'] = finish
-      this.fixtures.add(box)
-    }
+    this.fixtureDefinitions = fixtures
+    for (const mesh of fixtureSceneMeshes(fixtures, items, this.roomWhite)) this.fixtures.add(mesh)
     this.paintRoom()
     this.sceneChanged()
   }
@@ -714,6 +694,8 @@ export class WhiteScene {
     this.marks.children.forEach(disposeTree)
     this.marks.clear()
     this.ring = null
+    const selectedFixture = this.fixtureDefinitions.find((fixture) => fixture.id === selectedId)
+    if (selectedFixture) this.marks.add(fixtureSelectionLine(selectedFixture))
     for (const { item, model } of this.items.values()) {
       const selected = item.id === selectedId
       // The selected LOGO shows grips on the corners of its front: drag one to resize.
@@ -1276,20 +1258,27 @@ export class WhiteScene {
     return true
   }
 
-  private hardscapeAt(event: PointerEvent) {
+  private hardscapeAt(event: PointerEvent): HardscapeHit | null {
     const ray = this.ray(event)
     const blockers = [this.room, this.fixtures, this.hits]
     if (
       this.handlers?.onSelectCeiling &&
       hitsVisibleFacade(ray, this.ceiling, [...blockers, this.facade])
     )
-      return 'ceiling'
+      return { kind: 'ceiling' }
     if (
       this.handlers?.onSelectFacade &&
       hitsVisibleFacade(ray, this.facade, [...blockers, this.ceiling])
     )
-      return 'facade'
-    return null
+      return { kind: 'facade' }
+    if (!this.handlers?.onSelectFixture) return null
+    const id = pickVisibleFixture(ray, this.fixtures, [
+      this.room,
+      this.facade,
+      this.ceiling,
+      this.hits,
+    ])
+    return id ? { kind: 'fixture', id } : null
   }
 
   private hardscapeClickDistance(event: PointerEvent) {
@@ -1309,10 +1298,10 @@ export class WhiteScene {
     }
     if (this.startResize(event)) return
     if (this.startTurn(event)) return
-    const kind = event.isPrimary ? this.hardscapeAt(event) : null
-    if (kind) {
+    const hit = event.isPrimary ? this.hardscapeAt(event) : null
+    if (hit) {
       // Keep OrbitControls active so dragging from the shell still orbits.
-      this.hardscapePress = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, kind }
+      this.hardscapePress = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, hit }
       return
     }
     const placed = this.pick(event)
@@ -1398,12 +1387,15 @@ export class WhiteScene {
   }
 
   private readonly onPointerUp = (event: PointerEvent) => {
-    const kind = this.hardscapeClickDistance(event) <= 5 ? this.hardscapePress?.kind : undefined
+    const press = this.hardscapeClickDistance(event) <= 5 ? this.hardscapePress?.hit : undefined
     this.hardscapePress = null
     this.endDrag()
-    if (!kind || this.hardscapeAt(event) !== kind) return
-    if (kind === 'ceiling') this.handlers?.onSelectCeiling?.()
-    else this.handlers?.onSelectFacade?.()
+    if (!press) return
+    const hit = this.hardscapeAt(event)
+    if (hit?.kind !== press.kind || hit.id !== press.id) return
+    if (hit.kind === 'ceiling') this.handlers?.onSelectCeiling?.()
+    else if (hit.kind === 'facade') this.handlers?.onSelectFacade?.()
+    else if (hit.id) this.handlers?.onSelectFixture?.(hit.id)
   }
 
   private readonly onPointerCancel = () => {

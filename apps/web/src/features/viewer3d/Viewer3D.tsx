@@ -124,7 +124,9 @@ function visibleWallAt(
   if (Math.hypot(normal.x, normal.z) < 0.5) normal.copy(ray.ray.direction).negate()
   normal.y = 0
   normal.normalize()
+  const fixtureId: unknown = hit.object.userData['fixtureId']
   return {
+    ...(typeof fixtureId === 'string' ? { fixtureId } : {}),
     point: [hit.point.x, hit.point.z],
     normal: [normal.x, normal.z],
     ...(hit.object.userData['facadePlacement'] ? { onFacade: true, height: hit.point.y } : {}),
@@ -170,6 +172,7 @@ interface Viewer3DProps {
   onSelect: (itemId: string | null) => void
   onSelectFacade?: SceneHandlers['onSelectFacade'] | undefined
   onSelectCeiling?: SceneHandlers['onSelectCeiling'] | undefined
+  onSelectFixture?: SceneHandlers['onSelectFixture'] | undefined
   /** Leave out for a read-only view: props can be selected but not dragged. */
   onMove?:
     | ((itemId: string, cx: number, cz: number, gesture: { group: string; snap: boolean }) => void)
@@ -213,6 +216,7 @@ export function Viewer3D({
   onSelect,
   onSelectFacade,
   onSelectCeiling,
+  onSelectFixture,
   onMove,
   onResize,
   onRotate,
@@ -299,12 +303,22 @@ export function Viewer3D({
       onSelect,
       onSelectFacade,
       onSelectCeiling,
+      onSelectFixture,
       onMove,
       onResize,
       onRotate,
       onFloorPlace,
     })
-  }, [onSelect, onSelectFacade, onSelectCeiling, onMove, onResize, onRotate, onFloorPlace])
+  }, [
+    onSelect,
+    onSelectFacade,
+    onSelectCeiling,
+    onSelectFixture,
+    onMove,
+    onResize,
+    onRotate,
+    onFloorPlace,
+  ])
 
   // Set the correct SI before building the room so the default SI's floor is never painted first.
   useEffect(() => {

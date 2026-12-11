@@ -1,4 +1,4 @@
-import type { Fixture, Point, WallBaseFinish } from '@store/shared'
+import type { Fixture, Point, SiStyle, WallBaseFinish } from '@store/shared'
 import { DEFAULT_WALL_BASE_FINISH, mToMm, mmToM } from '@store/shared'
 import type { OutlineSelection } from './WallBaseOutlineLayer.tsx'
 import {
@@ -20,10 +20,12 @@ export interface WallBaseOutlineEditor {
 
 export function WallBaseOutlineFields({
   fixture,
+  siStyle,
   onFinish,
   editor,
 }: {
   fixture: Fixture
+  siStyle?: SiStyle | undefined
   onFinish: (finish: WallBaseFinish) => void
   editor: WallBaseOutlineEditor
 }) {
@@ -41,7 +43,9 @@ export function WallBaseOutlineFields({
           )
         }
       >
-        <option value="si_aluminum">SI 铝塑板</option>
+        <option value="si_aluminum">
+          {siStyle ? `${siStyle} ${siStyle === 'SI1.0' ? '灰色' : '黑色'}铝塑板` : 'SI 铝塑板'}
+        </option>
         <option value="matte_white_gypsum">白色磨砂石膏板</option>
       </HardscapeSelectField>
       <div className="wall-base-outline-actions">

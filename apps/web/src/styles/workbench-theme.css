@@ -249,7 +249,7 @@
     fill: var(--paper);
   }
 
-  & .plan-fixture.selected rect {
+  & .plan-fixture.selected .plan-fixture-shape {
     fill: #504328;
     stroke: #ffd86f;
   }
