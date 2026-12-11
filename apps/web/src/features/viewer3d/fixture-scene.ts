@@ -34,7 +34,7 @@ export function fixtureSceneMeshes(
 
 function meshes(root: THREE.Object3D) {
   root.updateWorldMatrix(true, true)
-  const visible: THREE.Mesh[] = []
+  const visible: THREE.Object3D[] = []
   root.traverseVisible((object) => {
     if (object instanceof THREE.Mesh) visible.push(object)
   })
