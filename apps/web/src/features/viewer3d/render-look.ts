@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { wallMetalMaterial } from './wall-base-material.ts'
 import { SI_WALL_BASE_APPEARANCE, mainEntrance, wallBaseFinishAppearance } from '@store/shared'
 import type { ShopType, SiStyle, Space } from '@store/shared'
 
@@ -256,7 +257,6 @@ function floorTexture(spec: FloorSpec, layout: FloorLayout): THREE.Texture | nul
 /** Room materials of the material look for one shop (the floor depends on its entrance). */
 export function roomMaterials(siStyle: SiStyle, shopType: ShopType, space: Space): RoomMaterials {
   const floor = RENDER_LOOK.floors[floorKind(siStyle, shopType)]
-  const wall = RENDER_LOOK.walls[siStyle]
   const layout = floorLayout(space, shopType)
   const map = floorTexture(floor, layout)
   const whiteMap = floorTexture(
@@ -275,8 +275,8 @@ export function roomMaterials(siStyle: SiStyle, shopType: ShopType, space: Space
       roughness: floor.roughness,
       metalness: 0,
     }),
-    wall: new THREE.MeshStandardMaterial(wall),
-    partition: new THREE.MeshStandardMaterial(wall),
+    wall: wallMetalMaterial(siStyle),
+    partition: wallMetalMaterial(siStyle),
     gypsum: new THREE.MeshStandardMaterial(wallBaseFinishAppearance(siStyle, 'matte_white_gypsum')),
     edging: new THREE.MeshStandardMaterial({
       color: RENDER_LOOK.edging.color,

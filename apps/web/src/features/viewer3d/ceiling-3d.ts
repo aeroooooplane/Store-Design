@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { edges, wallBaseFinishAppearance } from '@store/shared'
+import { edges } from '@store/shared'
+import { wallMetalMaterial } from './wall-base-material.ts'
 import type { LayoutItem, Point, ShopType, SiStyle, Space } from '@store/shared'
 import { ceilingCap } from './ceiling-cap.ts'
 import { ceilingAngle } from './ceiling-direction.ts'
@@ -81,10 +82,7 @@ export function buildCeiling(
     const { cover, rim } = ceilingCap(space, shop, facadeVisible)
     const addCap = (outline: typeof cover, bottom: number, height: number) => {
       for (const { polygon, holes } of outline) {
-        const cap = new THREE.Mesh(
-          prism(polygon, bottom, height, holes),
-          new THREE.MeshStandardMaterial(wallBaseFinishAppearance(si)),
-        )
+        const cap = new THREE.Mesh(prism(polygon, bottom, height, holes), wallMetalMaterial(si))
         cap.userData['ceilingFinish'] = 'cap'
         group.add(cap)
       }
