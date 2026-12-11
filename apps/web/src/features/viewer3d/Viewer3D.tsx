@@ -169,6 +169,7 @@ interface Viewer3DProps {
   market?: Market | undefined
   onSelect: (itemId: string | null) => void
   onSelectFacade?: SceneHandlers['onSelectFacade'] | undefined
+  onSelectCeiling?: SceneHandlers['onSelectCeiling'] | undefined
   /** Leave out for a read-only view: props can be selected but not dragged. */
   onMove?:
     | ((itemId: string, cx: number, cz: number, gesture: { group: string; snap: boolean }) => void)
@@ -211,6 +212,7 @@ export function Viewer3D({
   market = 'domestic',
   onSelect,
   onSelectFacade,
+  onSelectCeiling,
   onMove,
   onResize,
   onRotate,
@@ -239,6 +241,7 @@ export function Viewer3D({
   const previewCeiling = effectiveCeiling(previewSpace, shopType, siStyle)
   const ceilingVisible = wantsCeiling && previewCeiling !== 'none'
   const ceilingSpace =
+    previewSpace.facade === space.facade &&
     previewSpace.ceilingLayout === space.ceilingLayout &&
     previewCeiling === effectiveCeiling(space, shopType, siStyle)
       ? space
@@ -295,12 +298,13 @@ export function Viewer3D({
     sceneRef.current?.setHandlers({
       onSelect,
       onSelectFacade,
+      onSelectCeiling,
       onMove,
       onResize,
       onRotate,
       onFloorPlace,
     })
-  }, [onSelect, onSelectFacade, onMove, onResize, onRotate, onFloorPlace])
+  }, [onSelect, onSelectFacade, onSelectCeiling, onMove, onResize, onRotate, onFloorPlace])
 
   // Set the correct SI before building the room so the default SI's floor is never painted first.
   useEffect(() => {
@@ -342,8 +346,15 @@ export function Viewer3D({
   }, [facadeVisible])
 
   useEffect(() => {
-    sceneRef.current?.setCeiling(ceilingSpace, shopType, siStyle, ceilingVisible)
-  }, [ceilingSpace, shopType, siStyle, ceilingVisible])
+    sceneRef.current?.setCeiling(
+      ceilingSpace,
+      shopType,
+      siStyle,
+      ceilingVisible,
+      layout.items,
+      facadeVisible,
+    )
+  }, [ceilingSpace, shopType, siStyle, ceilingVisible, layout.items, facadeVisible])
 
   useEffect(() => {
     let active = true

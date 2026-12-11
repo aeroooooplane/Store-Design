@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Box3 } from 'three'
+import { Box3, Group, Raycaster, Vector3 } from 'three'
 import {
   distanceToBoundary,
   effectiveCeiling,
@@ -8,9 +8,12 @@ import {
   recommendedCeiling,
   SpaceSchema,
 } from '@store/shared'
-import type { Facade, Space } from '@store/shared'
+import type { Facade, LayoutItem, Space } from '@store/shared'
 import { ceilingModel } from './ceiling-geometry.ts'
 import { buildCeiling } from './ceiling-3d.ts'
+import { ceilingAngle } from './ceiling-direction.ts'
+import { ceilingCap } from './ceiling-cap.ts'
+import { hitsVisibleFacade } from './facade-picking.ts'
 
 const room = rectangleSpace(8, 6, 3.2)
 const fascia: Facade = {
@@ -42,7 +45,7 @@ describe('SI ceilings', () => {
     expect(effectiveCeiling({ ...room, ceiling: 'frame' }, 'zone', 'SI2.0')).toBe('none')
   })
 
-  it('uses equal SI1.0 film panels and 200 mm walls and slots', () => {
+  it('centres equal middle SI1.0 panels and trims both sides with 200 mm slots', () => {
     const model = ceilingModel(room, 'side_hall', 'SI1.0')
     const intervals = model.parts
       .filter((part) => part.finish === 'film')
@@ -55,12 +58,12 @@ describe('SI ceilings', () => {
     expect(intervals[0]?.[0]).toBeCloseTo(0.2)
     expect(intervals.at(-1)?.[1]).toBeCloseTo(7.8)
     intervals.forEach(([a, b], index) => {
-      expect(b! - a!).toBeCloseTo(1.36)
+      expect(b! - a!).toBeCloseTo(index === 0 || index === 4 ? 1.1152 : 1.5232)
       if (index > 0) expect(a! - intervals[index - 1]![1]!).toBeCloseTo(0.2)
     })
   })
 
-  it('persists direction and divides the usable width into the specified equal membranes', () => {
+  it('persists direction and keeps both edge panels symmetric for the selected count', () => {
     const space = SpaceSchema.parse({
       ...room,
       ceilingLayout: { direction: 'parallel', filmPanelCount: 4 },
@@ -78,7 +81,7 @@ describe('SI ceilings', () => {
     expect(intervals[0]![0]).toBeCloseTo(0.2)
     expect(intervals[3]![1]).toBeCloseTo(5.8)
     for (const [index, [low, high]] of intervals.entries()) {
-      expect(high - low).toBeCloseTo(1.25)
+      expect(high - low).toBeCloseTo(index === 0 || index === 3 ? 1.1 : 1.4)
       if (index) expect(low - intervals[index - 1]![1]).toBeCloseTo(0.2)
     }
   })
@@ -196,4 +199,68 @@ describe('SI ceilings', () => {
     }
     expect(ceilingModel(room, 'zone', 'SI2.0').parts).toHaveLength(0)
   })
+})
+
+describe('ceiling angle and external cap', () => {
+  it('uses the central table long axis, with a manual angle overriding it and old directions kept', () => {
+    const table: LayoutItem = {
+      id: 'central',
+      assetId: null,
+      function: 'island_table',
+      name: '中岛桌',
+      cx: 4,
+      cz: 3,
+      rotation: 30,
+      w: 1,
+      d: 1.8,
+      h: 0.9,
+      placeholder: false,
+      locked: false,
+    }
+    expect(ceilingAngle(room, [{ ...table, id: 'other', cx: 2, rotation: 0 }, table])).toBeCloseTo(
+      120,
+    )
+    expect(ceilingAngle({ ...room, ceilingLayout: { angle: 16 } }, [table])).toBe(16)
+    expect(ceilingAngle({ ...room, ceilingLayout: { direction: 'parallel' } }, [table])).toBe(0)
+  })
+
+  it.each(['film', 'linear'] as const)(
+    'caps %s in the SI finish and follows the facade depth',
+    (kind) => {
+      const deep = { ...room, ceiling: kind, facade: { ...fascia, thickness: 0.5 } }
+      const shallow = { ...deep, facade: { ...fascia, thickness: 0.2 } }
+      const reach = (s: Space, shown: boolean) =>
+        Math.max(
+          ...ceilingCap(s, 'side_hall', shown).cover.flatMap(({ polygon }) =>
+            polygon.map(([, z]) => z),
+          ),
+        )
+      expect(reach(shallow, true)).toBeCloseTo(6.2)
+      expect(reach(deep, true)).toBeCloseTo(6.5)
+      expect(reach(deep, false)).toBeCloseTo(6)
+      for (const si of ['SI1.0', 'SI2.0'] as const) {
+        const cap = buildCeiling(deep, 'side_hall', si).children.filter(
+          (object) => object.userData['ceilingFinish'] === 'cap',
+        )
+        expect(cap.length).toBeGreaterThan(0)
+        expect(cap.every((mesh) => new Box3().setFromObject(mesh).max.y > room.height)).toBe(true)
+      }
+    },
+  )
+})
+
+it('picks the roof on its extended flange and keeps it out of hit testing when hidden', () => {
+  const ceiling = buildCeiling(
+    {
+      ...room,
+      ceiling: 'film',
+      facade: { ...fascia, thickness: 0.5 },
+    },
+    'side_hall',
+    'SI1.0',
+  )
+  const ray = new Raycaster(new Vector3(4.2, 6, 6.4), new Vector3(0, -1, 0))
+  expect(hitsVisibleFacade(ray, ceiling, [new Group()])).toBe(true)
+  ceiling.visible = false
+  expect(hitsVisibleFacade(ray, ceiling, [])).toBe(false)
 })

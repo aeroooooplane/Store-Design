@@ -133,7 +133,7 @@ export function FacadeNumber({
       {label}
       <CommitInput
         inputMode="numeric"
-        step={1}
+        step={10}
         value={value}
         placeholder={placeholder}
         allowEmpty

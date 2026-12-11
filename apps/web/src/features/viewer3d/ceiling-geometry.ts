@@ -5,14 +5,13 @@ import {
   edges,
   isSimplePolygon,
   effectiveCeiling,
-  mainEntrance,
   locatePoint,
   polygonInsidePolygon,
-  sceneFrame,
   signedArea,
   subtractPlanRegions,
 } from '@store/shared'
-import type { Point, ShopType, SiStyle, Space } from '@store/shared'
+import type { LayoutItem, Point, ShopType, SiStyle, Space } from '@store/shared'
+import { ceilingAngle } from './ceiling-direction.ts'
 
 const FILM_GAP = 0.2
 const TRACK_WIDTH = 0.055
@@ -36,24 +35,10 @@ const rect = (x0: number, z0: number, x1: number, z1: number): Point[] => [
   [x0, z1],
 ]
 
-function axes(space: Space) {
-  const first = mainEntrance(space)
-  const longest = first
-    ? undefined
-    : edges(space.boundary).reduce<[Point, Point] | undefined>(
-        (best, edge) => (!best || distance(...edge) > distance(...best) ? edge : best),
-        undefined,
-      )
-  const frame = longest
-    ? sceneFrame({
-        ...space,
-        entrances: [{ kind: 'main', a: [...longest[0]], b: [...longest[1]] }],
-      })
-    : sceneFrame(space)
-  // Ceiling panels and tracks run along local Z. The original direction is perpendicular to the entry.
-  const parallel = space.ceilingLayout?.direction === 'parallel'
-  const right: Point = parallel ? [-frame.front[0], -frame.front[1]] : frame.right
-  const front = parallel ? frame.right : frame.front
+function axes(angle: number) {
+  const radians = (angle * Math.PI) / 180
+  const front: Point = [Math.cos(radians), Math.sin(radians)]
+  const right: Point = [front[1], -front[0]]
   const local = (point: Point): Point => [dot(point, right), dot(point, front)]
   const world = ([x, z]: Point): Point => [x * right[0] + z * front[0], x * right[1] + z * front[1]]
   return { local, world, front, right }
@@ -301,45 +286,52 @@ function filmPanels(
   const { minX, maxX, minZ, maxZ } = bounds(ring)
   const width = maxX - minX - 2 * FILM_GAP
   if (width <= 0) return []
-  const minCount = Math.max(1, Math.ceil((width + FILM_GAP) / (1.8 + FILM_GAP) - EPS))
-  const maxCount = Math.max(1, Math.floor((width + FILM_GAP) / (1 + FILM_GAP) + EPS))
+  // SI1 specifies 1000–1800 mm. SI2 specifies equal central modules and the gap,
+  // but gives no fixed module width. Retain the 1400 mm preview target.
+  const minCount = Math.ceil((width + FILM_GAP) / (1.8 + FILM_GAP) - EPS)
+  const maxCount = Math.floor((width + FILM_GAP) / (1 + FILM_GAP) + EPS)
   const ideal = Math.round((width + FILM_GAP) / (1.4 + FILM_GAP))
   const count =
     requestedCount ?? Math.min(100, Math.max(1, Math.min(maxCount, Math.max(minCount, ideal))))
-  const equalPane = (width - FILM_GAP * (count - 1)) / count
-  if (equalPane < EPS) return []
-  const pane = requestedCount === undefined && si === 'SI1.0' ? Math.min(1.8, equalPane) : equalPane
-  const extra = Math.max(0, (width - count * pane - (count - 1) * FILM_GAP) / 2)
-  const first = minX + FILM_GAP + extra
+  const clear = width - FILM_GAP * (count - 1)
+  if (clear <= EPS) return []
+  const average = clear / count
+  // Distribute the residual equally to both sides of the shop centre line, keeping
+  // all central bays equal and the 200 mm slots intact, including at rotated walls.
+  const centreWidth =
+    count > 2 && average > 1
+      ? Math.min(
+          average * 1.12,
+          si === 'SI1.0' ? Math.max(average, 1.8) : Infinity,
+          (clear - 2) / (count - 2),
+        )
+      : average
+  const edgeWidth = (clear - Math.max(0, count - 2) * centreWidth) / Math.min(2, count)
+  const first = minX + FILM_GAP
+  const interval = (i: number): [number, number] => {
+    const start = i === 0 ? first : first + edgeWidth + (i - 1) * centreWidth + i * FILM_GAP
+    return [start, start + (i === 0 || i === count - 1 ? edgeWidth : centreWidth)]
+  }
+  const intervals = Array.from({ length: count }, (_, i) => interval(i))
   if (box)
     return maxZ - minZ > 2 * FILM_GAP
-      ? Array.from({ length: count }, (_, i) => {
-          const start = first + i * (pane + FILM_GAP)
-          return rect(start, minZ + FILM_GAP, start + pane, maxZ - FILM_GAP)
-        })
+      ? intervals.map(([start, end]) => rect(start, minZ + FILM_GAP, end, maxZ - FILM_GAP))
       : []
   if (convex(ring)) {
     const inner = convexInset(ring, FILM_GAP)[0]
     if (!inner) return []
-    return Array.from({ length: count }, (_, i) => {
-      const start = first + i * (pane + FILM_GAP)
-      return clip(
-        clip(inner, ([x]) => x - start),
-        ([x]) => start + pane - x,
+    return intervals
+      .map(([start, end]) =>
+        clip(
+          clip(inner, ([x]) => x - start),
+          ([x]) => end - x,
+        ),
       )
-    }).filter((part) => part.length >= 3 && Math.abs(signedArea(part)) > EPS)
+      .filter((part) => part.length >= 3 && Math.abs(signedArea(part)) > EPS)
   }
-  const slots: Point[][] = []
-  if (extra > EPS) {
-    slots.push(
-      rect(minX - 1, minZ - 1, first, maxZ + 1),
-      rect(maxX - FILM_GAP - extra, minZ - 1, maxX + 1, maxZ + 1),
-    )
-  }
-  for (let i = 1; i < count; i++) {
-    const start = first + (i - 1) * (pane + FILM_GAP) + pane
-    slots.push(rect(start, minZ - 1, start + FILM_GAP, maxZ + 1))
-  }
+  const slots = intervals
+    .slice(1)
+    .map(([start]) => rect(start - FILM_GAP, minZ - 1, start, maxZ + 1))
   return cutCeiling(ring, (contour, clearance) => [
     ...edgeSetbacks(contour, FILM_GAP + clearance),
     ...slots,
@@ -357,12 +349,17 @@ function trackPositions(min: number, max: number) {
   )
 }
 
-export function ceilingModel(space: Space, shop: ShopType, si: SiStyle) {
+export function ceilingModel(
+  space: Space,
+  shop: ShopType,
+  si: SiStyle,
+  items: readonly LayoutItem[] = [],
+) {
   const kind = effectiveCeiling(space, shop, si)
   const parts: Part[] = []
   const dots: { point: Point; y: number }[] = []
   if (kind === 'none') return { kind, parts, dots }
-  const { local, world } = axes(space)
+  const { local, world } = axes(ceilingAngle(space, items))
   const ring = space.boundary.map(local)
   const box = rectangular(ring)
   const { minX, maxX, minZ, maxZ } = box ?? bounds(ring)

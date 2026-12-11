@@ -90,3 +90,20 @@ it('accepts ceiling fields without adding domain defaults and disappears when de
   h.rerender(<div />)
   expect(screen.queryByRole('region')).toBeNull()
 })
+
+it.each([
+  ['mm', 10],
+  ['m', 0.01],
+  ['份', 1],
+  ['°', 1],
+] as const)('steps %s in its own unit without committing early', (unit, step) => {
+  const commit = vi.fn()
+  render(<HardscapeNumberField label="参数" unit={unit} value={100} step={1} onCommit={commit} />)
+  const field = screen.getByRole<HTMLInputElement>('spinbutton')
+  field.focus()
+  fireEvent.keyDown(field, { key: 'ArrowUp' })
+  expect(field.valueAsNumber).toBeCloseTo(100 + step)
+  expect(commit).not.toHaveBeenCalled()
+  fireEvent.keyDown(field, { key: 'Enter' })
+  expect(commit).toHaveBeenCalledExactlyOnceWith(String(100 + step))
+})

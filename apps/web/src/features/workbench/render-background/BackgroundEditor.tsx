@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { CommitInput } from '../../../components/CommitInput.tsx'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { BackgroundPoint, RenderBackground } from '@store/shared'
 import { backgroundPhotoMatrix } from '../../viewer3d/background-composite.ts'
@@ -46,51 +47,16 @@ function Numeric({
   disabled: boolean
   onChange: (value: number) => void
 }) {
-  const [text, setText] = useState(String(value))
-  const [active, setActive] = useState(false)
-  const cancelled = useRef(false)
-  const initialText = useRef(String(Math.round(value * 100) / 100))
-  const displayed = active ? text : String(Math.round(value * 100) / 100)
-  const commit = () => {
-    const n = Number(text)
-    if (
-      !cancelled.current &&
-      text !== initialText.current &&
-      text.trim() &&
-      Number.isFinite(n) &&
-      n >= min &&
-      n <= max
-    )
-      onChange(n)
-    cancelled.current = false
-    setActive(false)
-  }
   return (
     <label className="background-number">
       {label}
-      <input
-        type="number"
-        value={displayed}
+      <CommitInput
+        value={Number(value.toFixed(2))}
         min={min}
         max={max}
-        step="0.1"
+        step={0.1}
         disabled={disabled}
-        onFocus={() => {
-          initialText.current = String(Math.round(value * 100) / 100)
-          setText(initialText.current)
-          setActive(true)
-        }}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur()
-          if (e.key === 'Escape') {
-            cancelled.current = true
-            setText(String(value))
-            setActive(false)
-            e.currentTarget.blur()
-          }
-        }}
+        onCommit={(next) => onChange(Number(next))}
       />
     </label>
   )

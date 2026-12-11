@@ -602,6 +602,7 @@ export function FineGeometryPanel({
                           <label key={selected + axis}>
                             外框{axis === 'w' ? '宽' : '深'}（毫米）
                             <CommitInput
+                              step={10}
                               aria-label={'对象' + (axis === 'w' ? '宽' : '深')}
                               key={selected + axis}
                               value={Math.round(
@@ -629,6 +630,7 @@ export function FineGeometryPanel({
                         道具高度（毫米）
                         <CommitInput
                           key={selected}
+                          step={10}
                           aria-label="对象高度"
                           value={object.heightMm}
                           allowEmpty
@@ -643,6 +645,7 @@ export function FineGeometryPanel({
                   <label>
                     空间层高（毫米）
                     <CommitInput
+                      step={10}
                       aria-label="空间层高"
                       value={draft.heightMm}
                       allowEmpty
