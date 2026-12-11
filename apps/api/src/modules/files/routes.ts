@@ -10,6 +10,7 @@ import { AppError, notFound } from '../../lib/app-error.ts'
 import { isLfsPointer, resolveStoredFile } from '../../lib/storage.ts'
 import { THUMBNAIL_WIDTHS, canThumbnail, thumbnail } from '../../lib/thumbnails.ts'
 import type { StorageRoots, StorageRootName } from '../../lib/storage.ts'
+import { findPublishedCaseFile } from './published-cases.ts'
 
 // Kept for modules that still import the address from here (deliveries).
 export { fileUrl } from '../../lib/file-url.ts'
@@ -44,10 +45,11 @@ export const fileRoutes: FastifyPluginAsyncZod<{ db: Database; roots: StorageRoo
     },
     async (request, reply) => {
       authorize(request.ctx.actor, 'file:read')
-      const [row] = await db
+      const [registered] = await db
         .select()
         .from(schema.storedFiles)
         .where(eq(schema.storedFiles.id, request.params.fileId))
+      const row = registered ?? (await findPublishedCaseFile(roots, request.params.fileId))
       if (!row) throw notFound('文件')
       const { file, bytes } = await resolveStoredFile(
         roots,
