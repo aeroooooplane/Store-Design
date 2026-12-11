@@ -869,6 +869,7 @@ function StagePreview({
                   market={project.market}
                   onSelect={() => undefined}
                   onSelectFacade={hardscape ? () => hardscape.select('facade') : undefined}
+                  onSelectCeiling={hardscape ? () => hardscape.select('ceiling') : undefined}
                   title={`${node.name} 三维预览`}
                 />
               </Suspense>

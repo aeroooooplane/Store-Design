@@ -1,7 +1,9 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { edges } from '@store/shared'
-import type { Point, ShopType, SiStyle, Space } from '@store/shared'
+import { edges, wallBaseFinishAppearance } from '@store/shared'
+import type { LayoutItem, Point, ShopType, SiStyle, Space } from '@store/shared'
+import { ceilingCap } from './ceiling-cap.ts'
+import { ceilingAngle } from './ceiling-direction.ts'
 import { ceilingModel } from './ceiling-geometry.ts'
 import type { CeilingFinish } from './ceiling-geometry.ts'
 import { prism } from './scene-geometry.ts'
@@ -46,22 +48,50 @@ function filmLining(polygon: readonly Point[], bottom: number, height: number) {
   return geometry
 }
 
-const modelCache = new WeakMap<Space, Map<string, ReturnType<typeof ceilingModel>>>()
+const modelCache = new WeakMap<
+  Space,
+  Map<string, { angle: number; model: ReturnType<typeof ceilingModel> }>
+>()
 
-export function buildCeiling(space: Space, shop: ShopType, si: SiStyle) {
+export function buildCeiling(
+  space: Space,
+  shop: ShopType,
+  si: SiStyle,
+  items: readonly LayoutItem[] = [],
+  facadeVisible = true,
+) {
   let options = modelCache.get(space)
   if (!options) {
     options = new Map()
     modelCache.set(space, options)
   }
+  const angle = ceilingAngle(space, items)
   const key = shop + ':' + si
   const cached = options.get(key)
-  const model = cached ?? ceilingModel(space, shop, si)
-  if (!cached) options.set(key, model)
+  const model = cached?.angle === angle ? cached.model : ceilingModel(space, shop, si, items)
+  if (cached?.angle !== angle) options.set(key, { angle, model })
   const { kind, parts, dots } = model
   const group = new THREE.Group()
   group.name = '天花'
   group.userData['ceilingKind'] = kind
+  if (kind === 'film' || kind === 'linear') {
+    // Wrap the exposed edge above the walls instead of exposing the construction
+    // surface from the shop's underside. Use the same SI finish as the façade.
+    const thickness = kind === 'film' ? 0.219 : 0.095
+    const { cover, rim } = ceilingCap(space, shop, facadeVisible)
+    const addCap = (outline: typeof cover, bottom: number, height: number) => {
+      for (const { polygon, holes } of outline) {
+        const cap = new THREE.Mesh(
+          prism(polygon, bottom, height, holes),
+          new THREE.MeshStandardMaterial(wallBaseFinishAppearance(si)),
+        )
+        cap.userData['ceilingFinish'] = 'cap'
+        group.add(cap)
+      }
+    }
+    addCap(rim, space.height, thickness)
+    addCap(cover, space.height + thickness, 0.002)
+  }
   const paint = (color: string, metalness = 0, indirect = 0) =>
     new THREE.MeshStandardMaterial({
       color,
