@@ -1,3 +1,4 @@
+import { wallBaseFinishAppearance } from '@store/shared'
 import type { Facade, FacadeSection, SiStyle, reviewFacade } from '@store/shared'
 
 export type FacadePreview = NonNullable<ReturnType<typeof reviewFacade>>
@@ -94,7 +95,7 @@ export function facadePieces(facade: Facade, reviewed: FacadePreview): FacadePie
 
 export function facadeColors(siStyle: SiStyle) {
   return {
-    panel: siStyle === 'SI1.0' ? '#999c9e' : '#42444a',
+    panel: wallBaseFinishAppearance(siStyle).color,
     screen: '#536d7e',
     trim: '#c0c3c5',
     light: '#fff1d3',
