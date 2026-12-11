@@ -137,6 +137,10 @@ export const FixtureKindSchema = z.enum(FIXTURE_KINDS)
 export type FixtureKind = z.infer<typeof FixtureKindSchema>
 export const MAX_FIXTURES = 50
 
+export const WallBaseFinishSchema = z.enum(['si_aluminum', 'matte_white_gypsum'])
+export type WallBaseFinish = z.infer<typeof WallBaseFinishSchema>
+export const DEFAULT_WALL_BASE_FINISH: WallBaseFinish = 'si_aluminum'
+
 /**
  * A hard-finish piece drawn on the plan (硬装构件). For now only 空心隔板: a box built around
  * accessory cabinets. Width and depth are local dimensions before rotation about the centre.
@@ -151,6 +155,8 @@ export const FixtureSchema = z.object({
   h: SizeSchema,
   /** Plan angle in degrees. Existing partitions without an angle are at 0°. */
   rotation: RotationSchema.optional(),
+  /** Older fixtures use the node's SI finish when omitted. */
+  finish: WallBaseFinishSchema.optional(),
 })
 export type Fixture = z.output<typeof FixtureSchema>
 

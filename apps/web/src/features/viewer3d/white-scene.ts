@@ -40,7 +40,7 @@ import { loadRoomEnvironment } from './room-environment.ts'
 import { createRotateRing, placeRotateRing, rotationOnFloor } from './rotate-ring.ts'
 import { loadModel, loadSource } from './model-cache.ts'
 import { disposeRoomMaterials, roomMaterials } from './render-look.ts'
-import type { RoomSurface } from './render-look.ts'
+import type { RoomMaterials, RoomSurface } from './render-look.ts'
 import { aimSun, buildRoom } from './room-builder.ts'
 import { buildFacade3d } from './facade-3d.ts'
 import { hitsVisibleFacade } from './facade-picking.ts'
@@ -217,7 +217,7 @@ export class WhiteScene {
   private space: Space | null = null
   private readonly roomWhite = surface()
   /** Material-look room materials of the current room, per SI style (the floor follows the room). */
-  private readonly roomLooks = new Map<SiStyle, Record<RoomSurface, THREE.MeshStandardMaterial>>()
+  private readonly roomLooks = new Map<SiStyle, RoomMaterials>()
   /** Textured models with adjusted finishes; per scene because metals use its environment. */
   private readonly finishes = new Map<string, Promise<THREE.Object3D>>()
   private placementFinishUrl: string | null = null
@@ -332,7 +332,7 @@ export class WhiteScene {
     this.facade.clear()
     const model =
       space.facade && supportsFacade(shopType, facadeKind(space.facade))
-        ? buildFacade3d(space, siStyle, market)
+        ? buildFacade3d(space, siStyle, market, shopType)
         : null
     if (model) this.facade.add(model)
     if (this.facadeWalls) {
@@ -407,7 +407,7 @@ export class WhiteScene {
   }
 
   private paintRoom() {
-    let materials: Record<RoomSurface, THREE.MeshStandardMaterial> | undefined
+    let materials: RoomMaterials | undefined
     if (this.space) {
       materials = this.roomLooks.get(this.siStyle)
       if (!materials) {
@@ -435,6 +435,11 @@ export class WhiteScene {
         }
         if (surfaceName === 'floor' && floor) mesh.material = floor
         else if (mesh.userData['boundaryWall'] && materials) mesh.material = materials.wall
+        else if (surfaceName === 'partition' && materials)
+          mesh.material =
+            mesh.userData['wallBaseFinish'] === 'matte_white_gypsum'
+              ? materials.gypsum
+              : materials.partition
         else if (materials && (surfaceName === 'edging' || this.look === 'material'))
           mesh.material = materials[surfaceName]
         else mesh.material = this.roomWhite
@@ -650,14 +655,14 @@ export class WhiteScene {
     this.sceneChanged()
   }
 
-  /**
-   * 空心隔板 in SI1 silver metal or SI2 wall finish, with niches where the
-   * accessory cabinets stand (fixtureSolids).
-   */
+  /** Wall bases retain the cabinet niches and are painted per fixture. */
   setFixtures(fixtures: readonly Fixture[], items: readonly LayoutItem[]) {
     this.fixtures.children.forEach(disposeGeometry)
     this.fixtures.clear()
-    for (const { rect, polygon, bottom, top } of fixtures.flatMap((f) => fixtureSolids(f, items))) {
+    const solids = fixtures.flatMap((fixture) =>
+      fixtureSolids(fixture, items).map((solid) => ({ ...solid, finish: fixture.finish })),
+    )
+    for (const { rect, polygon, bottom, top, finish } of solids) {
       const h = top - bottom
       const geometry = polygon
         ? prism(polygon, bottom, h)
@@ -669,6 +674,7 @@ export class WhiteScene {
       box.castShadow = true
       box.receiveShadow = true
       box.userData['surface'] = 'partition' satisfies RoomSurface
+      box.userData['wallBaseFinish'] = finish
       this.fixtures.add(box)
     }
     this.paintRoom()

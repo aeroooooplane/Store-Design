@@ -3443,6 +3443,13 @@
                                           "type": "number",
                                           "minimum": 0,
                                           "exclusiveMaximum": 360
+                                        },
+                                        "finish": {
+                                          "type": "string",
+                                          "enum": [
+                                            "si_aluminum",
+                                            "matte_white_gypsum"
+                                          ]
                                         }
                                       },
                                       "required": [
@@ -3926,6 +3933,13 @@
                                         "type": "number",
                                         "minimum": 0,
                                         "exclusiveMaximum": 360
+                                      },
+                                      "finish": {
+                                        "type": "string",
+                                        "enum": [
+                                          "si_aluminum",
+                                          "matte_white_gypsum"
+                                        ]
                                       }
                                     },
                                     "required": [
@@ -4341,6 +4355,13 @@
                                       "type": "number",
                                       "minimum": 0,
                                       "exclusiveMaximum": 360
+                                    },
+                                    "finish": {
+                                      "type": "string",
+                                      "enum": [
+                                        "si_aluminum",
+                                        "matte_white_gypsum"
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -6339,6 +6360,13 @@
                               "type": "number",
                               "minimum": 0,
                               "exclusiveMaximum": 360
+                            },
+                            "finish": {
+                              "type": "string",
+                              "enum": [
+                                "si_aluminum",
+                                "matte_white_gypsum"
+                              ]
                             }
                           },
                           "required": [
@@ -8087,6 +8115,13 @@
                                         "type": "number",
                                         "minimum": 0,
                                         "exclusiveMaximum": 360
+                                      },
+                                      "finish": {
+                                        "type": "string",
+                                        "enum": [
+                                          "si_aluminum",
+                                          "matte_white_gypsum"
+                                        ]
                                       }
                                     },
                                     "required": [
@@ -9995,6 +10030,13 @@
                                     "type": "number",
                                     "minimum": 0,
                                     "exclusiveMaximum": 360
+                                  },
+                                  "finish": {
+                                    "type": "string",
+                                    "enum": [
+                                      "si_aluminum",
+                                      "matte_white_gypsum"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -11873,6 +11915,13 @@
                                     "type": "number",
                                     "minimum": 0,
                                     "exclusiveMaximum": 360
+                                  },
+                                  "finish": {
+                                    "type": "string",
+                                    "enum": [
+                                      "si_aluminum",
+                                      "matte_white_gypsum"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -16080,6 +16129,13 @@
                                         "type": "number",
                                         "minimum": 0,
                                         "exclusiveMaximum": 360
+                                      },
+                                      "finish": {
+                                        "type": "string",
+                                        "enum": [
+                                          "si_aluminum",
+                                          "matte_white_gypsum"
+                                        ]
                                       }
                                     },
                                     "required": [
@@ -17988,6 +18044,13 @@
                                     "type": "number",
                                     "minimum": 0,
                                     "exclusiveMaximum": 360
+                                  },
+                                  "finish": {
+                                    "type": "string",
+                                    "enum": [
+                                      "si_aluminum",
+                                      "matte_white_gypsum"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -19847,6 +19910,13 @@
                                     "type": "number",
                                     "minimum": 0,
                                     "exclusiveMaximum": 360
+                                  },
+                                  "finish": {
+                                    "type": "string",
+                                    "enum": [
+                                      "si_aluminum",
+                                      "matte_white_gypsum"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -20420,6 +20490,13 @@
                                       "type": "number",
                                       "minimum": 0,
                                       "exclusiveMaximum": 360
+                                    },
+                                    "finish": {
+                                      "type": "string",
+                                      "enum": [
+                                        "si_aluminum",
+                                        "matte_white_gypsum"
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -21029,6 +21106,13 @@
                                 "type": "number",
                                 "minimum": 0,
                                 "exclusiveMaximum": 360
+                              },
+                              "finish": {
+                                "type": "string",
+                                "enum": [
+                                  "si_aluminum",
+                                  "matte_white_gypsum"
+                                ]
                               }
                             },
                             "required": [
@@ -21601,6 +21685,13 @@
                               "type": "number",
                               "minimum": 0,
                               "exclusiveMaximum": 360
+                            },
+                            "finish": {
+                              "type": "string",
+                              "enum": [
+                                "si_aluminum",
+                                "matte_white_gypsum"
+                              ]
                             }
                           },
                           "required": [
@@ -22042,6 +22133,13 @@
                                     "type": "number",
                                     "minimum": 0,
                                     "exclusiveMaximum": 360
+                                  },
+                                  "finish": {
+                                    "type": "string",
+                                    "enum": [
+                                      "si_aluminum",
+                                      "matte_white_gypsum"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -30154,6 +30252,13 @@
                                       "type": "number",
                                       "minimum": 0,
                                       "exclusiveMaximum": 360
+                                    },
+                                    "finish": {
+                                      "type": "string",
+                                      "enum": [
+                                        "si_aluminum",
+                                        "matte_white_gypsum"
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -31821,6 +31926,13 @@
                               "type": "number",
                               "minimum": 0,
                               "exclusiveMaximum": 360
+                            },
+                            "finish": {
+                              "type": "string",
+                              "enum": [
+                                "si_aluminum",
+                                "matte_white_gypsum"
+                              ]
                             }
                           },
                           "required": [
@@ -39133,6 +39245,13 @@
                               "type": "number",
                               "minimum": 0,
                               "exclusiveMaximum": 360
+                            },
+                            "finish": {
+                              "type": "string",
+                              "enum": [
+                                "si_aluminum",
+                                "matte_white_gypsum"
+                              ]
                             }
                           },
                           "required": [
@@ -40856,6 +40975,13 @@
                                         "type": "number",
                                         "minimum": 0,
                                         "exclusiveMaximum": 360
+                                      },
+                                      "finish": {
+                                        "type": "string",
+                                        "enum": [
+                                          "si_aluminum",
+                                          "matte_white_gypsum"
+                                        ]
                                       }
                                     },
                                     "required": [

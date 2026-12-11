@@ -163,6 +163,24 @@ describe('the SI style of a step', () => {
     expect(nodeSiStyle({ siStyle: null, layout: null }, 'SI1.0')).toBe('SI1.0')
   })
 
+  it('does not reuse an SI node with a different wall base finish', () => {
+    const fixture = {
+      id: 'wall',
+      kind: 'hollow_partition' as const,
+      cx: 1,
+      cz: 2,
+      w: 2,
+      d: 0.2,
+      h: 3,
+    }
+    const legacy = { ...layout(si1), fixtures: [fixture] }
+    const defaultFinish = { ...legacy, fixtures: [{ ...fixture, finish: 'si_aluminum' as const }] }
+    const gypsum = { ...legacy, fixtures: [{ ...fixture, finish: 'matte_white_gypsum' as const }] }
+    expect(sameLayoutProps(legacy, defaultFinish)).toBe(true)
+    expect(sameLayoutProps(legacy, gypsum)).toBe(false)
+    expect(swapLayoutSi(gypsum, 'SI2.0', catalog).layout.fixtures).toEqual(gypsum.fixtures)
+  })
+
   it('tells an untouched copy of a layout from a changed one', () => {
     const swapped = swapLayoutSi(layout(si1), 'SI2.0', catalog).layout
     expect(sameLayoutProps(swapped, swapLayoutSi(layout(si1), 'SI2.0', catalog).layout)).toBe(true)

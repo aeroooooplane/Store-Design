@@ -1,15 +1,19 @@
 import * as THREE from 'three'
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js'
 import {
+  WALL_THICKNESS_M,
   distance,
   facadeOuterDepth,
   facadePoint,
   facadeWordmark,
+  facadeWallSpace,
   locatePoint,
   polygonArea,
   reviewFacadeConfig,
+  wallBaseFinishAppearance,
+  wallSegments,
 } from '@store/shared'
-import type { FacadeSection, Market, Point, SiStyle, Space } from '@store/shared'
+import type { FacadeSection, Market, Point, ShopType, SiStyle, Space } from '@store/shared'
 import { facadeColors, sectionPieces } from '../facade/appearance.ts'
 import { prism } from './scene-geometry.ts'
 
@@ -18,11 +22,7 @@ function outsideFace(section: FacadeSection) {
 }
 
 function panelMaterial(siStyle: SiStyle) {
-  return new THREE.MeshStandardMaterial({
-    color: facadeColors(siStyle).panel,
-    roughness: 0.63,
-    metalness: siStyle === 'SI1.0' ? 0.32 : 0.12,
-  })
+  return new THREE.MeshStandardMaterial(wallBaseFinishAppearance(siStyle))
 }
 
 function buildSection(section: FacadeSection, siStyle: SiStyle, market: Market, outside: boolean) {
@@ -36,11 +36,13 @@ function buildSection(section: FacadeSection, siStyle: SiStyle, market: Market, 
     const material =
       p.finish === 'screen' || p.finish === 'light'
         ? new THREE.MeshBasicMaterial({ color: colors[p.finish] })
-        : new THREE.MeshStandardMaterial({
-            color: colors[p.finish],
-            roughness: p.finish === 'trim' ? 0.45 : 0.63,
-            metalness: p.finish === 'trim' || siStyle === 'SI1.0' ? 0.32 : 0.12,
-          })
+        : p.finish === 'panel'
+          ? panelMaterial(siStyle)
+          : new THREE.MeshStandardMaterial({
+              color: colors[p.finish],
+              roughness: p.finish === 'trim' ? 0.45 : 0.63,
+              metalness: p.finish === 'trim' || siStyle === 'SI1.0' ? 0.32 : 0.12,
+            })
     const face = offset + p.front + (outside ? 0 : 0.002)
     const back = outside && p.finish !== 'light' ? 0 : face - p.depth
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, face - back), material)
@@ -141,13 +143,105 @@ function addCornerReturns(
   }
 }
 
-export function buildFacade3d(space: Space, siStyle: SiStyle, market: Market): THREE.Group | null {
+function wallReturnFootprint(
+  at: Point,
+  facadeNormal: Point,
+  wallNormal: Point,
+  depth: number,
+  boundary: Space['boundary'],
+): Point[] | null {
+  const alignment = facadeNormal[0] * wallNormal[0] + facadeNormal[1] * wallNormal[1]
+  const determinant = 1 - alignment ** 2
+  if (determinant < 1e-9) return null
+  const a = (depth - alignment * WALL_THICKNESS_M) / determinant
+  const b = (WALL_THICKNESS_M - alignment * depth) / determinant
+  const facadeOuter: Point = [at[0] + depth * facadeNormal[0], at[1] + depth * facadeNormal[1]]
+  const wallOuter: Point = [
+    at[0] + WALL_THICKNESS_M * wallNormal[0],
+    at[1] + WALL_THICKNESS_M * wallNormal[1],
+  ]
+  // Intersection of the two exterior face lines. Very sharp corners get a bounded bevel.
+  const join: Point = [
+    at[0] + a * facadeNormal[0] + b * wallNormal[0],
+    at[1] + a * facadeNormal[1] + b * wallNormal[1],
+  ]
+  const footprint =
+    distance(at, join) <= 4 * Math.max(depth, WALL_THICKNESS_M)
+      ? [at, facadeOuter, join, wallOuter]
+      : [at, facadeOuter, wallOuter]
+  const centre: Point = [
+    (at[0] + facadeOuter[0] + wallOuter[0]) / 3,
+    (at[1] + facadeOuter[1] + wallOuter[1]) / 3,
+  ]
+  return polygonArea(footprint) >= 1e-5 && locatePoint(centre, boundary) === 'outside'
+    ? footprint
+    : null
+}
+
+function addWallReturns(
+  root: THREE.Group,
+  sections: FacadeSection[],
+  space: Space,
+  shop: ShopType,
+  si: SiStyle,
+) {
+  // Work from the walls actually left after cladding so a neighbouring entrance never gains a wall.
+  const walls = wallSegments(facadeWallSpace(space, shop), shop)
+  if (!walls.length) return
+  for (const section of sections) {
+    const { frame } = section
+    const pieces = sectionPieces(section)
+    for (const x of [0, frame.width]) {
+      const end = facadePoint(frame, x)
+      const wall = walls.find(({ a, b }) => distance(a, end) < 1e-6 || distance(b, end) < 1e-6)
+      if (!wall) continue
+      const bands = new Map<number, { bottom: number; top: number }[]>()
+      for (const piece of pieces.toSorted((a, b) => a.y - b.y)) {
+        if (piece.finish !== 'panel' && piece.finish !== 'display') continue
+        if (Math.abs((x === 0 ? piece.x : piece.x + piece.w) - x) >= 1e-6) continue
+        const top = Math.min(piece.y + piece.h, space.height)
+        if (top - piece.y < 0.001) continue
+        const depth = outsideFace(section) + piece.front
+        const runs = bands.get(depth) ?? []
+        const previous = runs.at(-1)
+        if (previous && piece.y <= previous.top + 1e-6) previous.top = Math.max(previous.top, top)
+        else runs.push({ bottom: piece.y, top })
+        bands.set(depth, runs)
+      }
+      for (const [depth, runs] of bands) {
+        const footprint = wallReturnFootprint(
+          end,
+          frame.outward,
+          wall.outward,
+          depth,
+          space.boundary,
+        )
+        if (!footprint) continue
+        for (const { bottom, top } of runs) {
+          const mesh = new THREE.Mesh(prism(footprint, bottom, top - bottom), panelMaterial(si))
+          mesh.userData['facadeFinish'] = 'panel'
+          mesh.userData['facadeWallReturn'] = true
+          mesh.receiveShadow = true
+          root.add(mesh)
+        }
+      }
+    }
+  }
+}
+
+export function buildFacade3d(
+  space: Space,
+  siStyle: SiStyle,
+  market: Market,
+  shop: ShopType = space.shopType ?? 'side_hall',
+): THREE.Group | null {
   const config = space.facade
   const result = config && reviewFacadeConfig(space, config, siStyle, market)
   if (!config || !result) return null
   const outside = !('kind' in config) || config.kind !== 'island_hanging'
   const root = new THREE.Group()
   root.add(...result.sections.map((section) => buildSection(section, siStyle, market, outside)))
+  if (outside) addWallReturns(root, result.sections, space, shop, siStyle)
   if ('kind' in config && config.kind === 'corner')
     addCornerReturns(root, result.sections, space.boundary, siStyle)
   return root
