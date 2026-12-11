@@ -192,7 +192,8 @@ export class WhiteScene {
   private readonly floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
   private handlers: SceneHandlers | null = null
   private statusListener: ((status: LoadStatus) => void) | null = null
-  private drag: { id: string; dx: number; dz: number; group: string } | null = null
+  private drag: { id: string; dx: number; dz: number; group: string; plane: THREE.Plane } | null =
+    null
   private facadePress: { pointerId: number; x: number; y: number } | null = null
   /** A LOGO corner being dragged: the LOGO when the drag began and the plane of its front. */
   private cornerDrag: {
@@ -1176,8 +1177,8 @@ export class WhiteScene {
     return null
   }
 
-  private floorPoint(event: PointerEvent): [number, number] | null {
-    const point = this.ray(event).ray.intersectPlane(this.floor, new THREE.Vector3())
+  private planePoint(event: PointerEvent, plane = this.floor): [number, number] | null {
+    const point = this.ray(event).ray.intersectPlane(plane, new THREE.Vector3())
     return point ? [point.x, point.z] : null
   }
 
@@ -1269,7 +1270,7 @@ export class WhiteScene {
     if (event.button !== 0) return
     if (this.handlers?.onFloorPlace) {
       event.stopImmediatePropagation()
-      this.handlers.onFloorPlace(this.floorPoint(event))
+      this.handlers.onFloorPlace(this.planePoint(event))
       return
     }
     if (this.startResize(event)) return
@@ -1282,10 +1283,21 @@ export class WhiteScene {
     const placed = this.pick(event)
     this.handlers?.onSelect(placed?.item.id ?? null)
     if (!placed || placed.item.locked || !this.handlers?.onMove) return
-    const point = this.floorPoint(event)
+    const { item } = placed
+    const anchor = item.facadeMount
+    // A ray through a high LOGO can point above the floor. Slide it on the face it is attached to.
+    const plane =
+      anchor && itemMount(item) === 'wall'
+        ? new THREE.Plane().setFromNormalAndCoplanarPoint(
+            new THREE.Vector3(anchor.outward[0], 0, anchor.outward[1]),
+            new THREE.Vector3(item.cx, 0, item.cz),
+          )
+        : this.floor
+    const point = this.planePoint(event, plane)
     if (!point) return
     this.drag = {
       id: placed.item.id,
+      plane,
       dx: point[0] - placed.item.cx,
       dz: point[1] - placed.item.cz,
       group: `drag3d:${placed.item.id}:${event.timeStamp}`,
@@ -1338,7 +1350,7 @@ export class WhiteScene {
           : ''
       return
     }
-    const point = this.floorPoint(event)
+    const point = this.planePoint(event, this.drag.plane)
     if (point) {
       this.handlers?.onMove?.(this.drag.id, point[0] - this.drag.dx, point[1] - this.drag.dz, {
         group: this.drag.group,
