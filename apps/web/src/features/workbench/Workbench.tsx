@@ -326,7 +326,8 @@ export function Workbench({ project }: { project: Project }) {
                 siStyle={shownSi}
                 market={project.market}
                 onEdit={() => {
-                  if (hardscapeController.current) hardscapeController.current.select('facade')
+                  if (selected?.kind !== 'render' && hardscapeController.current)
+                    hardscapeController.current.select('facade')
                   else void openEditSpace('edit-facade')
                 }}
                 disabled={changingSpace}
@@ -357,7 +358,6 @@ export function Workbench({ project }: { project: Project }) {
                 {!creatingSpace &&
                 selectedId &&
                 cardSpaceData &&
-                selected?.kind !== 'render' &&
                 (activePanel === 'view' || activePanel === 'manual') ? (
                   <HardscapeEditProvider
                     controllerRef={hardscapeController}
@@ -842,6 +842,7 @@ function StagePreview({
                   onViewChange={(pose) => memory.update({ pose })}
                   market={project.market}
                   onSelect={() => undefined}
+                  onSelectFacade={hardscape ? () => hardscape.select('facade') : undefined}
                   title={`${node.name} 三维预览`}
                 />
               </Suspense>
