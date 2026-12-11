@@ -140,6 +140,8 @@ UI #145：圆点径向历史图已完成实现与验收（专项 21 项、全仓
 
 ## 3. 进行中的工作（开工前登记，完成后删除该行）
 
+> 2026-12-11｜长方形材质色块：codex/wall-base-rect-swatches-20261211，worktree C:/Users/insta360/.codex/worktrees/wall-base-rect-swatches-20261211/Store-Design，基线9b14dd1d。仅wall-base-list.css及本轮回执；84px列内两色块等分为38×24px、间距8px，保持与修改墙面对齐；不改选材或保存逻辑。右侧桌面/320px实测三行38×24px、gap8px、与上方按钮左右偏差0px，名称完整且无横溢、error=[]；相关4项测试及格式通过。
+
 > 2026-12-11｜墙面动作列对齐：codex/wall-base-action-column-20261211，worktree C:/Users/insta360/.codex/worktrees/wall-base-action-column-20261211/Store-Design，基线d1ba5f82。仅认领wall-base-list.css及本轮回执，使两个材质色块组与上方修改墙面同列左右对齐，保留完整条框和独立材质交互；无领域或接口改动。4项专项通过，右侧浏览器桌面与320px测得三行左右对齐差0px、编号完整单行、色块框内且无横溢，error=[]。
 
 > 2026-12-11｜预览小窗收起：codex/preview-collapse-20261211，worktree C:/Users/insta360/.codex/worktrees/preview-collapse-20261211/Store-Design，基线2440d508。认领PlanEditor.tsx小图挂载点、MiniPreview.tsx、专属CSS与专项；右上角收起到右下角小方块，保留主小图切换和常驻三维，动画支持减少动态偏好。无迁移或接口改动。新增集成通过；右侧浏览器验证260ms缩放中间状态、44px方块、Enter和焦点、双向小图切换与三维常驻、320px入口在画布内，节点和草稿前后相同，error=[]。lint/typecheck通过，完整测试与CI结果见对应PR。

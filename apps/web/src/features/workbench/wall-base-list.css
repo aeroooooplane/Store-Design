@@ -49,12 +49,11 @@
 .wall-base-finishes {
   display: flex;
   width: var(--wall-base-actions-width, 84px);
-  justify-content: space-between;
   gap: 8px;
   padding: 0;
 }
 .wall-base-finishes .wall-base-swatch {
-  width: 24px;
+  width: calc((var(--wall-base-actions-width, 84px) - 8px) / 2);
   height: 24px;
   min-height: 24px;
   flex: none;
