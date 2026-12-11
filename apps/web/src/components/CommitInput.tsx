@@ -52,14 +52,35 @@ export function CommitInput({
         if (cancelled || draft === null || next === String(value ?? '')) return
         if (type === 'number') {
           if (input.validity.badInput || (!next && !allowEmpty)) return
+          if (next && (input.validity.rangeUnderflow || input.validity.rangeOverflow)) return
           if (next && (!Number.isFinite(input.valueAsNumber) || input.valueAsNumber === value))
             return
         }
         onCommit(next)
       }}
       onKeyDown={(event) => {
-        if (event.nativeEvent.isComposing || (event.key !== 'Enter' && event.key !== 'Escape'))
+        if (event.nativeEvent.isComposing) return
+        if (type === 'number' && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+          // Prevent native step alignment and keep canvas shortcuts out of this draft.
+          event.preventDefault()
+          event.stopPropagation()
+          const input = event.currentTarget
+          if (input.disabled || input.readOnly || input.validity.badInput) return
+          const step = Number(props.step ?? 1)
+          const amount = Number.isFinite(step) && step > 0 ? step : 1
+          const current = input.value === '' ? 0 : input.valueAsNumber
+          if (!Number.isFinite(current)) return
+          const min = props.min === undefined ? -Infinity : Number(props.min)
+          const max = props.max === undefined ? Infinity : Number(props.max)
+          const next = Math.min(
+            max,
+            Math.max(min, current + (event.key === 'ArrowUp' ? amount : -amount)),
+          )
+          if (Number.isFinite(next)) setDraft(String(Number(next.toFixed(10))))
           return
+        }
+        if (event.key !== 'Enter' && event.key !== 'Escape') return
+        event.stopPropagation()
         event.preventDefault()
         cancel.current = event.key === 'Escape'
         event.currentTarget.blur()

@@ -67,6 +67,7 @@ export function CompactProperties(p: ComponentProps<typeof PropertiesPanel>) {
           <CommitInput
             aria-label={label}
             value={value}
+            step={unit === 'mm' ? 10 : 1}
             disabled={item?.locked}
             onCommit={(v) => {
               const n = Number(v)
