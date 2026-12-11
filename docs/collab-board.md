@@ -140,6 +140,8 @@ UI #145：圆点径向历史图已完成实现与验收（专项 21 项、全仓
 
 ## 3. 进行中的工作（开工前登记，完成后删除该行）
 
+> 2026-12-11｜预览小窗收起：codex/preview-collapse-20261211，worktree C:/Users/insta360/.codex/worktrees/preview-collapse-20261211/Store-Design，基线2440d508。认领PlanEditor.tsx小图挂载点、MiniPreview.tsx、专属CSS与专项；右上角收起到右下角小方块，保留主小图切换和常驻三维，动画支持减少动态偏好。无迁移或接口改动。新增集成通过；右侧浏览器验证260ms缩放中间状态、44px方块、Enter和焦点、双向小图切换与三维常驻、320px入口在画布内，节点和草稿前后相同，error=[]。lint/typecheck通过，完整测试与CI结果见对应PR。
+
 > 2026-12-11｜墙面基层行内对齐：codex/wall-base-row-align-20261211，worktree C:/Users/insta360/.codex/worktrees/wall-base-row-align-20261211/Store-Design，基线10568c0a。仅认领wall-base-list.css及本任务回执；名称与两个色块收进同一条框，固定色块列对齐，不改材质动作、选择或保存。右侧浏览器在1440与320px复验，三行色块同列对齐且位于框内，无横向溢出；名称选中整行黄边、Tab焦点正常，无浏览器错误，相关4项测试通过。
 
 > 2026-12-11｜工作台 IU：分支 codex/wall-base-sidebar-20261211，worktree C:/Users/insta360/.codex/worktrees/wall-base-sidebar-20261211/Store-Design，基线 7846ff35。认领 PlanEditor.tsx 左栏与本批材质接线、WallBaseList.tsx、wall-base-list.css 及专项；材质共享与状态由硬装窗口提供。无迁移、依赖或资源写入。 领域依赖 #378 已同步，UI PR #379；本地 lint、typecheck、format 通过，shared 324／web 711／database 7／API 245，共 1287 项通过。默认并发既有 SI 回切用例超时后，降低并发完整复验通过，未改超时配置。两版 SI 专项覆盖独立选材、保留选择、撤销重做、草稿重开和换 SI 保留白色；3068／5268 为内存隔离验收，用户主库未写入。浏览器最终回执与主工作台成套发布由项目经理补记。
