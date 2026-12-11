@@ -417,6 +417,8 @@ export function nextItemId(layout: Layout, fn: string): string {
 }
 
 export interface ModelPlacementClick {
+  /** Alt disables geometric snapping while placing floor props. */
+  snap?: boolean
   point: Point
   normal?: Point
   height?: number
@@ -442,8 +444,21 @@ export function placeCatalogItem(
   const [x, z] = click.point
   const mount = asset?.installation ?? itemMount(item)
   const positioned = { ...item, cx: snap(x), cz: snap(z) }
-  if (!needsWallPlacement(item, asset))
-    return mountAs(positioned, mount, asset?.front ?? null, layout.items, space, layout.fixtures)
+  if (!needsWallPlacement(item, asset)) {
+    const placed = mountAs(
+      positioned,
+      mount,
+      asset?.front ?? null,
+      layout.items,
+      space,
+      layout.fixtures,
+    )
+    if (mount !== 'floor' || click.snap === false) return placed
+    const aligned = magnetSnap(placed, placed.cx, placed.cz, layout.items, space, layout.fixtures)
+    const candidate = { ...placed, cx: aligned.cx, cz: aligned.cz }
+    // A magnet must not turn a legal click into an invalid placement (for example beyond 1 m).
+    return floorPlacementProblem(layout, space, candidate, 'point', asset) ? placed : candidate
+  }
 
   const front = asset?.front ?? null
   if (wallLogo(item, mount)) {
@@ -617,7 +632,13 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
                 { defaultTop: true, preferPartitions: item.function === 'screen' },
               )
             if (placed && limitPosition(placed) === placed) return { ...item, ...placed }
-            const position = limitPosition({ cx: snap(cx), cz: snap(cz) })
+            const aligned = action.snapTo
+              ? magnetSnap(item, cx, cz, state.layout.items, action.snapTo)
+              : null
+            const position = limitPosition({
+              cx: aligned?.snappedX ? aligned.cx : snap(cx),
+              cz: aligned?.snappedZ ? aligned.cz : snap(cz),
+            })
             const elevation = itemElevation(item)
             if (
               position.cx === item.cx &&

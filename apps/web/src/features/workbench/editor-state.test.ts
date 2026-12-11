@@ -507,7 +507,7 @@ describe('undo / redo', () => {
 })
 
 describe('模型拖动在门店边界外一米处截止', () => {
-  it('没有实体墙的入口不被挂墙吸附或通用磁吸兜底拉回', () => {
+  it('开放红线可对齐挂件但仍不视为实体安装面', () => {
     const opening = rectangleSpace(8, 6, 3)
     const sign = item({ function: 'signage', mount: 'wall', w: 1, d: 0.1, h: 0.5, elevation: 1 })
     const next = editorReducer(state([sign]), {
@@ -519,7 +519,7 @@ describe('模型拖动在门店边界外一米处截止', () => {
       dragBoundary: opening.boundary,
       front: '+Z',
     })
-    expect(next.layout.items[0]).toMatchObject({ cx: 4, cz: 6.08 })
+    expect(next.layout.items[0]).toMatchObject({ cx: 4, cz: 6.05 })
     expect(validateLayout(opening, next.layout).map((issue) => issue.code)).toEqual([
       'item_not_on_wall',
     ])
