@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { PointSchema } from './common.ts'
 
+export const DEFAULT_FACADE_THICKNESS_M = 0.2
+export const FacadeThicknessSchema = z.number().min(0.001).max(1)
+
 export const SI1_FACADE_PRESETS = ['steel', 'led'] as const
 export const SI2_FACADE_PRESETS = ['aluminium', 'led', 'led_strip'] as const
 export const SI1_FACADE_GRADES = ['S', 'A1', 'A2', 'B'] as const
@@ -13,6 +16,7 @@ export const FacadeSchema = z.object({
   openingWidth: z.number().min(0.1).max(200),
   clearHeight: z.number().min(0.1).max(20),
   fasciaHeight: z.number().min(0.05).max(5),
+  thickness: FacadeThicknessSchema.optional(),
   screenWidth: z.number().min(0.05).max(200).optional(),
   screenInset: z.number().min(0).max(2),
   logoHeight: z.number().min(0.05).max(2).optional(),
@@ -67,6 +71,7 @@ export const HangingFacadeSchema = z.object({
   b: PointSchema,
   top: z.number().min(0.1).max(20),
   beamHeight: z.number().min(0.05).max(5),
+  thickness: FacadeThicknessSchema.optional(),
   postWidth: z.number().min(0).max(2).optional(),
   face: z.enum(['outward', 'inward']),
   si1LogoHeight: ManualLogoHeightSchema.optional(),

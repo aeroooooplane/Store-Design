@@ -33,10 +33,11 @@ import { EPSILON_M, roundM } from '../units.ts'
 import { fixtureIssues } from '../fixtures/index.ts'
 import { embeddedWall } from '../mounting/embedded.ts'
 import { itemMount, itemsCollide, mountedWall, verticalRange } from '../mounting/index.ts'
+import { hasFacadeMount, resolveFacadeMounts } from '../mounting/facade.ts'
 import { InstallationSchema } from './asset.ts'
 import { modelWithinBoundary } from '../placement/index.ts'
 import type { AssetExtent } from './asset.ts'
-import { CoordinateSchema, NameSchema, SizeSchema } from './common.ts'
+import { CoordinateSchema, NameSchema, PointSchema, SizeSchema } from './common.ts'
 import { openingPieces } from './space.ts'
 import type { IssueSeverity, Space } from './space.ts'
 
@@ -86,6 +87,15 @@ export const LayoutItemSchema = z.object({
   locked: z.boolean().default(false),
   /** Wall and ceiling pieces (LOGO, 画面); absent for props standing on the floor. */
   mount: InstallationSchema.optional(),
+  /** Lease-line anchor and outward face of a separately placed LOGO. */
+  facadeMount: z
+    .object({
+      point: PointSchema,
+      outward: PointSchema,
+      depthAxis: z.enum(['x', 'z']),
+      recess: z.number().min(0).max(1),
+    })
+    .optional(),
   /** Height of the bottom above the floor (metres) for wall and ceiling pieces. */
   elevation: z.number().finite().min(0).max(20).optional(),
   /**
@@ -438,7 +448,10 @@ export function validateLayout(
 ): LayoutIssue[] {
   const issues: LayoutIssue[] = []
   // The true box of each item: turned by its tilt off the nearest quarter turn.
-  const footprints = layout.items.map((item) => ({ item, box: placedBox(item) }))
+  const footprints = resolveFacadeMounts(layout, space).items.map((item) => ({
+    item,
+    box: placedBox(item),
+  }))
 
   for (const { item, box } of footprints) {
     const mount = itemMount(item)
@@ -495,7 +508,11 @@ export function validateLayout(
         itemIds: [item.id],
       })
     }
-    if (mount === 'wall' && !mountedWall(item, space, layout.fixtures, layout.items)) {
+    if (
+      mount === 'wall' &&
+      !hasFacadeMount(item, space) &&
+      !mountedWall(item, space, layout.fixtures, layout.items)
+    ) {
       issues.push({
         code: 'item_not_on_wall',
         severity: 'warning',

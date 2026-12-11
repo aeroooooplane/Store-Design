@@ -1,6 +1,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { schema } from '@store/database'
 import type { Database } from '@store/database'
+import { resolveFacadeMounts } from '@store/shared'
 import type { Draft, DraftPut, DraftSaved } from '@store/shared'
 import type { RequestContext } from '../../context/actor.ts'
 import { authorize } from '../../context/policy.ts'
@@ -23,6 +24,15 @@ function toDraft(row: DraftRow): Draft {
   }
 }
 
+async function projectedDraft(db: Database, row: DraftRow): Promise<Draft> {
+  const draft = toDraft(row)
+  if (!draft.layout.items.some((item) => item.facadeMount)) return draft
+  return {
+    ...draft,
+    layout: resolveFacadeMounts(draft.layout, await resolveSpace(db, row.baseNodeId)),
+  }
+}
+
 const draftKey = (projectId: string, baseNodeId: string) =>
   and(eq(projectDrafts.projectId, projectId), eq(projectDrafts.baseNodeId, baseNodeId))
 
@@ -41,7 +51,7 @@ export async function currentDraft(db: Database, projectId: string, baseNodeId: 
 
 export async function listDrafts(db: Database, ctx: RequestContext, projectId: string) {
   authorize(ctx.actor, 'draft:read', { projectId })
-  return (await draftRows(db, projectId)).map(toDraft)
+  return Promise.all((await draftRows(db, projectId)).map((row) => projectedDraft(db, row)))
 }
 
 function conflict(row: DraftRow | undefined): AppError {
@@ -60,7 +70,7 @@ export async function getDraft(
   authorize(ctx.actor, 'draft:read', { projectId })
   const [row] = await draftRows(db, projectId)
   if (!row) throw notFound('草稿')
-  return toDraft(row)
+  return projectedDraft(db, row)
 }
 
 /**
@@ -80,9 +90,11 @@ export async function saveDraft(
   if (!base || base.projectId !== projectId) throw notFound('草稿所基于的节点')
   if (!DRAFT_BASE_KINDS.has(base.kind))
     throw new AppError('INVALID_STATE', '渲染节点不能作为编辑起点')
-  const issues = await checkLayout(db, await resolveSpace(db, base.id), input.layout, 'draft')
+  const space = await resolveSpace(db, base.id)
+  const layout = resolveFacadeMounts(input.layout, space)
+  const issues = await checkLayout(db, space, layout, 'draft')
 
-  const { baseNodeId, layout } = input
+  const { baseNodeId } = input
   let row: DraftRow | undefined
   if (expectedRevision === null) {
     ;[row] = await db

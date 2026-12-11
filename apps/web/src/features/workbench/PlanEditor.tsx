@@ -9,11 +9,11 @@ import {
   useState,
 } from 'react'
 import type { ReactNode } from 'react'
-import { useBlocker } from 'react-router'
 import {
   checkAssetFit,
   WALL_ART_ID,
   fitBodyFootprints,
+  resolveFacadeMounts,
   DEFAULT_WALL_BASE_FINISH,
   wallBaseFinishAppearance,
   snapRotation,
@@ -57,6 +57,7 @@ import { PlanView } from './PlanView.tsx'
 import { MiniPreviewCollapse, MiniPreviewRestore, useMiniPreview } from './MiniPreview.tsx'
 import { WallBaseList } from './WallBaseList.tsx'
 import { useHardscapeEdit, usePlanHardscape } from './hardscape-edit.tsx'
+import { useWorkbenchSaveBlocker } from './useFacadeAutosave.ts'
 import { EditorToolbar } from './plan-editor/EditorToolbar.tsx'
 import { EMPTY_LAYOUT } from './plan-editor/empty-layout.ts'
 import { floorPlacementProblem, nearbyFurniture } from './plan-editor/floor-placement.ts'
@@ -138,8 +139,13 @@ export function PlanEditor({
   // Props placed before their model's body was corrected (开箱桌 sized with their stools) open at
   // the body's size; the change is saved with the next edit.
   const [state, dispatch] = useReducer(editorReducer, startLayout, (layout) =>
-    initialEditorState(fitBodyFootprints(layout, new Map(assets.map((a) => [a.id, a])))),
+    initialEditorState(
+      resolveFacadeMounts(fitBodyFootprints(layout, new Map(assets.map((a) => [a.id, a]))), space),
+    ),
   )
+  useEffect(() => {
+    dispatch({ type: 'resolveFacadeMounts', space })
+  }, [space, state.layout])
   // The design assistant sees what is selected on the plan.
   const setAgentSelection = useAgentSelection().set
   useEffect(() => {
@@ -288,19 +294,12 @@ export function PlanEditor({
     state,
     dispatch,
   })
-  const blocker = useBlocker(hasUnsaved)
-  useEffect(() => {
-    if (blocker.state !== 'blocked') return
-    let active = true
-    void flush().then((saved) => {
-      if (!active) return
-      if (saved) blocker.proceed()
-      else blocker.reset()
-    })
-    return () => {
-      active = false
-    }
-  }, [blocker, flush])
+  const waitForFacade = hardscape?.waitForFacade
+  const flushOnLeave = useCallback(
+    async () => (await waitForFacade?.()) !== false && (await flush()),
+    [flush, waitForFacade],
+  )
+  useWorkbenchSaveBlocker(() => hasUnsaved() || !!waitForFacade?.(), flushOnLeave)
   useEffect(() => {
     onRegisterSave(flush)
     return () => onRegisterSave(null)
@@ -320,7 +319,7 @@ export function PlanEditor({
     siStyle,
     projectSi,
     create,
-    flush,
+    flush: flushOnLeave,
     onNodeCreated,
     onSpaceCopied,
     onSpaceSiSwitched,
@@ -369,11 +368,15 @@ export function PlanEditor({
 
   const placementAsset = placement?.item.assetId ? assetMap.get(placement.item.assetId) : undefined
   const placementOnWall = placement && needsWallPlacement(placement.item, placementAsset)
+  const placementOnFacade =
+    placementOnWall && space.facade && placement?.item.function === 'signage'
 
   function placeModel(click: ModelPlacementClick | null) {
     if (!placement) return
     const error = placementOnWall
-      ? '请选择能放下该模型的墙面或空心隔板。'
+      ? placementOnFacade
+        ? '请选择能放下该 LOGO 的门头、墙面或空心隔板。'
+        : '请选择能放下该模型的墙面或空心隔板。'
       : '请在门店地面上选择位置。'
     const item =
       click && placeCatalogItem(placement.item, state.layout, space, click, placementAsset)
@@ -599,7 +602,7 @@ export function PlanEditor({
                 <p className="hint" role="status">
                   {placement.error ??
                     (placementOnWall
-                      ? `点击墙面或空心隔板放置「${placement.item.name}」。`
+                      ? `点击墙面、空心隔板${placementOnFacade ? '或门头' : ''}放置「${placement.item.name}」。`
                       : `在画布上点击放置「${placement.item.name}」。`)}
                 </p>
                 <button type="button" onClick={() => setPlacement(null)}>

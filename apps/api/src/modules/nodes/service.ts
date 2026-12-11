@@ -9,6 +9,7 @@ import {
   checkAssetFit,
   emptyDisplayEdits,
   followSpaceWalls,
+  resolveFacadeMounts,
   normalizeSpace,
   nodeSiStyle,
   validateLayout,
@@ -154,7 +155,13 @@ export async function getNode(
 ): Promise<DesignNode> {
   const row = await findNode(db, nodeId)
   authorize(ctx.actor, 'node:read', { projectId: row.projectId })
-  return { ...toNode(row), space: await effectiveSpace(db, row) }
+  const space = await effectiveSpace(db, row)
+  const node = toNode(row)
+  return {
+    ...node,
+    space,
+    layout: space && node.layout ? resolveFacadeMounts(node.layout, space) : node.layout,
+  }
 }
 
 // Keyed by node kind, not stage: new 'edit' nodes are still accepted anywhere (see agent-quirks).
@@ -252,7 +259,7 @@ export async function createNode(
         kind: input.kind,
         name: input.name,
         space,
-        layout: input.layout ?? null,
+        layout: input.layout && layoutSpace ? resolveFacadeMounts(input.layout, layoutSpace) : null,
         strategy: input.strategy ?? null,
         siStyle: input.siStyle ?? inheritedSi,
         origin: meta.origin ?? (input.kind === 'plan' ? 'generator' : 'user'),
@@ -337,7 +344,11 @@ export async function updateNodeSpace(
       .where(and(eq(designNodes.parentId, nodeId), isNull(designNodes.space)))
     const [updated] = await tx
       .update(designNodes)
-      .set({ space, layout: row.layout && followSpaceWalls(row.layout, previous, space) })
+      .set({
+        space,
+        layout:
+          row.layout && resolveFacadeMounts(followSpaceWalls(row.layout, previous, space), space),
+      })
       .where(eq(designNodes.id, nodeId))
       .returning()
     if (!updated) throw notFound('节点')
@@ -352,20 +363,26 @@ export async function updateNodeSpace(
         })
         .where(eq(nodeCameras.nodeId, nodeId))
     }
-    const [draft] = await tx
-      .select()
-      .from(projectDrafts)
-      .where(eq(projectDrafts.baseNodeId, nodeId))
-      .for('update')
-    if (draft) {
-      await tx
-        .update(projectDrafts)
-        .set({
-          layout: followSpaceWalls(draft.layout, previous, space),
-          revision: draft.revision + 1,
-          updatedAt: sql`now()`,
-        })
+    // A facade-only edit changes the projected position of attached logos without editing
+    // the draft itself. Its revision must still be valid for the next furniture edit.
+    const { facade: _oldFacade, ...oldRoom } = previous
+    const { facade: _newFacade, ...newRoom } = space
+    if (!isDeepStrictEqual(oldRoom, newRoom)) {
+      const [draft] = await tx
+        .select()
+        .from(projectDrafts)
         .where(eq(projectDrafts.baseNodeId, nodeId))
+        .for('update')
+      if (draft) {
+        await tx
+          .update(projectDrafts)
+          .set({
+            layout: resolveFacadeMounts(followSpaceWalls(draft.layout, previous, space), space),
+            revision: draft.revision + 1,
+            updatedAt: sql`now()`,
+          })
+          .where(eq(projectDrafts.baseNodeId, nodeId))
+      }
     }
     await tx
       .update(projects)

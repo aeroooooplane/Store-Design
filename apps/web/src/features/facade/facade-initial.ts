@@ -54,6 +54,7 @@ export function parseFacade(space: Space, edge: number, dims: Dimensions, settin
   if (!span) return { error: '门头起点和总宽必须落在同一条直边上。' }
   const parsed = FacadeSchema.safeParse({
     ...span,
+    thickness: space.facade && isStraightFacade(space.facade) ? space.facade.thickness : undefined,
     ...(settings.logoHeight === undefined ? {} : { logoHeight: settings.logoHeight }),
     ...(settings.si1?.grade || settings.si1?.preset ? { si1: settings.si1 } : {}),
     ...(settings.si2?.grade || settings.si2?.preset ? { si2: settings.si2 } : {}),

@@ -12,7 +12,7 @@ import type {
 import { openingPieces } from '../schemas/space.ts'
 import type { Space } from '../schemas/space.ts'
 import { mToMm } from '../units.ts'
-import { facadeGeometry, facadeRun } from './geometry.ts'
+import { facadeGeometry, facadeOuterDepth, facadeRun } from './geometry.ts'
 import { facadeWordmark, reviewFacade, reviewFacadeFrame } from './index.ts'
 
 export const FACADE_KIND_LABELS: Record<FacadeKind, string> = {
@@ -31,11 +31,14 @@ type Frame = NonNullable<ReturnType<typeof facadeGeometry>>
 type Opening = { start: number; end: number; height: number }
 type Screen = { start: number; width: number }
 type Logo = { center: number; top: number; height: number; tilt?: number }
-type Span = { a: Point; b: Point }
+type Span = { a: Point; b: Point; thickness?: number | undefined }
 
 export interface FacadeSection {
   label: string
   frame: Frame
+  thickness: number
+  /** Inward-facing hanging artwork reverses the local frontage coordinate system. */
+  inwardFacing?: boolean
   fasciaBottom: number
   fasciaHeight: number
   openings: Opening[]
@@ -230,13 +233,15 @@ export function facadePlanSpans(space: Space, shop: ShopType): Span[] {
       facadeRun(space.boundary, a)!.edge,
       facadeRun(space.boundary, b)!.edge,
     )!
-    return [a, ...route.spans, b]
+    const thickness = Math.min(facadeOuterDepth(a.thickness), facadeOuterDepth(b.thickness))
+    return [a, ...route.spans.map((span) => ({ ...span, thickness })), b]
   }
   if (config.kind === 'double') {
     const { frame, ranges } = doubleOpenings(space, config)!
     return ranges.map(([start, end]) => ({
       a: facadePoint(frame, start),
       b: facadePoint(frame, end),
+      thickness: config.thickness,
     }))
   }
   return [config]
@@ -265,6 +270,7 @@ function standardSection(space: Space, facade: Facade, si: SiStyle, market: Mark
     section: {
       label: '正看门头',
       frame,
+      thickness: facadeOuterDepth(facade.thickness),
       fasciaBottom: facade.clearHeight,
       fasciaHeight: facade.fasciaHeight,
       openings: [{ start: frame.openingStart, end: frame.openingEnd, height: facade.clearHeight }],
@@ -349,6 +355,7 @@ function reviewCorner(space: Space, config: CornerFacade, si: SiStyle, market: M
       sections.push({
         label: '弧形过渡',
         frame,
+        thickness: Math.min(facadeOuterDepth(a.thickness), facadeOuterDepth(b.thickness)),
         fasciaBottom: bottom,
         fasciaHeight: top - bottom,
         openings: [],
@@ -414,6 +421,7 @@ function reviewDouble(space: Space, config: DoubleFacade, si: SiStyle, market: M
     const section: FacadeSection = {
       label: '正看门头',
       frame: frameSlice(frame, start, end),
+      thickness: facadeOuterDepth(config.thickness),
       fasciaBottom,
       fasciaHeight: config.fasciaHeight,
       openings: sectionSlots.map((slot) => ({
@@ -551,6 +559,8 @@ function reviewHanging(space: Space, config: HangingFacade, si: SiStyle, market:
   const section: FacadeSection = {
     label: '正看门头',
     frame,
+    thickness: facadeOuterDepth(config.thickness),
+    inwardFacing: config.face === 'inward',
     fasciaBottom: config.top - config.beamHeight,
     fasciaHeight: config.beamHeight,
     openings: [],

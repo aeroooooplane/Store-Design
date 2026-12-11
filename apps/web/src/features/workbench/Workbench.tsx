@@ -94,6 +94,7 @@ export function Workbench({ project }: { project: Project }) {
   const viewMemory = useRef(new Map<string, ViewState>())
   const [siNotice, setSiNotice] = useState<string | null>(null)
   const hardscapeController = useRef<HardscapeHandle>(null)
+  const navigation = useRef(0)
   const [shownCeilings, setShownCeilings] = useState<ReadonlySet<string>>(() => new Set())
   // The left tab, kept while moving between steps; null means the stage decides.
   const [leftTab, setLeftTab] = useState<LeftTab | null>(null)
@@ -135,15 +136,28 @@ export function Workbench({ project }: { project: Project }) {
   const [openingSpace, setOpeningSpace] = useState(false)
   const [spaceOpenError, setSpaceOpenError] = useState(false)
 
+  function navigateTo(nodeId: string, placement = false) {
+    const version = ++navigation.current
+    const params = new URLSearchParams({ node: nodeId })
+    if (placement) params.set('mode', 'placement')
+    const pending = hardscapeController.current?.waitForSave()
+    if (pending) {
+      void pending.then((saved) => {
+        if (saved && navigation.current === version) setParams(params)
+      })
+    } else setParams(params)
+  }
+
   function select(nodeId: string) {
-    setParams({ node: nodeId })
+    navigateTo(nodeId)
   }
 
   function openPlacement(nodeId: string) {
-    setParams({ node: nodeId, mode: 'placement' })
+    navigateTo(nodeId, true)
   }
 
   async function openNewSpace() {
+    if ((await hardscapeController.current?.waitForSave()) === false) return
     if (saveCurrentNode.current && !(await saveCurrentNode.current())) return
     setPanel({ nodeId: selectedId, kind: 'new-space' })
   }
@@ -152,7 +166,10 @@ export function Workbench({ project }: { project: Project }) {
     setOpeningSpace(true)
     setSpaceOpenError(false)
     try {
-      if (saveCurrentNode.current && !(await saveCurrentNode.current())) {
+      if (
+        (await hardscapeController.current?.waitForSave()) === false ||
+        (saveCurrentNode.current && !(await saveCurrentNode.current()))
+      ) {
         setSpaceOpenError(true)
         return
       }
@@ -182,6 +199,10 @@ export function Workbench({ project }: { project: Project }) {
   async function switchSi(style: SiStyle) {
     setSiBusy(true)
     try {
+      if ((await hardscapeController.current?.waitForSave()) === false) {
+        setSiNotice('请先重试或撤销当前门头修改。')
+        return
+      }
       const result = (await siSwitch.current?.(style)) ?? { ok: true, message: null }
       // Nothing was created: say why, and leave the project's default style as it was.
       if (!result.ok) {
@@ -361,13 +382,18 @@ export function Workbench({ project }: { project: Project }) {
                 (activePanel === 'view' || activePanel === 'manual') ? (
                   <HardscapeEditProvider
                     controllerRef={hardscapeController}
+                    guardNavigation={
+                      selected?.kind === 'render' ||
+                      (selected?.kind === 'space' &&
+                        activePanel !== 'manual' &&
+                        !drafts.data.some((draft) => draft.baseNodeId === selectedId))
+                    }
                     key={selectedId}
                     project={project}
                     nodeId={selectedId}
                     space={cardSpaceData}
                     si={shownSi}
                     flush={async () => (await saveCurrentNode.current?.()) ?? true}
-                    onAdvancedFacade={() => void openEditSpace('edit-facade')}
                   >
                     {content}
                   </HardscapeEditProvider>

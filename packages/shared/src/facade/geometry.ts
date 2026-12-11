@@ -3,7 +3,7 @@ import type { Point, Polygon } from '../geometry/index.ts'
 import { openingPieces } from '../schemas/space.ts'
 import type { Space } from '../schemas/space.ts'
 import { mainEntrance } from '../scene/frame.ts'
-import { WALL_THICKNESS_M } from '../scene/walls.ts'
+import { DEFAULT_FACADE_THICKNESS_M } from '../schemas/facade.ts'
 
 const SPAN_TOLERANCE = 0.003
 
@@ -149,13 +149,13 @@ export function suggestedFacadeEdge(space: Space) {
 }
 
 /** Outer face of facade cladding relative to the lease line. */
-export function facadeOuterDepth() {
-  return WALL_THICKNESS_M + 0.015
+export function facadeOuterDepth(thickness?: number) {
+  return thickness ?? DEFAULT_FACADE_THICKNESS_M
 }
 
 export function exteriorFacadeSpan(
   space: Space,
-  span: { a: Point; b: Point },
+  span: { a: Point; b: Point; thickness?: number | undefined },
 ): { a: Point; b: Point } {
   // The stored endpoints may be in either order. Use the boundary's winding and direction.
   const run = facadeRun(space.boundary, span)
@@ -163,7 +163,7 @@ export function exteriorFacadeSpan(
   const direction = run ?? (chord && edgeMetrics(space.boundary, chord.edge, 1e-6))
   if (!direction) return span
   const sign = isClockwise(space.boundary) ? 1 : -1
-  const d = facadeOuterDepth() * sign
+  const d = facadeOuterDepth(span.thickness) * sign
   const outside = ([x, z]: Point): Point => [x + direction.z * d, z - direction.x * d]
   return { a: outside(span.a), b: outside(span.b) }
 }

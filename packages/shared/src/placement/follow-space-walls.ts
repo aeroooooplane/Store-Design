@@ -9,7 +9,7 @@ export function followSpaceWalls(layout: Layout, before: Space, after: Space): L
   return {
     ...layout,
     items: layout.items.map((item) => {
-      if (item.locked) return item
+      if (item.locked || item.facadeMount) return item
       const [dx, dz] = wallShift(itemFootprint(item), before.boundary, after.boundary)
       return dx === 0 && dz === 0
         ? item

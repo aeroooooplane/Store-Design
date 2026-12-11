@@ -25,7 +25,7 @@ export function FacadeFormsPlan({
   const island = config && 'kind' in config && config.kind === 'island_hanging'
   const lines = config
     ? facadePlanSpans({ ...space, facade: config }, island ? 'island' : 'side_hall').map((span) =>
-        island ? span : exteriorFacadeSpan(space, span),
+        exteriorFacadeSpan(space, span),
       )
     : []
   return (

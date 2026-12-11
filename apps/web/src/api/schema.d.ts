@@ -848,6 +848,7 @@ export interface paths {
                                                 openingWidth: number;
                                                 clearHeight: number;
                                                 fasciaHeight: number;
+                                                thickness?: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
                                                 logoHeight?: number;
@@ -878,6 +879,7 @@ export interface paths {
                                                 openingWidth: number;
                                                 clearHeight: number;
                                                 fasciaHeight: number;
+                                                thickness?: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
                                                 logoHeight?: number;
@@ -907,6 +909,7 @@ export interface paths {
                                             number
                                         ];
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenInset: number;
                                         logoHeight?: number;
                                         si1?: {
@@ -959,6 +962,7 @@ export interface paths {
                                         ];
                                         top: number;
                                         beamHeight: number;
+                                        thickness?: number;
                                         postWidth?: number;
                                         /** @enum {string} */
                                         face: "outward" | "inward";
@@ -979,6 +983,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -1045,6 +1050,19 @@ export interface paths {
                                         locked: boolean;
                                         /** @enum {string} */
                                         mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                        facadeMount?: {
+                                            point: [
+                                                number,
+                                                number
+                                            ];
+                                            outward: [
+                                                number,
+                                                number
+                                            ];
+                                            /** @enum {string} */
+                                            depthAxis: "x" | "z";
+                                            recess: number;
+                                        };
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
@@ -1132,6 +1150,19 @@ export interface paths {
                                         locked: boolean;
                                         /** @enum {string} */
                                         mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                        facadeMount?: {
+                                            point: [
+                                                number,
+                                                number
+                                            ];
+                                            outward: [
+                                                number,
+                                                number
+                                            ];
+                                            /** @enum {string} */
+                                            depthAxis: "x" | "z";
+                                            recess: number;
+                                        };
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
@@ -1212,6 +1243,19 @@ export interface paths {
                                         locked: boolean;
                                         /** @enum {string} */
                                         mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                        facadeMount?: {
+                                            point: [
+                                                number,
+                                                number
+                                            ];
+                                            outward: [
+                                                number,
+                                                number
+                                            ];
+                                            /** @enum {string} */
+                                            depthAxis: "x" | "z";
+                                            recess: number;
+                                        };
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
@@ -1529,6 +1573,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -1559,6 +1604,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -1588,6 +1634,7 @@ export interface paths {
                                     number
                                 ];
                                 fasciaHeight: number;
+                                thickness?: number;
                                 screenInset: number;
                                 logoHeight?: number;
                                 si1?: {
@@ -1640,6 +1687,7 @@ export interface paths {
                                 ];
                                 top: number;
                                 beamHeight: number;
+                                thickness?: number;
                                 postWidth?: number;
                                 /** @enum {string} */
                                 face: "outward" | "inward";
@@ -1660,6 +1708,7 @@ export interface paths {
                                 openingWidth: number;
                                 clearHeight: number;
                                 fasciaHeight: number;
+                                thickness?: number;
                                 screenWidth?: number;
                                 screenInset: number;
                                 logoHeight?: number;
@@ -1726,6 +1775,19 @@ export interface paths {
                                 locked?: boolean;
                                 /** @enum {string} */
                                 mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                facadeMount?: {
+                                    point: [
+                                        number,
+                                        number
+                                    ];
+                                    outward: [
+                                        number,
+                                        number
+                                    ];
+                                    /** @enum {string} */
+                                    depthAxis: "x" | "z";
+                                    recess: number;
+                                };
                                 elevation?: number;
                                 scale?: number;
                                 logoText?: string;
@@ -1896,6 +1958,7 @@ export interface paths {
                                                 openingWidth: number;
                                                 clearHeight: number;
                                                 fasciaHeight: number;
+                                                thickness?: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
                                                 logoHeight?: number;
@@ -1926,6 +1989,7 @@ export interface paths {
                                                 openingWidth: number;
                                                 clearHeight: number;
                                                 fasciaHeight: number;
+                                                thickness?: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
                                                 logoHeight?: number;
@@ -1955,6 +2019,7 @@ export interface paths {
                                             number
                                         ];
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenInset: number;
                                         logoHeight?: number;
                                         si1?: {
@@ -2007,6 +2072,7 @@ export interface paths {
                                         ];
                                         top: number;
                                         beamHeight: number;
+                                        thickness?: number;
                                         postWidth?: number;
                                         /** @enum {string} */
                                         face: "outward" | "inward";
@@ -2027,6 +2093,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -2093,6 +2160,19 @@ export interface paths {
                                         locked: boolean;
                                         /** @enum {string} */
                                         mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                        facadeMount?: {
+                                            point: [
+                                                number,
+                                                number
+                                            ];
+                                            outward: [
+                                                number,
+                                                number
+                                            ];
+                                            /** @enum {string} */
+                                            depthAxis: "x" | "z";
+                                            recess: number;
+                                        };
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
@@ -2338,6 +2418,7 @@ export interface paths {
                                             openingWidth: number;
                                             clearHeight: number;
                                             fasciaHeight: number;
+                                            thickness?: number;
                                             screenWidth?: number;
                                             screenInset: number;
                                             logoHeight?: number;
@@ -2368,6 +2449,7 @@ export interface paths {
                                             openingWidth: number;
                                             clearHeight: number;
                                             fasciaHeight: number;
+                                            thickness?: number;
                                             screenWidth?: number;
                                             screenInset: number;
                                             logoHeight?: number;
@@ -2397,6 +2479,7 @@ export interface paths {
                                         number
                                     ];
                                     fasciaHeight: number;
+                                    thickness?: number;
                                     screenInset: number;
                                     logoHeight?: number;
                                     si1?: {
@@ -2449,6 +2532,7 @@ export interface paths {
                                     ];
                                     top: number;
                                     beamHeight: number;
+                                    thickness?: number;
                                     postWidth?: number;
                                     /** @enum {string} */
                                     face: "outward" | "inward";
@@ -2469,6 +2553,7 @@ export interface paths {
                                     openingWidth: number;
                                     clearHeight: number;
                                     fasciaHeight: number;
+                                    thickness?: number;
                                     screenWidth?: number;
                                     screenInset: number;
                                     logoHeight?: number;
@@ -2535,6 +2620,19 @@ export interface paths {
                                     locked: boolean;
                                     /** @enum {string} */
                                     mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                    facadeMount?: {
+                                        point: [
+                                            number,
+                                            number
+                                        ];
+                                        outward: [
+                                            number,
+                                            number
+                                        ];
+                                        /** @enum {string} */
+                                        depthAxis: "x" | "z";
+                                        recess: number;
+                                    };
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
@@ -2769,6 +2867,7 @@ export interface paths {
                                             openingWidth: number;
                                             clearHeight: number;
                                             fasciaHeight: number;
+                                            thickness?: number;
                                             screenWidth?: number;
                                             screenInset: number;
                                             logoHeight?: number;
@@ -2799,6 +2898,7 @@ export interface paths {
                                             openingWidth: number;
                                             clearHeight: number;
                                             fasciaHeight: number;
+                                            thickness?: number;
                                             screenWidth?: number;
                                             screenInset: number;
                                             logoHeight?: number;
@@ -2828,6 +2928,7 @@ export interface paths {
                                         number
                                     ];
                                     fasciaHeight: number;
+                                    thickness?: number;
                                     screenInset: number;
                                     logoHeight?: number;
                                     si1?: {
@@ -2880,6 +2981,7 @@ export interface paths {
                                     ];
                                     top: number;
                                     beamHeight: number;
+                                    thickness?: number;
                                     postWidth?: number;
                                     /** @enum {string} */
                                     face: "outward" | "inward";
@@ -2900,6 +3002,7 @@ export interface paths {
                                     openingWidth: number;
                                     clearHeight: number;
                                     fasciaHeight: number;
+                                    thickness?: number;
                                     screenWidth?: number;
                                     screenInset: number;
                                     logoHeight?: number;
@@ -2966,6 +3069,19 @@ export interface paths {
                                     locked: boolean;
                                     /** @enum {string} */
                                     mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                    facadeMount?: {
+                                        point: [
+                                            number,
+                                            number
+                                        ];
+                                        outward: [
+                                            number,
+                                            number
+                                        ];
+                                        /** @enum {string} */
+                                        depthAxis: "x" | "z";
+                                        recess: number;
+                                    };
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
@@ -3180,6 +3296,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -3210,6 +3327,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -3239,6 +3357,7 @@ export interface paths {
                                     number
                                 ];
                                 fasciaHeight: number;
+                                thickness?: number;
                                 screenInset: number;
                                 logoHeight?: number;
                                 si1?: {
@@ -3291,6 +3410,7 @@ export interface paths {
                                 ];
                                 top: number;
                                 beamHeight: number;
+                                thickness?: number;
                                 postWidth?: number;
                                 /** @enum {string} */
                                 face: "outward" | "inward";
@@ -3311,6 +3431,7 @@ export interface paths {
                                 openingWidth: number;
                                 clearHeight: number;
                                 fasciaHeight: number;
+                                thickness?: number;
                                 screenWidth?: number;
                                 screenInset: number;
                                 logoHeight?: number;
@@ -3433,6 +3554,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -3463,6 +3585,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -3492,6 +3615,7 @@ export interface paths {
                                     number
                                 ];
                                 fasciaHeight: number;
+                                thickness?: number;
                                 screenInset: number;
                                 logoHeight?: number;
                                 si1?: {
@@ -3544,6 +3668,7 @@ export interface paths {
                                 ];
                                 top: number;
                                 beamHeight: number;
+                                thickness?: number;
                                 postWidth?: number;
                                 /** @enum {string} */
                                 face: "outward" | "inward";
@@ -3564,6 +3689,7 @@ export interface paths {
                                 openingWidth: number;
                                 clearHeight: number;
                                 fasciaHeight: number;
+                                thickness?: number;
                                 screenWidth?: number;
                                 screenInset: number;
                                 logoHeight?: number;
@@ -3716,6 +3842,7 @@ export interface paths {
                                                 openingWidth: number;
                                                 clearHeight: number;
                                                 fasciaHeight: number;
+                                                thickness?: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
                                                 logoHeight?: number;
@@ -3746,6 +3873,7 @@ export interface paths {
                                                 openingWidth: number;
                                                 clearHeight: number;
                                                 fasciaHeight: number;
+                                                thickness?: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
                                                 logoHeight?: number;
@@ -3775,6 +3903,7 @@ export interface paths {
                                             number
                                         ];
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenInset: number;
                                         logoHeight?: number;
                                         si1?: {
@@ -3827,6 +3956,7 @@ export interface paths {
                                         ];
                                         top: number;
                                         beamHeight: number;
+                                        thickness?: number;
                                         postWidth?: number;
                                         /** @enum {string} */
                                         face: "outward" | "inward";
@@ -3847,6 +3977,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -3913,6 +4044,19 @@ export interface paths {
                                         locked: boolean;
                                         /** @enum {string} */
                                         mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                        facadeMount?: {
+                                            point: [
+                                                number,
+                                                number
+                                            ];
+                                            outward: [
+                                                number,
+                                                number
+                                            ];
+                                            /** @enum {string} */
+                                            depthAxis: "x" | "z";
+                                            recess: number;
+                                        };
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
@@ -4156,6 +4300,7 @@ export interface paths {
                                             openingWidth: number;
                                             clearHeight: number;
                                             fasciaHeight: number;
+                                            thickness?: number;
                                             screenWidth?: number;
                                             screenInset: number;
                                             logoHeight?: number;
@@ -4186,6 +4331,7 @@ export interface paths {
                                             openingWidth: number;
                                             clearHeight: number;
                                             fasciaHeight: number;
+                                            thickness?: number;
                                             screenWidth?: number;
                                             screenInset: number;
                                             logoHeight?: number;
@@ -4215,6 +4361,7 @@ export interface paths {
                                         number
                                     ];
                                     fasciaHeight: number;
+                                    thickness?: number;
                                     screenInset: number;
                                     logoHeight?: number;
                                     si1?: {
@@ -4267,6 +4414,7 @@ export interface paths {
                                     ];
                                     top: number;
                                     beamHeight: number;
+                                    thickness?: number;
                                     postWidth?: number;
                                     /** @enum {string} */
                                     face: "outward" | "inward";
@@ -4287,6 +4435,7 @@ export interface paths {
                                     openingWidth: number;
                                     clearHeight: number;
                                     fasciaHeight: number;
+                                    thickness?: number;
                                     screenWidth?: number;
                                     screenInset: number;
                                     logoHeight?: number;
@@ -4353,6 +4502,19 @@ export interface paths {
                                     locked: boolean;
                                     /** @enum {string} */
                                     mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                    facadeMount?: {
+                                        point: [
+                                            number,
+                                            number
+                                        ];
+                                        outward: [
+                                            number,
+                                            number
+                                        ];
+                                        /** @enum {string} */
+                                        depthAxis: "x" | "z";
+                                        recess: number;
+                                    };
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
@@ -4591,6 +4753,7 @@ export interface paths {
                                             openingWidth: number;
                                             clearHeight: number;
                                             fasciaHeight: number;
+                                            thickness?: number;
                                             screenWidth?: number;
                                             screenInset: number;
                                             logoHeight?: number;
@@ -4621,6 +4784,7 @@ export interface paths {
                                             openingWidth: number;
                                             clearHeight: number;
                                             fasciaHeight: number;
+                                            thickness?: number;
                                             screenWidth?: number;
                                             screenInset: number;
                                             logoHeight?: number;
@@ -4650,6 +4814,7 @@ export interface paths {
                                         number
                                     ];
                                     fasciaHeight: number;
+                                    thickness?: number;
                                     screenInset: number;
                                     logoHeight?: number;
                                     si1?: {
@@ -4702,6 +4867,7 @@ export interface paths {
                                     ];
                                     top: number;
                                     beamHeight: number;
+                                    thickness?: number;
                                     postWidth?: number;
                                     /** @enum {string} */
                                     face: "outward" | "inward";
@@ -4722,6 +4888,7 @@ export interface paths {
                                     openingWidth: number;
                                     clearHeight: number;
                                     fasciaHeight: number;
+                                    thickness?: number;
                                     screenWidth?: number;
                                     screenInset: number;
                                     logoHeight?: number;
@@ -4788,6 +4955,19 @@ export interface paths {
                                     locked: boolean;
                                     /** @enum {string} */
                                     mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                    facadeMount?: {
+                                        point: [
+                                            number,
+                                            number
+                                        ];
+                                        outward: [
+                                            number,
+                                            number
+                                        ];
+                                        /** @enum {string} */
+                                        depthAxis: "x" | "z";
+                                        recess: number;
+                                    };
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
@@ -4955,6 +5135,19 @@ export interface paths {
                                         locked: boolean;
                                         /** @enum {string} */
                                         mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                        facadeMount?: {
+                                            point: [
+                                                number,
+                                                number
+                                            ];
+                                            outward: [
+                                                number,
+                                                number
+                                            ];
+                                            /** @enum {string} */
+                                            depthAxis: "x" | "z";
+                                            recess: number;
+                                        };
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
@@ -5143,6 +5336,19 @@ export interface paths {
                                     locked: boolean;
                                     /** @enum {string} */
                                     mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                    facadeMount?: {
+                                        point: [
+                                            number,
+                                            number
+                                        ];
+                                        outward: [
+                                            number,
+                                            number
+                                        ];
+                                        /** @enum {string} */
+                                        depthAxis: "x" | "z";
+                                        recess: number;
+                                    };
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
@@ -5310,6 +5516,19 @@ export interface paths {
                                 locked?: boolean;
                                 /** @enum {string} */
                                 mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                facadeMount?: {
+                                    point: [
+                                        number,
+                                        number
+                                    ];
+                                    outward: [
+                                        number,
+                                        number
+                                    ];
+                                    /** @enum {string} */
+                                    depthAxis: "x" | "z";
+                                    recess: number;
+                                };
                                 elevation?: number;
                                 scale?: number;
                                 logoText?: string;
@@ -5403,6 +5622,19 @@ export interface paths {
                                         locked: boolean;
                                         /** @enum {string} */
                                         mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                        facadeMount?: {
+                                            point: [
+                                                number,
+                                                number
+                                            ];
+                                            outward: [
+                                                number,
+                                                number
+                                            ];
+                                            /** @enum {string} */
+                                            depthAxis: "x" | "z";
+                                            recess: number;
+                                        };
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
@@ -7394,6 +7626,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -7424,6 +7657,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -7453,6 +7687,7 @@ export interface paths {
                                     number
                                 ];
                                 fasciaHeight: number;
+                                thickness?: number;
                                 screenInset: number;
                                 logoHeight?: number;
                                 si1?: {
@@ -7505,6 +7740,7 @@ export interface paths {
                                 ];
                                 top: number;
                                 beamHeight: number;
+                                thickness?: number;
                                 postWidth?: number;
                                 /** @enum {string} */
                                 face: "outward" | "inward";
@@ -7525,6 +7761,7 @@ export interface paths {
                                 openingWidth: number;
                                 clearHeight: number;
                                 fasciaHeight: number;
+                                thickness?: number;
                                 screenWidth?: number;
                                 screenInset: number;
                                 logoHeight?: number;
@@ -7673,6 +7910,7 @@ export interface paths {
                                             openingWidth: number;
                                             clearHeight: number;
                                             fasciaHeight: number;
+                                            thickness?: number;
                                             screenWidth?: number;
                                             screenInset: number;
                                             logoHeight?: number;
@@ -7703,6 +7941,7 @@ export interface paths {
                                             openingWidth: number;
                                             clearHeight: number;
                                             fasciaHeight: number;
+                                            thickness?: number;
                                             screenWidth?: number;
                                             screenInset: number;
                                             logoHeight?: number;
@@ -7732,6 +7971,7 @@ export interface paths {
                                         number
                                     ];
                                     fasciaHeight: number;
+                                    thickness?: number;
                                     screenInset: number;
                                     logoHeight?: number;
                                     si1?: {
@@ -7784,6 +8024,7 @@ export interface paths {
                                     ];
                                     top: number;
                                     beamHeight: number;
+                                    thickness?: number;
                                     postWidth?: number;
                                     /** @enum {string} */
                                     face: "outward" | "inward";
@@ -7804,6 +8045,7 @@ export interface paths {
                                     openingWidth: number;
                                     clearHeight: number;
                                     fasciaHeight: number;
+                                    thickness?: number;
                                     screenWidth?: number;
                                     screenInset: number;
                                     logoHeight?: number;
@@ -7873,6 +8115,19 @@ export interface paths {
                                         locked: boolean;
                                         /** @enum {string} */
                                         mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                        facadeMount?: {
+                                            point: [
+                                                number,
+                                                number
+                                            ];
+                                            outward: [
+                                                number,
+                                                number
+                                            ];
+                                            /** @enum {string} */
+                                            depthAxis: "x" | "z";
+                                            recess: number;
+                                        };
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
@@ -8063,6 +8318,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -8093,6 +8349,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -8122,6 +8379,7 @@ export interface paths {
                                     number
                                 ];
                                 fasciaHeight: number;
+                                thickness?: number;
                                 screenInset: number;
                                 logoHeight?: number;
                                 si1?: {
@@ -8174,6 +8432,7 @@ export interface paths {
                                 ];
                                 top: number;
                                 beamHeight: number;
+                                thickness?: number;
                                 postWidth?: number;
                                 /** @enum {string} */
                                 face: "outward" | "inward";
@@ -8194,6 +8453,7 @@ export interface paths {
                                 openingWidth: number;
                                 clearHeight: number;
                                 fasciaHeight: number;
+                                thickness?: number;
                                 screenWidth?: number;
                                 screenInset: number;
                                 logoHeight?: number;
@@ -8260,6 +8520,19 @@ export interface paths {
                                 locked?: boolean;
                                 /** @enum {string} */
                                 mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                facadeMount?: {
+                                    point: [
+                                        number,
+                                        number
+                                    ];
+                                    outward: [
+                                        number,
+                                        number
+                                    ];
+                                    /** @enum {string} */
+                                    depthAxis: "x" | "z";
+                                    recess: number;
+                                };
                                 elevation?: number;
                                 scale?: number;
                                 logoText?: string;
@@ -10279,6 +10552,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -10309,6 +10583,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -10338,6 +10613,7 @@ export interface paths {
                                     number
                                 ];
                                 fasciaHeight: number;
+                                thickness?: number;
                                 screenInset: number;
                                 logoHeight?: number;
                                 si1?: {
@@ -10390,6 +10666,7 @@ export interface paths {
                                 ];
                                 top: number;
                                 beamHeight: number;
+                                thickness?: number;
                                 postWidth?: number;
                                 /** @enum {string} */
                                 face: "outward" | "inward";
@@ -10410,6 +10687,7 @@ export interface paths {
                                 openingWidth: number;
                                 clearHeight: number;
                                 fasciaHeight: number;
+                                thickness?: number;
                                 screenWidth?: number;
                                 screenInset: number;
                                 logoHeight?: number;
@@ -10476,6 +10754,19 @@ export interface paths {
                                 locked?: boolean;
                                 /** @enum {string} */
                                 mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                facadeMount?: {
+                                    point: [
+                                        number,
+                                        number
+                                    ];
+                                    outward: [
+                                        number,
+                                        number
+                                    ];
+                                    /** @enum {string} */
+                                    depthAxis: "x" | "z";
+                                    recess: number;
+                                };
                                 elevation?: number;
                                 scale?: number;
                                 logoText?: string;
@@ -10639,6 +10930,7 @@ export interface paths {
                                                 openingWidth: number;
                                                 clearHeight: number;
                                                 fasciaHeight: number;
+                                                thickness?: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
                                                 logoHeight?: number;
@@ -10669,6 +10961,7 @@ export interface paths {
                                                 openingWidth: number;
                                                 clearHeight: number;
                                                 fasciaHeight: number;
+                                                thickness?: number;
                                                 screenWidth?: number;
                                                 screenInset: number;
                                                 logoHeight?: number;
@@ -10698,6 +10991,7 @@ export interface paths {
                                             number
                                         ];
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenInset: number;
                                         logoHeight?: number;
                                         si1?: {
@@ -10750,6 +11044,7 @@ export interface paths {
                                         ];
                                         top: number;
                                         beamHeight: number;
+                                        thickness?: number;
                                         postWidth?: number;
                                         /** @enum {string} */
                                         face: "outward" | "inward";
@@ -10770,6 +11065,7 @@ export interface paths {
                                         openingWidth: number;
                                         clearHeight: number;
                                         fasciaHeight: number;
+                                        thickness?: number;
                                         screenWidth?: number;
                                         screenInset: number;
                                         logoHeight?: number;
@@ -10836,6 +11132,19 @@ export interface paths {
                                         locked: boolean;
                                         /** @enum {string} */
                                         mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                        facadeMount?: {
+                                            point: [
+                                                number,
+                                                number
+                                            ];
+                                            outward: [
+                                                number,
+                                                number
+                                            ];
+                                            /** @enum {string} */
+                                            depthAxis: "x" | "z";
+                                            recess: number;
+                                        };
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;

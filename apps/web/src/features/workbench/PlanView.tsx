@@ -17,6 +17,7 @@ import {
   itemTilt,
   fixtureCorners,
   facadePlanSpans,
+  resolveFacadeMounts,
   exteriorFacadeSpan,
   mToMm,
   mainEntrance,
@@ -423,7 +424,7 @@ function RotateHandle({
 export function PlanView({
   space,
   shopType = 'side_hall',
-  layout,
+  layout: inputLayout,
   issues = [],
   assets,
   selectedId,
@@ -443,6 +444,10 @@ export function PlanView({
   spacing = false,
   title,
 }: PlanViewProps) {
+  const layout = useMemo(
+    () => inputLayout && resolveFacadeMounts(inputLayout, space),
+    [inputLayout, space],
+  )
   const hatch = `hatch-${useId().replace(/:/g, '')}`
   const bounds = useMemo(() => {
     const xs = space.boundary.map((p) => p[0])
@@ -456,10 +461,7 @@ export function PlanView({
   }, [space])
   const walls = useMemo(() => wallContours(space, shopType), [space, shopType])
   const facadeOutline = useMemo(
-    () =>
-      facadePlanSpans(space, shopType).map((span) =>
-        shopType === 'side_hall' ? exteriorFacadeSpan(space, span) : span,
-      ),
+    () => facadePlanSpans(space, shopType).map((span) => exteriorFacadeSpan(space, span)),
     [space, shopType],
   )
   const ceilingVisible = hardscape?.ceiling

@@ -50,6 +50,12 @@ def resolve_space(db, parent, required=True):
     return None
 
 
+def projected_layout(rules, layout, space):
+    if space and layout and any(item.get("facadeMount") for item in layout["items"]):
+        return rules.run("facade-mounts", {"layout": layout, "space": space})["layout"]
+    return layout
+
+
 @router.get("/write-token")
 def write_token(request: Request):
     return JSONResponse(
@@ -72,7 +78,9 @@ def list_nodes(request: Request, projectId: ResourceId, includeHidden: Literal["
 @router.get("/nodes/{nodeId}")
 def get_node(request: Request, nodeId: ResourceId):
     with request.app.state.db.connect() as db:
-        return node_detail(node_row(db, nodeId), db)
+        detail = node_detail(node_row(db, nodeId), db)
+        detail["layout"] = projected_layout(request.app.state.rules, detail["layout"], detail["space"])
+        return detail
 
 
 @router.post("/projects/{projectId}/nodes", status_code=201)
@@ -105,6 +113,7 @@ def create_node(request: Request, projectId: ResourceId, payload: Annotated[dict
             space = json.loads(source["space"])
         if layout is not None:
             layout_space = space if space is not None else resolve_space(db, parent)
+            layout = projected_layout(rules, layout, layout_space)
             issues += rules.run("layout", {"space": layout_space, "layout": layout})["issues"]
         if node["kind"] in {"white", "render"} and not (
             node["kind"] == "white" and node.get("allowLayoutErrors")
@@ -189,7 +198,8 @@ def update_node_space(request: Request, nodeId: ResourceId, payload: Annotated[d
             """, (nodeId,))
         draft = db.execute("SELECT layout FROM workbench_drafts WHERE baseNodeId = ?", (nodeId,)).fetchone()
         now = timestamp()
-        if draft:
+        # A facade projection does not invalidate another edit of the draft.
+        if draft and {k: v for k, v in prior.items() if k != "facade"} != {k: v for k, v in space.items() if k != "facade"}:
             db.execute(
                 "UPDATE workbench_drafts SET layout = ?, revision = revision + 1, updatedAt = ? WHERE baseNodeId = ?",
                 (moved_layout(draft["layout"]), now, nodeId),
@@ -218,8 +228,11 @@ def validate(request: Request, payload: Annotated[dict, Body()]):
     return request.app.state.rules.run("validate", payload)
 
 
-def draft_json(row):
-    return {**dict(row), "layout": json.loads(row["layout"])}
+def draft_json(row, db=None, rules=None):
+    layout = json.loads(row["layout"])
+    if db is not None and any(item.get("facadeMount") for item in layout["items"]):
+        layout = projected_layout(rules, layout, resolve_space(db, node_row(db, row["baseNodeId"])))
+    return {**dict(row), "layout": layout}
 
 
 def draft_rows(db, project_id):
@@ -241,7 +254,7 @@ def draft_conflict(row):
 def drafts(request: Request, projectId: ResourceId):
     with request.app.state.db.connect() as db:
         project_row(db, projectId)
-        return {"drafts": [draft_json(row) for row in draft_rows(db, projectId)]}
+        return {"drafts": [draft_json(row, db, request.app.state.rules) for row in draft_rows(db, projectId)]}
 
 
 @router.get("/projects/{projectId}/draft")
@@ -251,7 +264,7 @@ def latest_draft(request: Request, projectId: ResourceId):
         rows = draft_rows(db, projectId)
         if not rows:
             raise missing("草稿")
-        data = draft_json(rows[0])
+        data = draft_json(rows[0], db, request.app.state.rules)
     return JSONResponse(data, headers={"ETag": f'"{data["revision"]}"'})
 
 
@@ -277,7 +290,9 @@ def save_draft(request: Request, projectId: ResourceId, payload: Annotated[dict,
             })
         if expected is not None and (prior is None or prior["revision"] != expected):
             raise draft_conflict(prior)
-        issues = rules.run("layout", {"space": resolve_space(db, base), "layout": layout})["issues"]
+        space = resolve_space(db, base)
+        layout = projected_layout(rules, layout, space)
+        issues = rules.run("layout", {"space": space, "layout": layout})["issues"]
         row = db.execute("""
             INSERT INTO workbench_drafts (projectId, baseNodeId, layout, revision, updatedAt)
             VALUES (?, ?, ?, ?, ?)

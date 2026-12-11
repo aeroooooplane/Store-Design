@@ -231,6 +231,7 @@ function roundFacade(facade: FacadeConfig): FacadeConfig {
     openingWidth: roundM(value.openingWidth),
     clearHeight: roundM(value.clearHeight),
     fasciaHeight: roundM(value.fasciaHeight),
+    thickness: optional(value.thickness),
     screenInset: roundM(value.screenInset),
     screenWidth: optional(value.screenWidth),
     logoHeight: optional(value.logoHeight),
@@ -257,6 +258,7 @@ function roundFacade(facade: FacadeConfig): FacadeConfig {
       ...facade,
       ...span(facade),
       fasciaHeight: roundM(facade.fasciaHeight),
+      thickness: optional(facade.thickness),
       screenInset: roundM(facade.screenInset),
       openings: [opening(facade.openings[0]), opening(facade.openings[1])],
     }
@@ -266,6 +268,7 @@ function roundFacade(facade: FacadeConfig): FacadeConfig {
     ...span(facade),
     top: roundM(facade.top),
     beamHeight: roundM(facade.beamHeight),
+    thickness: optional(facade.thickness),
     postWidth: optional(facade.postWidth),
     si1LogoHeight: optional(facade.si1LogoHeight),
     si1Drop: optional(facade.si1Drop),
