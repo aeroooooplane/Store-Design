@@ -1097,6 +1097,8 @@ export interface paths {
                                         d: number;
                                         h: number;
                                         rotation?: number;
+                                        /** @enum {string} */
+                                        finish?: "si_aluminum" | "matte_white_gypsum";
                                     }[];
                                 } | null;
                                 strategy: ("max" | "area" | "min" | "case") | null;
@@ -1182,6 +1184,8 @@ export interface paths {
                                         d: number;
                                         h: number;
                                         rotation?: number;
+                                        /** @enum {string} */
+                                        finish?: "si_aluminum" | "matte_white_gypsum";
                                     }[];
                                 };
                             } | null;
@@ -1260,6 +1264,8 @@ export interface paths {
                                         d: number;
                                         h: number;
                                         rotation?: number;
+                                        /** @enum {string} */
+                                        finish?: "si_aluminum" | "matte_white_gypsum";
                                     }[];
                                 };
                             }[];
@@ -1772,6 +1778,8 @@ export interface paths {
                                 d: number;
                                 h: number;
                                 rotation?: number;
+                                /** @enum {string} */
+                                finish?: "si_aluminum" | "matte_white_gypsum";
                             }[];
                         };
                         /** @enum {string} */
@@ -2137,6 +2145,8 @@ export interface paths {
                                         d: number;
                                         h: number;
                                         rotation?: number;
+                                        /** @enum {string} */
+                                        finish?: "si_aluminum" | "matte_white_gypsum";
                                     }[];
                                 } | null;
                             };
@@ -2577,6 +2587,8 @@ export interface paths {
                                     d: number;
                                     h: number;
                                     rotation?: number;
+                                    /** @enum {string} */
+                                    finish?: "si_aluminum" | "matte_white_gypsum";
                                 }[];
                             } | null;
                         };
@@ -3006,6 +3018,8 @@ export interface paths {
                                     d: number;
                                     h: number;
                                     rotation?: number;
+                                    /** @enum {string} */
+                                    finish?: "si_aluminum" | "matte_white_gypsum";
                                 }[];
                             } | null;
                         };
@@ -3951,6 +3965,8 @@ export interface paths {
                                         d: number;
                                         h: number;
                                         rotation?: number;
+                                        /** @enum {string} */
+                                        finish?: "si_aluminum" | "matte_white_gypsum";
                                     }[];
                                 } | null;
                             };
@@ -4389,6 +4405,8 @@ export interface paths {
                                     d: number;
                                     h: number;
                                     rotation?: number;
+                                    /** @enum {string} */
+                                    finish?: "si_aluminum" | "matte_white_gypsum";
                                 }[];
                             } | null;
                         };
@@ -4822,6 +4840,8 @@ export interface paths {
                                     d: number;
                                     h: number;
                                     rotation?: number;
+                                    /** @enum {string} */
+                                    finish?: "si_aluminum" | "matte_white_gypsum";
                                 }[];
                             } | null;
                         };
@@ -4987,6 +5007,8 @@ export interface paths {
                                         d: number;
                                         h: number;
                                         rotation?: number;
+                                        /** @enum {string} */
+                                        finish?: "si_aluminum" | "matte_white_gypsum";
                                     }[];
                                 };
                                 revision: number;
@@ -5173,6 +5195,8 @@ export interface paths {
                                     d: number;
                                     h: number;
                                     rotation?: number;
+                                    /** @enum {string} */
+                                    finish?: "si_aluminum" | "matte_white_gypsum";
                                 }[];
                             };
                             revision: number;
@@ -5338,6 +5362,8 @@ export interface paths {
                                 d: number;
                                 h: number;
                                 rotation?: number;
+                                /** @enum {string} */
+                                finish?: "si_aluminum" | "matte_white_gypsum";
                             }[];
                         };
                     };
@@ -5429,6 +5455,8 @@ export interface paths {
                                         d: number;
                                         h: number;
                                         rotation?: number;
+                                        /** @enum {string} */
+                                        finish?: "si_aluminum" | "matte_white_gypsum";
                                     }[];
                                 };
                                 revision: number;
@@ -7897,6 +7925,8 @@ export interface paths {
                                         d: number;
                                         h: number;
                                         rotation?: number;
+                                        /** @enum {string} */
+                                        finish?: "si_aluminum" | "matte_white_gypsum";
                                     }[];
                                 };
                                 issues: {
@@ -8282,6 +8312,8 @@ export interface paths {
                                 d: number;
                                 h: number;
                                 rotation?: number;
+                                /** @enum {string} */
+                                finish?: "si_aluminum" | "matte_white_gypsum";
                             }[];
                         };
                     };
@@ -10496,6 +10528,8 @@ export interface paths {
                                 d: number;
                                 h: number;
                                 rotation?: number;
+                                /** @enum {string} */
+                                finish?: "si_aluminum" | "matte_white_gypsum";
                             }[];
                         };
                     };
@@ -10854,6 +10888,8 @@ export interface paths {
                                         d: number;
                                         h: number;
                                         rotation?: number;
+                                        /** @enum {string} */
+                                        finish?: "si_aluminum" | "matte_white_gypsum";
                                     }[];
                                 } | null;
                             };

@@ -806,7 +806,16 @@ describe('空心隔板', () => {
       snap: true,
     })
     expect(s.layout.fixtures).toEqual([
-      { id: 'partition-1', kind: 'hollow_partition', cx: 3, cz: 0.275, w: 3.5, d: 0.55, h: 3 },
+      {
+        id: 'partition-1',
+        kind: 'hollow_partition',
+        cx: 3,
+        cz: 0.275,
+        w: 3.5,
+        d: 0.55,
+        h: 3,
+        finish: 'si_aluminum',
+      },
     ])
     expect(s.selectedId).toBe('partition-1')
     expect(s.dirty).toBe(true)
@@ -840,6 +849,46 @@ describe('空心隔板', () => {
     const undone = editorReducer(turned, { type: 'undo' })
     expect(undone.layout).toEqual(base.layout)
     expect(editorReducer(undone, { type: 'redo' }).layout).toEqual(turned.layout)
+  })
+
+  it('updates one base, keeps older records absent, and restores the finish in undo/redo', () => {
+    const legacy = {
+      id: 'legacy',
+      kind: 'hollow_partition' as const,
+      cx: 2,
+      cz: 1,
+      w: 1,
+      d: 0.2,
+      h: 3,
+    }
+    const neighbor = { ...legacy, id: 'neighbor', cx: 4 }
+    const base = initialEditorState(
+      LayoutSchema.parse({
+        ...state([]).layout,
+        fixtures: [legacy, neighbor],
+      }),
+    )
+    const defaults = editorReducer(base, {
+      type: 'setFixtureFinish',
+      id: legacy.id,
+      finish: 'si_aluminum',
+    })
+    expect(defaults).toBe(base)
+    const selected = editorReducer(base, { type: 'select', id: neighbor.id })
+    const changed = editorReducer(selected, {
+      type: 'setFixtureFinish',
+      id: legacy.id,
+      finish: 'matte_white_gypsum',
+    })
+    expect(changed.selectedId).toBe(neighbor.id)
+    expect(changed.dirty).toBe(true)
+    expect(LayoutSchema.parse(changed.layout).fixtures).toEqual([
+      { ...legacy, finish: 'matte_white_gypsum' },
+      neighbor,
+    ])
+    const undone = editorReducer(changed, { type: 'undo' })
+    expect(undone.layout.fixtures).toEqual([legacy, neighbor])
+    expect(editorReducer(undone, { type: 'redo' }).layout).toEqual(changed.layout)
   })
 
   it('moves onto a cabinet edge, takes typed sizes, and is removed and undone', () => {
