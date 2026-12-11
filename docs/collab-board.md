@@ -140,6 +140,8 @@ UI #145：圆点径向历史图已完成实现与验收（专项 21 项、全仓
 
 ## 3. 进行中的工作（开工前登记，完成后删除该行）
 
+> 2026-12-11，模型开发：红线辅助吸附，codex/lease-line-snap-20261211，从 3461cf62 开工。实际认领 snap.ts、editor-state.ts、PlanEditor.tsx、white-scene.ts（放置 Alt 传递）、shared rotation/index.ts 和专项。不改 mounting 实际安装面。遵照 QCOORD-WALL-POLYGON-SNAP，交付后释放公共接线。隔离端口 5286。
+
 > 2026-12-11，Codex【工作台IU优化】数值框上下方向键调节，分支 codex/dimension-input-step-20261211，基线 b3fbe177，工作树 C:/Users/insta360/.codex/worktrees/dimension-input-step-20261211/Store-Design；隔离端口 5273／3073。独占 CommitInput.tsx 及专项；仅改 CompactProperties.tsx、FacadeFields.tsx、HardscapePropertiesCard.tsx、hardscape-edit.tsx 单位步长，FineGeometryPanel.tsx 的毫米 step；outline-sketch.html／专项接键盘草稿和失焦提交；BackgroundEditor.tsx 复用公共输入；新增 PilotLayoutPage.tsx 米制尺寸输入认领（0.01 m），已向项目经理补报。已向项目经理与硬装窗口报备，不碰几何、模型或受保护导出。其他已复用输入只读审计。全仓低并发1309项通过；补7类Esc取消的专项36项通过，类型／静态／格式通过。右侧桌面／390px、暗夜、小数步进及层高／边长取消后再失焦通过，默认视口已恢复。首次默认并发2个异步确认用例失败，低并发通过；后段内置WebGL不可用，未计三维复验。完整入口见 docs/dimension-input-audit-20261211.md。
 
 > 2026-12-11｜长方形材质色块：codex/wall-base-rect-swatches-20261211，worktree C:/Users/insta360/.codex/worktrees/wall-base-rect-swatches-20261211/Store-Design，基线9b14dd1d。仅wall-base-list.css及本轮回执；84px列内两色块等分为38×24px、间距8px，保持与修改墙面对齐；不改选材或保存逻辑。右侧桌面/320px实测三行38×24px、gap8px、与上方按钮左右偏差0px，名称完整且无横溢、error=[]；相关4项测试及格式通过。

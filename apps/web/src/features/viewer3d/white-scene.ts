@@ -86,7 +86,7 @@ export interface SceneHandlers {
   onSelectFacade?: (() => void) | undefined
   onSelectCeiling?: (() => void) | undefined
   onSelect: (itemId: string | null) => void
-  onFloorPlace?: ((point: Point | null) => void) | undefined
+  onFloorPlace?: ((point: Point | null, gesture?: { snap: boolean }) => void) | undefined
   /**
    * `group` is the same for every move of one drag; `snap` is off while Alt is held. Without
    * it the props cannot be dragged (read-only views).
@@ -1304,7 +1304,7 @@ export class WhiteScene {
     if (event.button !== 0) return
     if (this.handlers?.onFloorPlace) {
       event.stopImmediatePropagation()
-      this.handlers.onFloorPlace(this.planePoint(event))
+      this.handlers.onFloorPlace(this.planePoint(event), { snap: !event.altKey })
       return
     }
     if (this.startResize(event)) return
