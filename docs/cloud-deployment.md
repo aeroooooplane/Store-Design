@@ -1,5 +1,9 @@
 # BoldSite 上云部署
 
+## 模型缩略图与正式资源一致
+
+模型目录导出保留已登记图片的原始字节、SHA-256 和文件类型，不在发布时转码。前端按正式图片 SHA-256 选择统一主体大小的静态派生缩略图；转码会使其校验失配并回退到留白较多的原图。沿用 FastAPI 文件接口的 `?w=` 按需缩放，不修改 OpenAPI 字段。缺少源图的条目可复用已随前端发布的派生图；如果存在源图但哈希已变化，仍回退实时源图。灯箱本机私有原画不随模型目录上传。模型资源更新合入并同步主工作台后，须重新导出 catalog，逐项核对图片哈希与主台所选缩略图，再发布同一制品。
+
 ## 2026-12-08 日期版展陈兼容
 
 正式展陈历史从已验收的独立发布副本只读导出为规则快照，包含 `views`、工作簿来源哈希 `sources` 和仅规则照片的路径/哈希 `files`。不打包来源数据库或项目数据。运行 `node apps/api/src/scripts/export-boldsite-display.ts ./资源库 /path/to/catalog /path/to/rules-history.json`，现行工作簿须与资源锁及快照来源哈希一致；所有历史照片逐字节核验后再导出。无快照参数时兼容旧的单版本打包方式。
@@ -112,7 +116,7 @@ node apps/api/src/scripts/export-boldsite-catalog.ts ./资源库 /path/to/new-ca
 node tools/boldsite/package.mjs /path/to/new-release /path/to/new-catalog
 ```
 
-导出器根据 `resources.lock.json` 核对正式模型清单，通过隔离的内存 PGlite 复用本机导入器与模型筛选规则。发布包仅包含已登记网页模型、平面符号、产品图和预览，不包含原图纸、SketchUp 源文件、项目数据库和凭据。产品图与预览生成独立的 WebP 版本。材质与白模优先使用官方轻量网页版本，含市场差异的模型保留两端版本。
+导出器根据 `resources.lock.json` 核对正式模型清单，通过隔离的内存 PGlite 复用本机导入器与模型筛选规则。发布包仅包含已登记网页模型、平面符号、产品图和预览，不包含原图纸、SketchUp 源文件、项目数据库和凭据。产品图与预览保留登记的原始字节、文件类型和 SHA-256，以复用主工作台的归一化缩略图。材质与白模优先使用官方轻量网页版本，含市场差异的模型保留两端版本。
 
 正式模型包继续使用现有 `GET /api/v1/assets`、`GET /api/v1/assets/{assetId}` 和 `GET /api/v1/files/{fileId}` 客户端契约。Bold Site 内经同一应用的 `workbench/v1` 路径提供，所有文件以登记 ID 读取并沿用项目入口白名单。本地 Fastify 与生成类型沿用原契约。项目的方案试排页面可浏览正式库和三维预览，同一排布算法选择正式模型。没有附带正式目录的独立预览包仍使用原示例模型。
 

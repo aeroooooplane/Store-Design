@@ -42,3 +42,9 @@ it('市场切换选择对应字标缩略图', () => {
   expect(modelThumbnail(asset, 'domestic')).toContain('asset-33868330-domestic.webp')
   expect(modelThumbnail(asset, 'overseas')).toContain('asset-33868330-overseas.webp')
 })
+it('缺少本地私有灯箱原图时仍使用随前端发布的缩略图', () => {
+  const asset = makeAsset({ id: 'asset-90000003', productImage: null, preview: null })
+  expect(modelThumbnail(asset, 'domestic')).toContain('asset-90000003.webp')
+  expect(modelThumbnail(asset, 'overseas')).toContain('asset-90000003.webp')
+  expect(modelThumbnail({ ...asset, id: 'asset-99999999' }, 'domestic')).toBeUndefined()
+})
