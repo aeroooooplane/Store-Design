@@ -1,102 +1,69 @@
-import type { Fixture, Point, SiStyle, WallBaseFinish } from '@store/shared'
-import { DEFAULT_WALL_BASE_FINISH, mToMm, mmToM } from '@store/shared'
+import type { Point } from '@store/shared'
 import type { OutlineSelection } from './WallBaseOutlineLayer.tsx'
-import {
-  HardscapeNumberField,
-  HardscapeSection,
-  HardscapeSelectField,
-} from '../../hardscape-properties/HardscapePropertiesCard.tsx'
+import { HardscapeNumberField } from '../../hardscape-properties/HardscapePropertiesCard.tsx'
+import { edgeAngle } from './wall-edge.ts'
 
 export interface WallBaseOutlineEditor {
   editing: boolean
   selection: OutlineSelection | null
   points: readonly Point[]
   error: string
+  edge: number
+  orth: boolean
+  lock: boolean
+  onOrth: () => void
+  onLock: () => void
+  onEdge: (index: number) => void
+  onAngle: (angle: number) => void
   onToggle: () => void
   onInsert: () => void
   onRemove: () => void
-  onMove: (vertex: number, point: Point) => void
 }
-
-export function WallBaseOutlineFields({
-  fixture,
-  siStyle,
-  onFinish,
-  editor,
-}: {
-  fixture: Fixture
-  siStyle?: SiStyle | undefined
-  onFinish: (finish: WallBaseFinish) => void
-  editor: WallBaseOutlineEditor
-}) {
-  const { editing, selection, points, error, onToggle, onInsert, onRemove, onMove } = editor
-  const vertex = selection?.kind === 'vertex' ? selection.index : null
-  const point = vertex === null ? undefined : points[vertex]
+export function WallBaseOutlineFields({ editor: e }: { editor: WallBaseOutlineEditor }) {
+  const vertex = e.selection?.kind === 'vertex'
   return (
-    <HardscapeSection title="墙面基层">
-      <HardscapeSelectField
-        label="材质"
-        value={fixture.finish ?? DEFAULT_WALL_BASE_FINISH}
-        onChange={(event) =>
-          onFinish(
-            event.target.value === 'matte_white_gypsum' ? 'matte_white_gypsum' : 'si_aluminum',
-          )
-        }
-      >
-        <option value="si_aluminum">
-          {siStyle ? `${siStyle} ${siStyle === 'SI1.0' ? '灰色' : '黑色'}铝塑板` : 'SI 铝塑板'}
-        </option>
-        <option value="matte_white_gypsum">白色磨砂石膏板</option>
-      </HardscapeSelectField>
-      <div className="wall-base-outline-actions">
-        <button type="button" onClick={onToggle} aria-pressed={editing}>
-          {editing ? '完成轮廓编辑' : '编辑轮廓'}
+    <>
+      <div className="hardscape-field has-action">
+        <select
+          aria-label="选边"
+          value={vertex ? 'node' : e.edge}
+          onChange={(event) => e.onEdge(Number(event.target.value))}
+        >
+          {vertex && (
+            <option disabled value="node">
+              点 {e.edge + 1}
+            </option>
+          )}
+          {e.points.map((_, i) => (
+            <option key={i} value={i}>
+              边 {i + 1}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={vertex ? e.onRemove : e.onInsert}
+          disabled={vertex ? e.points.length <= 3 : e.points.length >= 64}
+        >
+          {vertex ? '删除节点' : '＋ 添加节点'}
         </button>
-        {editing && (
-          <>
-            <button type="button" disabled={selection?.kind !== 'edge'} onClick={onInsert}>
-              插入节点
-            </button>
-            <button
-              type="button"
-              disabled={vertex === null || points.length <= 3}
-              onClick={onRemove}
-            >
-              删除节点
-            </button>
-          </>
-        )}
+        <button type="button" aria-pressed={e.orth} onClick={e.onOrth}>
+          正交
+        </button>
       </div>
-      {editing && (
-        <p className="hint">
-          {vertex !== null
-            ? `第 ${vertex + 1} 个节点，共 ${points.length} 个。可拖动或输入坐标。`
-            : selection?.kind === 'edge'
-              ? `已选第 ${selection.index + 1} 条边，可在中点插入节点。`
-              : '选边后插入节点，或直接拖动节点。'}
-        </p>
-      )}
-      {editing &&
-        point &&
-        vertex !== null &&
-        ([0, 1] as const).map((axis) => (
-          <HardscapeNumberField
-            key={`${vertex}-${axis}`}
-            label={axis === 0 ? '节点 X' : '节点 Y'}
-            step={10}
-            value={mToMm(point[axis])}
-            onCommit={(value) => {
-              const next: [number, number] = [...point]
-              next[axis] = mmToM(Number(value))
-              onMove(vertex, next)
-            }}
-          />
-        ))}
-      {error && (
-        <p className="wall-base-outline-error" role="alert">
-          {error}
-        </p>
-      )}
-    </HardscapeSection>
+      <HardscapeNumberField
+        key={e.edge}
+        label="边角度"
+        unit="°"
+        step={0.1}
+        value={edgeAngle(e.points, e.edge)}
+        onCommit={(v) => e.onAngle(Number(v))}
+        action={
+          <button type="button" title="格点锁定（50 mm）" aria-pressed={e.lock} onClick={e.onLock}>
+            锁点
+          </button>
+        }
+      />
+    </>
   )
 }

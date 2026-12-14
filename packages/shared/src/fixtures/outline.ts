@@ -17,6 +17,8 @@ export const MAX_FIXTURE_VERTICES = 64
 type Footprint = Pick<Fixture, 'cx' | 'cz' | 'w' | 'd' | 'rotation' | 'outline'>
 
 export type FixtureOutlineEdit =
+  | { type: 'rectangle' }
+  | { type: 'edge'; edge: number; a: Point; b: Point }
   | { type: 'insert'; edge: number }
   | { type: 'move'; vertex: number; point: Point }
   | { type: 'remove'; vertex: number }
@@ -49,8 +51,13 @@ type OutlineResult = { fixture: Fixture; selected: number } | { error: string }
 
 /** Keeps the existing fixture's angle, finish and height when changing its shape. */
 export function editFixtureOutline(fixture: Fixture, edit: FixtureOutlineEdit): OutlineResult {
+  if (edit.type === 'rectangle') {
+    const rect = { ...fixture }
+    delete rect.outline
+    return { fixture: rect, selected: 0 }
+  }
   const original = fixtureOutline(fixture)
-  const index = edit.type === 'insert' ? edit.edge : edit.vertex
+  const index = 'edge' in edit ? edit.edge : edit.vertex
   if (!Number.isInteger(index) || index < 0 || index >= original.length) {
     return { error: '请先选中要编辑的边或节点。' }
   }
@@ -62,6 +69,9 @@ export function editFixtureOutline(fixture: Fixture, edit: FixtureOutlineEdit): 
     const b = original[(index + 1) % original.length]!
     points.splice(index + 1, 0, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])
     selected = index + 1
+  } else if (edit.type === 'edge') {
+    points[index] = edit.a
+    points[(index + 1) % points.length] = edit.b
   } else if (edit.type === 'move') {
     points[index] = [roundM(edit.point[0]), roundM(edit.point[1])]
   } else {
@@ -85,7 +95,7 @@ export function editFixtureOutline(fixture: Fixture, edit: FixtureOutlineEdit): 
   const maxZ = Math.max(...zs)
   const w = maxX - minX
   const d = maxZ - minZ
-  if (w > 50 || d > 50) return { error: '墙面基层的长和深不能超过 50 m。' }
+  if (w > 50 || d > 50) return { error: '墙面基层的长度和宽度不能超过 50 m。' }
 
   const mx = (minX + maxX) / 2
   const mz = (minZ + maxZ) / 2

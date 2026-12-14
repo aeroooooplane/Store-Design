@@ -433,10 +433,9 @@ function changeFixture(
   const changedGeometry = (['cx', 'cz', 'w', 'd', 'h', 'rotation'] as const).some(
     (field) => after[field] !== before[field],
   )
-  const items =
-    changedGeometry && before.outline
-      ? followFixtureOutline(state.layout.items, before, after)
-      : state.layout.items
+  const items = changedGeometry
+    ? followFixtureOutline(state.layout.items, before, after)
+    : state.layout.items
   return commit(
     state,
     withFixtures(

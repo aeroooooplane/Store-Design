@@ -12,6 +12,8 @@ interface Props {
   selection: OutlineSelection | null
   onSelect: (selection: OutlineSelection) => void
   onMove: (vertex: number, point: Point, commit: boolean, snap: boolean) => void
+  onEdgeMove: (index: number, delta: Point, commit: boolean, snap: boolean) => void
+  onCorrect: (index: number) => void
   onCancelMove: () => void
 }
 
@@ -30,8 +32,38 @@ function selectOnKey(event: KeyboardEvent<SVGElement>, select: () => void) {
 }
 
 /** The hit layer sits over the selected foundation only while editing vertices. */
-export function WallBaseOutlineLayer({ points, selection, onSelect, onMove, onCancelMove }: Props) {
+export function WallBaseOutlineLayer({
+  points,
+  selection,
+  onSelect,
+  onMove,
+  onCorrect,
+  onEdgeMove,
+  onCancelMove,
+}: Props) {
   const drag = useRef<Drag | null>(null)
+  function moveEdge(event: PointerEvent<SVGLineElement>, index: number, commit: boolean) {
+    const current = drag.current
+    if (!current || event.pointerId !== current.id) return
+    if (commit) drag.current = null
+    const point = planPoint(event)
+    if (!point) {
+      onCancelMove()
+      return
+    }
+    if (
+      !current.moved &&
+      Math.hypot(event.clientX - current.from[0], event.clientY - current.from[1]) < 3
+    )
+      return
+    current.moved = true
+    onEdgeMove(
+      index,
+      [point[0] - current.start[0], point[1] - current.start[1]],
+      commit,
+      !event.altKey,
+    )
+  }
   return (
     <g className="wall-base-outline" aria-label="墙面基层轮廓">
       {points.map(([x, z], index) => {
@@ -50,8 +82,33 @@ export function WallBaseOutlineLayer({ points, selection, onSelect, onMove, onCa
             tabIndex={0}
             aria-label={`选择墙面基层第 ${index + 1} 条边`}
             aria-pressed={selection?.kind === 'edge' && selection.index === index}
-            onPointerDown={(event) => event.stopPropagation()}
-            onClick={select}
+            onPointerDown={(event) => {
+              event.stopPropagation()
+              if (event.button !== 0) return
+              select()
+              const start = planPoint(event)
+              if (!start) return
+              drag.current = {
+                id: event.pointerId,
+                start,
+                point: [x, z],
+                from: [event.clientX, event.clientY],
+                moved: false,
+              }
+              event.currentTarget.setPointerCapture(event.pointerId)
+            }}
+            onPointerMove={(event) => moveEdge(event, index, false)}
+            onPointerUp={(event) => moveEdge(event, index, true)}
+            onLostPointerCapture={() => {
+              if (drag.current) {
+                drag.current = null
+                onCancelMove()
+              }
+            }}
+            onDoubleClick={(event) => {
+              event.stopPropagation()
+              onCorrect(index)
+            }}
             onKeyDown={(event) => selectOnKey(event, select)}
           />
         )
