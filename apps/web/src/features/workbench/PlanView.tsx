@@ -123,7 +123,11 @@ export interface PlanViewProps {
   /** The wall a prop being turned has snapped to, highlighted while turning. */
   guide?: { a: Point; b: Point } | null | undefined
   onFixtureResize?:
-    | ((fixture: Fixture, edge: FixtureEdge, event: ReactPointerEvent<SVGLineElement>) => void)
+    | ((
+        fixture: Fixture,
+        edge: FixtureEdge | [FixtureEdge, FixtureEdge],
+        event: ReactPointerEvent<SVGElement>,
+      ) => void)
     | undefined
   onFixtureRotate?: ((fixture: Fixture, event: ReactPointerEvent<SVGGElement>) => void) | undefined
   /** The exact partition footprint that will be applied when the pointer is released. */
@@ -948,15 +952,60 @@ export function PlanView({
                     [x1, z2],
                     [x2, z2],
                   ] as Point[]
-                ).map(([x, z]) => (
-                  <circle
-                    key={`${x},${z}`}
-                    className="plan-fixture-corner"
-                    cx={x}
-                    cy={z}
-                    r={cornerRadius}
-                  />
-                ))}
+                ).map(([x, z], i) => {
+                  const dx = i % 2 ? 1 : -1,
+                    dz = i >= 2 ? 1 : -1
+                  return (
+                    <g key={i} className="wall-corner" transform={`translate(${x} ${z})`}>
+                      {onFixtureRotate && (
+                        <g
+                          className="wall-corner-turn"
+                          onPointerDown={(event) => onFixtureRotate(f, event)}
+                        >
+                          <line
+                            x1={0}
+                            y1={0}
+                            x2={dx * fontSize * 1.45}
+                            y2={dz * fontSize * 1.45}
+                            stroke="transparent"
+                            strokeWidth={17}
+                            vectorEffect="non-scaling-stroke"
+                          />
+                          <g
+                            transform={`translate(${dx * fontSize * 1.45} ${dz * fontSize * 1.45}) scale(${fontSize})`}
+                          >
+                            <circle r={1} />
+                            <path
+                              d="M.45 -.22 A.5 .5 0 1 0 .45 .22 M.45 -.65V-.22H0"
+                              fill="none"
+                              strokeWidth={1.6}
+                              vectorEffect="non-scaling-stroke"
+                            />
+                          </g>
+                        </g>
+                      )}
+                      <circle className="plan-fixture-corner" r={cornerRadius} />
+                      <circle
+                        r={cornerRadius}
+                        fill="transparent"
+                        stroke="transparent"
+                        strokeWidth={9}
+                        vectorEffect="non-scaling-stroke"
+                        style={{
+                          pointerEvents: 'all',
+                          cursor: dx === dz ? 'nwse-resize' : 'nesw-resize',
+                        }}
+                        onPointerDown={(event) =>
+                          onFixtureResize(
+                            f,
+                            [dx < 0 ? 'minX' : 'maxX', dz < 0 ? 'minZ' : 'maxZ'],
+                            event,
+                          )
+                        }
+                      />
+                    </g>
+                  )
+                })}
                 {guides.map(([edge, a, b, thickness]) => (
                   <line
                     key={edge}
@@ -987,7 +1036,10 @@ export function PlanView({
         !fixturePreview &&
         layout?.fixtures
           ?.filter(
-            (fixture) => fixture.id === selectedId && fixture.id !== outlineEditing?.fixtureId,
+            (fixture) =>
+              fixture.id === selectedId &&
+              (!onFixtureResize || fixture.outline) &&
+              fixture.id !== outlineEditing?.fixtureId,
           )
           .map((fixture) => (
             <RotateHandle

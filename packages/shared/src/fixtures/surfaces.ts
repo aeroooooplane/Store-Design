@@ -253,7 +253,14 @@ export function followFixtureOutline(
     let index = face.index
     let ratio = contact.along / face.length
     let join = false
-    if (edit?.type === 'insert') {
+    if (edit?.type === 'rectangle') {
+      // An arbitrary polygon may have several segments on the same side of its local box.
+      const best = newFaces.reduce((a, b) =>
+        dot(a.outward, face.outward) >= dot(b.outward, face.outward) ? a : b,
+      )
+      index = best.index
+      join = true
+    } else if (edit?.type === 'insert') {
       if (index > edit.edge) index++
       else if (index === edit.edge) {
         if (ratio > 0.5) {

@@ -624,10 +624,11 @@ export function PlanEditor({
                 if (event.key === 'Escape') setPlacement(null)
                 return
               }
-              if (outline.editingId) {
+              if (planMain && !drawingFixture && outline.editingId) {
                 if (event.key === 'Escape') {
                   event.preventDefault()
                   outline.close()
+                  if (selectedFixture?.outline) select(null)
                 } else if (event.key === 'Delete' || event.key === 'Backspace') {
                   event.preventDefault()
                   outline.editor.onRemove()
@@ -785,7 +786,7 @@ export function PlanEditor({
                 svgRef={svgRef}
                 space={hardscape?.preview ?? space}
                 outlineEditing={
-                  planMain && outline.editingId && outline.layer
+                  planMain && !drawingFixture && !placement && outline.editingId && outline.layer
                     ? { fixtureId: outline.editingId, layer: outline.layer }
                     : undefined
                 }
@@ -816,11 +817,7 @@ export function PlanEditor({
                     : undefined
                 }
                 onFixturePointerDown={(fixture, event) => {
-                  if (outline.editingId === fixture.id) {
-                    event.stopPropagation()
-                    return
-                  }
-                  outline.close()
+                  if (outline.editingId !== fixture.id) outline.close()
                   hardscape?.deselect()
                   onFixturePointerDown(fixture, event)
                 }}
@@ -900,7 +897,15 @@ export function PlanEditor({
           {!hardscape?.selected && selectedFixture && (
             <WallBasePropertiesCard
               key={selectedFixture.id}
-              fixture={selectedFixture}
+              fixture={
+                fixturePreview?.fixtureId === selectedFixture.id && !fixturePreview.turning
+                  ? {
+                      ...selectedFixture,
+                      w: fixturePreview.rect.maxX - fixturePreview.rect.minX,
+                      d: fixturePreview.rect.maxZ - fixturePreview.rect.minZ,
+                    }
+                  : selectedFixture
+              }
               label={`墙面基层${String((state.layout.fixtures?.indexOf(selectedFixture) ?? 0) + 1).padStart(2, '0')}`}
               siStyle={siStyle}
               editor={outline.editor}
