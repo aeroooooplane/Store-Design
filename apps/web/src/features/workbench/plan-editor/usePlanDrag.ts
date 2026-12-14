@@ -45,7 +45,7 @@ type FixtureGesture = {
   targets: ReturnType<typeof fixtureSnapTargets>
 } & (
   | { kind: 'draw' }
-  | { kind: 'resize'; fixture: Fixture; edge: FixtureEdge }
+  | { kind: 'resize'; fixture: Fixture; edge: FixtureEdge | [FixtureEdge, FixtureEdge] }
   | { kind: 'rotate'; fixture: Fixture }
 )
 
@@ -149,8 +149,8 @@ export function usePlanDrag(
 
   function onFixtureResize(
     fixture: Fixture,
-    edge: FixtureEdge,
-    event: ReactPointerEvent<SVGLineElement>,
+    edge: FixtureEdge | [FixtureEdge, FixtureEdge],
+    event: ReactPointerEvent<SVGElement>,
   ) {
     if (event.button !== 0 || fixtureGesture.current) return
     const point = toWorld(svgRef.current, event)
@@ -206,8 +206,31 @@ export function usePlanDrag(
     const targets = alt ? [] : gesture.targets
     if (gesture.kind === 'draw') return previewDrawnFixture(gesture.point, point, targets)
     const { fixture } = gesture
-    if (gesture.kind === 'resize')
-      return previewFixtureEdgeResize(fixture, gesture.edge, gesture.point, point, targets)
+    if (gesture.kind === 'resize') {
+      if (!Array.isArray(gesture.edge))
+        return previewFixtureEdgeResize(fixture, gesture.edge, gesture.point, point, targets)
+      const [x, z] = gesture.edge
+      const first = previewFixtureEdgeResize(fixture, x, gesture.point, point, targets)
+      const { minX, maxX, minZ, maxZ } = first.rect
+      const final = previewFixtureEdgeResize(
+        {
+          ...fixture,
+          cx: (minX + maxX) / 2,
+          cz: (minZ + maxZ) / 2,
+          w: maxX - minX,
+          d: maxZ - minZ,
+        },
+        z,
+        gesture.point,
+        point,
+        targets,
+      )
+      return {
+        ...final,
+        guides: [...first.guides, ...final.guides],
+        valid: first.valid && final.valid,
+      }
+    }
 
     const centre: Point = [fixture.cx, fixture.cz]
     const initial = fixture.rotation ?? 0
