@@ -2,7 +2,7 @@
 export const thumbnailSources: Record<string, string | null> = {
   'asset-408124': '4349b72f1646ac444b75a9529d6dbfc97bf80485fbb8ebf2fd2715bca6e23ab7',
   'asset-666964': '6cf1c74543ec4f618632f99e5e4bd5c9590b9fa0cd21f6fa03a3bcecf0852a3f',
-  'asset-1788391': 'c9606ebf3b0eead912153f3196d6c62565eff2c04a15a54dde7c3ec3613d7b90',
+  'asset-1788391': 'b55669da782ced37aaaf59fc169227611e3ac5735424fcacf1dc62df655ac682',
   'asset-2360478': '3e310b11ba05d41d6c866f9e01a7ceb5c61f293d68dfb658139eae9ff9c814f2',
   'asset-24488377': '29e85abadb69fab57326ea29de50b3a468373ad95908d7b96bafb73a8bb62288',
   'asset-2595882': 'a0a398c63701aa6f93c849fe6a5d91ddcfb37723ec39d41ef1d7ce9d4cfeccb3',
