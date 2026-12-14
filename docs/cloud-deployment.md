@@ -116,7 +116,7 @@ node apps/api/src/scripts/export-boldsite-catalog.ts ./资源库 /path/to/new-ca
 node tools/boldsite/package.mjs /path/to/new-release /path/to/new-catalog
 ```
 
-导出器根据 `resources.lock.json` 核对正式模型清单，通过隔离的内存 PGlite 复用本机导入器与模型筛选规则。发布包仅包含已登记网页模型、平面符号、产品图和预览，不包含原图纸、SketchUp 源文件、项目数据库和凭据。产品图与预览生成独立的 WebP 版本。材质与白模优先使用官方轻量网页版本，含市场差异的模型保留两端版本。
+导出器根据 `resources.lock.json` 核对正式模型清单，通过隔离的内存 PGlite 复用本机导入器与模型筛选规则。发布包仅包含已登记网页模型、平面符号、产品图和预览，不包含原图纸、SketchUp 源文件、项目数据库和凭据。产品图与预览保留登记的原始字节、文件类型和 SHA-256，以复用主工作台的归一化缩略图。材质与白模优先使用官方轻量网页版本，含市场差异的模型保留两端版本。
 
 正式模型包继续使用现有 `GET /api/v1/assets`、`GET /api/v1/assets/{assetId}` 和 `GET /api/v1/files/{fileId}` 客户端契约。Bold Site 内经同一应用的 `workbench/v1` 路径提供，所有文件以登记 ID 读取并沿用项目入口白名单。本地 Fastify 与生成类型沿用原契约。项目的方案试排页面可浏览正式库和三维预览，同一排布算法选择正式模型。没有附带正式目录的独立预览包仍使用原示例模型。
 
