@@ -12,6 +12,7 @@ export function modelThumbnail(asset: Asset, market: Market): string | undefined
     : asset.id
   if (!Object.hasOwn(thumbnailSources, key)) return undefined
   const hash = thumbnailSources[key]
-  if (hash && hash !== (asset.productImage ?? asset.preview)?.sha256) return undefined
+  const picture = asset.productImage ?? asset.preview
+  if (hash && picture && hash !== picture.sha256) return undefined
   return thumbnails[`./model-thumbnails/${key}.webp`]
 }
