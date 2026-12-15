@@ -31,7 +31,6 @@ interface DisplayPanelProps {
   space: Space
   /** The clean plan drawn for the PPT (no legend numbers), with the area it shows. */
   exportPlan: () => Promise<NodeDisplayExportRequest>
-  modelHost: HTMLElement | null
   selectedId?: string | null
   onSelect?: (id: string) => void
 }
@@ -41,7 +40,7 @@ const sizeText = (bytes: number) =>
 
 /**
  * 展陈 tab of a render node: the island and side tables of the layout numbered by the guide,
- * an interactive table model in the main canvas, what each slot holds
+ * an interactive table model below the slots, what each slot holds
  * (editable), and the PPT and checklist export.
  */
 export function DisplayPanel({
@@ -49,7 +48,6 @@ export function DisplayPanel({
   node,
   space,
   exportPlan,
-  modelHost,
   selectedId,
   onSelect,
 }: DisplayPanelProps) {
@@ -134,7 +132,6 @@ export function DisplayPanel({
         si={node.siStyle ?? project.siStyle}
         tables={data.tables}
         selectedId={selectedId}
-        modelHost={modelHost}
         onSelect={onSelect}
         edits={data.edits}
         onChange={edit}
