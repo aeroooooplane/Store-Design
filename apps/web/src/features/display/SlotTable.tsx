@@ -1,4 +1,3 @@
-import { createPortal } from 'react-dom'
 import { useMemo, useState } from 'react'
 import { ArrowDown, RotateCcw } from 'lucide-react'
 import {
@@ -30,7 +29,6 @@ interface SlotTableProps {
   tables: DisplayTable[]
   edits: DisplayEdits
   onChange: (edits: DisplayEdits) => void
-  modelHost?: HTMLElement | null
   compact?: boolean
   selectedId?: string | null
   onSelect?: (id: string) => void
@@ -52,7 +50,6 @@ export function SlotTable({
   onChange,
   disabled,
   compact = false,
-  modelHost,
   selectedId,
   onSelect,
 }: SlotTableProps) {
@@ -265,7 +262,7 @@ export function SlotTable({
             />
           )}
         </div>
-        {modelHost === undefined ? model : modelHost && createPortal(model, modelHost)}
+        {model}
         {t.kind === 'island' && t.center !== 'acrylic' && (
           <label className="slot-modules">
             <span>内嵌模块</span>

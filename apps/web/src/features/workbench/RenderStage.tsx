@@ -59,7 +59,7 @@ const MODES: readonly RenderedMode[] = RENDERED_MODES
 const NO_FLAGS: ReadonlySet<string> = new Set()
 const EMPTY_LAYOUT: Layout = { schemaVersion: 3, items: [], planning: null }
 
-/** The 3D material view (rotatable), the rendered image of the chosen view, or the 展陈 plan. */
+/** The 3D material view (rotatable), the rendered image of the chosen view, or the shop with 展陈 controls. */
 type Show = '3d' | 'image' | 'display'
 const NO_NUMBERS: Readonly<Record<string, number>> = {}
 type Target = { camera: NodeCamera; mode: RenderedMode }
@@ -121,7 +121,6 @@ export function RenderStage({
   const displayRules = useDisplayRules(display.data?.ruleVersion ?? undefined)
   const hasDisplay = (display.data?.tables.length ?? 0) > 0
   const [displaySelected, setDisplaySelected] = useState<string | null>(null)
-  const [displayModelHost, setDisplayModelHost] = useState<HTMLDivElement | null>(null)
   const [withDisplay, setWithDisplay] = useState(true)
   const deliveries = useDeliveries(node.id)
   const createDelivery = useCreateDelivery(node.id)
@@ -227,7 +226,7 @@ export function RenderStage({
     } finally {
       setProgress(null)
       void client.invalidateQueries({ queryKey: workbenchKeys.renders(node.id) })
-      // The 展陈 tab shows the renders with the table labels on them.
+      // The 展陈 export uses the latest renders.
       void client.invalidateQueries({ queryKey: displayKeys.node(node.id) })
     }
   }
@@ -454,7 +453,8 @@ export function RenderStage({
                   onClick={() => {
                     if (currentTab === 'background') setLeftTab('history')
                     setShow(mode)
-                    if (mode === '3d' && selected) viewer.current?.showView(selected.camera)
+                    if (mode === '3d' && show !== 'display' && selected)
+                      viewer.current?.showView(selected.camera)
                   }}
                 >
                   <Icon size={16} aria-hidden="true" />
@@ -491,7 +491,7 @@ export function RenderStage({
           </div>
 
           <div
-            className={show === 'display' ? 'render-main render-main-display' : 'render-main'}
+            className="render-main"
             onDragOver={(e) => {
               if (show !== 'display' && e.dataTransfer.types.includes('Files')) e.preventDefault()
             }}
@@ -505,14 +505,6 @@ export function RenderStage({
               }
             }}
           >
-            {show === 'display' && (
-              <div
-                className="display-model-host"
-                ref={setDisplayModelHost}
-                aria-label="展桌三维预览"
-                role="region"
-              />
-            )}
             {show === 'image' && (
               <div className="render-image">
                 {mainImage ? (
@@ -553,7 +545,7 @@ export function RenderStage({
               </div>
             )}
             {/* Always mounted: it is the scene the images are rendered from. */}
-            <div className="render-live" hidden={show !== '3d'}>
+            <div className="render-live" hidden={show === 'image'}>
               <Suspense fallback={<p className="notice">正在载入三维…</p>}>
                 <Viewer3D
                   ref={viewer}
@@ -606,7 +598,6 @@ export function RenderStage({
             node={node}
             space={space}
             exportPlan={exportDisplayPlan}
-            modelHost={displayModelHost}
             selectedId={displaySelected}
             onSelect={setDisplaySelected}
           />
