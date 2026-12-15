@@ -88,7 +88,7 @@ def create_node(request: Request, projectId: ResourceId, payload: Annotated[dict
     rules = request.app.state.rules
     checked = rules.run("node", payload)
     node = checked["node"]
-    from render_stage import initialize_views
+    from render_stage import initialize_views, regenerate_views
     parent_id = node["parentId"]
     space, layout = node.get("space"), node.get("layout")
     issues = checked["issues"]
@@ -149,6 +149,7 @@ def create_node(request: Request, projectId: ResourceId, payload: Annotated[dict
             for camera in db.execute("SELECT * FROM stage_cameras WHERE nodeId = ?", (source["id"],)).fetchall():
                 db.execute("INSERT INTO stage_cameras (id,nodeId,camera,sort,deletedAt) VALUES (?,?,?,?,?)",
                            (str(uuid4()), row["id"], camera["camera"], camera["sort"], camera["deletedAt"]))
+            regenerate_views(db, row, rules)
         db.execute("UPDATE projects SET updatedAt = ? WHERE id = ?", (now, projectId))
         return {"node": node_detail(row, db), "issues": issues}
 

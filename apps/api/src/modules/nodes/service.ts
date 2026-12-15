@@ -4,6 +4,8 @@ import { schema } from '@store/database'
 import type { Database } from '@store/database'
 import {
   MAX_NODES_PER_PROJECT,
+  defaultCameras,
+  refreshDefaultCamera,
   STAGE_PARENT_KINDS,
   SpaceSchema,
   checkAssetFit,
@@ -243,12 +245,20 @@ export async function createNode(
       ]
     }
 
+    const layout =
+      input.layout && layoutSpace ? resolveFacadeMounts(input.layout, layoutSpace) : null
     const cameras =
       (input.kind === 'white' ||
         input.kind === 'render' ||
         (input.kind === 'plan' && input.sourceNodeId)) &&
       layoutSpace
-        ? await initialCameras(tx, input.sourceNodeId ?? input.parentId, layoutSpace)
+        ? await initialCameras(
+            tx,
+            input.sourceNodeId ?? input.parentId,
+            layoutSpace,
+            project.shopType,
+            layout,
+          )
         : []
 
     const [inserted] = await tx
@@ -259,7 +269,7 @@ export async function createNode(
         kind: input.kind,
         name: input.name,
         space,
-        layout: input.layout && layoutSpace ? resolveFacadeMounts(input.layout, layoutSpace) : null,
+        layout,
         strategy: input.strategy ?? null,
         siStyle: input.siStyle ?? inheritedSi,
         origin: meta.origin ?? (input.kind === 'plan' ? 'generator' : 'user'),
@@ -295,11 +305,12 @@ export async function createNode(
         .select()
         .from(nodeCameras)
         .where(eq(nodeCameras.nodeId, spaceCopy.id))
-      if (sourceCameras.length) {
+      if (sourceCameras.length && space) {
+        const defaults = defaultCameras(space, project.shopType, layout)
         await tx.insert(nodeCameras).values(
           sourceCameras.map(({ camera, sort, deletedAt }) => ({
             nodeId: inserted.id,
-            camera,
+            camera: deletedAt ? camera : refreshDefaultCamera(camera, defaults),
             sort,
             deletedAt,
           })),

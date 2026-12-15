@@ -24,6 +24,7 @@ import type {
   Camera,
   Corner,
   Fixture,
+  Layout,
   LayoutItem,
   Market,
   ModelSize,
@@ -315,7 +316,7 @@ export class WhiteScene {
   }
 
   /** Floor, walls and obstacles; also re-aims the sun and, on first use, the view. */
-  setRoom(space: Space, shopType: ShopType, resetView: boolean) {
+  setRoom(space: Space, shopType: ShopType, resetView: boolean, layout?: Layout) {
     if (this.space === space && this.shopType === shopType && !resetView) return
     this.room.children.forEach(disposeGeometry)
     this.room.clear()
@@ -330,7 +331,7 @@ export class WhiteScene {
     aimSun(this.sun, space)
 
     if (resetView) {
-      const [front] = defaultCameras(space, shopType)
+      const [front] = defaultCameras(space, shopType, layout)
       if (front) this.showView(front)
     }
     this.paintRoom()

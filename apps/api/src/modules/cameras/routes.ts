@@ -67,12 +67,19 @@ export const cameraRoutes: FastifyPluginAsyncZod<{ db: Database; roots: StorageR
       config: writeLimit,
       schema: {
         tags: ['cameras'],
-        summary: '首次打开阶段视角时初始化默认视角（幂等）',
+        summary: '初始化视角，或显式重算当前节点的自动视角',
         params: NodeParams,
+        querystring: z.object({ regenerate: z.literal('true').optional() }),
         response: { 200: NodeCameraListSchema, ...errors },
       },
     },
-    (request) => service.initializeCameras(db, request.ctx, request.params.nodeId),
+    (request) =>
+      service.initializeCameras(
+        db,
+        request.ctx,
+        request.params.nodeId,
+        request.query.regenerate === 'true',
+      ),
   )
   app.get(
     '/nodes/:nodeId/cameras',

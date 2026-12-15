@@ -24262,11 +24262,22 @@
     },
     "/api/v1/nodes/{nodeId}/cameras/initialize": {
       "post": {
-        "summary": "首次打开阶段视角时初始化默认视角（幂等）",
+        "summary": "初始化视角，或显式重算当前节点的自动视角",
         "tags": [
           "cameras"
         ],
         "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            },
+            "in": "query",
+            "name": "regenerate",
+            "required": false
+          },
           {
             "schema": {
               "type": "string",

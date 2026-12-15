@@ -47,6 +47,29 @@ def save_camera(db, node_id, values, sort):
     return camera_json(row)
 
 
+def default_views(db, node, rules, rows=None):
+    payload = {
+        "space": resolve_space(db, node),
+        "projectShop": project_row(db, node["projectId"])["shopType"],
+        "layout": json.loads(node["layout"]) if node["layout"] else None,
+    }
+    if rows is not None:
+        payload["existing"] = [json.loads(row["camera"]) for row in rows]
+    return rules.run("default-cameras", payload)["cameras"]
+
+
+def regenerate_views(db, node, rules):
+    rows = [r for r in camera_rows(db, node["id"]) if json.loads(r["camera"]).get("source") == "auto"]
+    if not rows:
+        return
+    for row, updated in zip(rows, default_views(db, node, rules, rows), strict=True):
+        previous = json.loads(row["camera"])
+        if previous != updated:
+            updated["backgroundRevision"] = previous.get("backgroundRevision", 0) + 1
+            db.execute("UPDATE stage_cameras SET camera=? WHERE id=?",
+                       (json.dumps(updated, ensure_ascii=False), row["id"]))
+
+
 def initialize_views(db, node, rules, source=None):
     if camera_rows(db, node["id"], True):
         return
@@ -54,14 +77,16 @@ def initialize_views(db, node, rules, source=None):
     while parent:
         rows = camera_rows(db, parent["id"], True)
         if rows:
-            for sort, row in enumerate(r for r in rows if r["deletedAt"] is None):
-                camera = json.loads(row["camera"])
+            active = [r for r in rows if r["deletedAt"] is None]
+            for sort, camera in enumerate(default_views(db, node, rules, active)):
+                if camera.get("background"):
+                    camera["source"] = "user"
                 save_camera(db, node["id"], {k: camera[k] for k in ("name","position","target","fovDeg","source")}, sort)
             return
         if parent["kind"] == "space":
             break
         parent = node_row(db, parent["parentId"]) if parent["parentId"] else None
-    for sort, values in enumerate(rules.run("default-cameras", resolve_space(db, node))["cameras"]):
+    for sort, values in enumerate(default_views(db, node, rules)):
         save_camera(db, node["id"], values, sort)
 
 
@@ -79,11 +104,14 @@ def get_cameras(request: Request, nodeId: ResourceId, includeDeleted: Literal["t
 
 
 @router.post("/nodes/{nodeId}/cameras/initialize")
-def init_cameras(request: Request, nodeId: ResourceId):
+def init_cameras(request: Request, nodeId: ResourceId, regenerate: Literal["true"] | None = None):
     with request.app.state.db.connect(write=True) as db:
         node = mutable_node(db, nodeId)
         parent = node_row(db, node["parentId"]) if node["parentId"] and node["kind"] != "space" else None
-        initialize_views(db, node, request.app.state.rules, parent)
+        if regenerate and camera_rows(db, nodeId, True):
+            regenerate_views(db, node, request.app.state.rules)
+        else:
+            initialize_views(db, node, request.app.state.rules, parent)
         return {"nodeId": nodeId, "cameras": [camera_json(r) for r in camera_rows(db, nodeId, True)]}
 
 

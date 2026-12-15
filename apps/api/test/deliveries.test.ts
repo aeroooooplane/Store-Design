@@ -78,7 +78,7 @@ describe('deliveries', () => {
     expect(entries).toContain(`${root}${delivery.showPdf.name}`)
     expect(entries).toContain(`${root}01_平面图/平面图.png`)
     expect(entries).toContain(`${root}01_平面图/平面图.svg`)
-    expect(entries).toContain(`${root}02_效果图/01-正面鸟瞰.png`)
+    expect(entries).toContain(`${root}02_效果图/01-正面全景.png`)
     expect(entries.some((e) => e.includes('白模'))).toBe(false)
     expect(entries).toContain(`${root}03_源文件与记录/交付记录.json`)
     expect(entries).toContain(`${root}03_源文件与记录/项目.json`)
