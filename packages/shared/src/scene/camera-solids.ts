@@ -5,7 +5,7 @@ import {
   supportsFacade,
 } from '../facade/forms.ts'
 import { fixtureOutline, fixtureOutlineFaces } from '../fixtures/outline.ts'
-import { edges, isClockwise, locatePoint, segmentsIntersect } from '../geometry/index.ts'
+import { distance, edges, isClockwise, locatePoint, segmentsIntersect } from '../geometry/index.ts'
 import type { Point, Polygon } from '../geometry/index.ts'
 import type { ShopType } from '../enums.ts'
 import { facadeKind } from '../schemas/facade.ts'
@@ -70,7 +70,7 @@ export function cameraScene(space: Space, shop: ShopType, layout?: Layout | null
     const dx = b[0] - a[0],
       dz = b[1] - a[1],
       length = Math.hypot(dx, dz)
-    if (length < 0.65) continue
+    if (!length) continue
     faces.push({
       a,
       b,
@@ -79,6 +79,16 @@ export function cameraScene(space: Space, shop: ShopType, layout?: Layout | null
       height: space.height,
       kind: '墙面',
     })
+  }
+  // A vertex on a straight wall does not end the elevation. Only join runs
+  // sharing an endpoint and the same normal, including across the ring seam.
+  for (let i = faces.length - 1; i >= 0 && faces.length > 1; i--) {
+    const current = faces[i]!
+    const next = faces[(i + 1) % faces.length]!
+    if (distance(current.b, next.a) < 1e-6 && distance(current.normal, next.normal) < 1e-6) {
+      next.a = current.a
+      faces.splice(i, 1)
+    }
   }
   for (const o of space.obstacles) add(o.polygon, o.height ?? space.height)
   for (const f of layout?.fixtures ?? []) {
@@ -121,7 +131,7 @@ export function cameraScene(space: Space, shop: ShopType, layout?: Layout | null
       panel(cursor, s.frame.width, 0, s.fasciaBottom)
     }
   }
-  function clear(eye: Vec3, target: Vec3) {
+  function clear(eye: Vec3, target: Vec3, contents?: ReadonlySet<Polygon>) {
     const dy = target[1] - eye[1]
     const at = (t: number): Point => [
       eye[0] + t * (target[0] - eye[0]),
@@ -132,6 +142,7 @@ export function cameraScene(space: Space, shop: ShopType, layout?: Layout | null
       z0 = Math.min(eye[2], target[2]),
       z1 = Math.max(eye[2], target[2])
     return !solids.some(({ ring, bottom, top, sides, minX, minZ, maxX, maxZ }) => {
+      if (contents?.has(ring)) return false
       if (x1 < minX || x0 > maxX || z1 < minZ || z0 > maxZ) return false
       if (Math.min(eye[1], target[1]) > top || Math.max(eye[1], target[1]) < bottom) return false
       const t0 = dy ? (bottom - eye[1]) / dy : 0,

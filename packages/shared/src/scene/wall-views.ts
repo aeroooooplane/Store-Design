@@ -49,14 +49,104 @@ interface Shot {
   score: number
 }
 
+/** A wall shot must contain the entire run, even after moving sideways to avoid
+ * a post. Keep the camera level so the four corners project to a rectangle. */
+function wholeFaceShots(
+  face: Face,
+  space: Space,
+  scene: Scene,
+  ring: [Point, Point][],
+  aspect: number,
+) {
+  const { a, b, height, normal } = face
+  const length = distance(a, b)
+  const tangent: Point = [(b[0] - a[0]) / length, (b[1] - a[1]) / length]
+  const center = shift(a, tangent, length / 2)
+  // Cabinets installed against the wall are part of this elevation. Stop
+  // visibility rays at their front, while still testing free-standing objects.
+  const fitted = scene.faces.filter(
+    (f) =>
+      f.kind === '陈列' &&
+      dot(f.normal, normal) > 0.995 &&
+      Math.abs(dot(f.a, normal) - dot(a, normal)) < 0.9 &&
+      f.surface.some(
+        (p) => dot(p, tangent) >= dot(a, tangent) && dot(p, tangent) <= dot(b, tangent),
+      ) &&
+      f.surface.some((p) => Math.abs(dot(p, normal) - dot(a, normal)) < 0.08),
+  )
+  const depth = Math.max(0.04, ...fitted.map((f) => dot(f.a, normal) - dot(a, normal) + 0.04))
+  const contents = new Set(fitted.map((f) => f.surface))
+  const samples: Vec3[] = []
+  for (const x of [0.015, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 0.985]) {
+    const point = shift(shift(a, tangent, length * x), normal, 0.04)
+    for (const v of [0.025, 0.25, 0.5, 0.75, 0.975]) samples.push(at(point, height * v))
+  }
+  let best: Shot | undefined
+  if (length < 0.65) return []
+  const half = Math.max(length / aspect, height) / 2
+  for (const offset of [0, -0.05, 0.05, -0.1, 0.1, -0.16, 0.16]) {
+    const axis = shift(center, tangent, length * offset)
+    for (const scale of [2.3, 1.9, 1.6, 1.35, 1.15, 1, 0.85, 0.72]) {
+      const back = half * scale
+      if (back < Math.max(0.8, depth + 0.4)) continue
+      const eye = shift(axis, normal, back)
+      if (
+        locatePoint(eye, space.boundary) !== 'inside' ||
+        ring.some(([p, q]) => segmentsProperlyCross(eye, axis, p, q))
+      )
+        continue
+      for (const level of [0.5, 0.66]) {
+        const y = height * level
+        const position = at(eye, y)
+        if (
+          !scene.clear(position, at(eye, 0.12)) ||
+          !scene.clear(position, at(shift(eye, normal, 0.16), y))
+        )
+          continue
+        // Extend the frame to the farther edge on BOTH axes, with a 5% border.
+        const extent = Math.max((length * (0.5 + Math.abs(offset))) / aspect, y, height - y)
+        const fovDeg = Math.ceil((360 / Math.PI) * Math.atan((1.1 * extent) / back))
+        if (fovDeg > 106) continue
+        const target = at(shift(axis, normal, 0.04), y)
+        const front = at(shift(axis, normal, depth), y)
+        if (!scene.clear(position, target, contents)) continue
+        const aim = scene.clear(position, target) ? target : front
+        if (!scene.clear(position, aim)) continue
+        const frameHeight = 2 * back * Math.tan((fovDeg * Math.PI) / 360)
+        let score =
+          5 +
+          (2 * half) / frameHeight +
+          Math.min(length, 5) * 0.14 -
+          Math.abs(offset) * 2 -
+          (level - 0.5) * 2 -
+          Math.abs(fovDeg - 57) * 0.013
+        // A blocked ray can only lower this candidate's score.
+        if (best && score <= best.score) continue
+        let blocked = 0
+        for (const point of samples) {
+          if (!scene.clear(position, point, contents)) {
+            blocked++
+            score -= 5 / samples.length
+            if (best && score <= best.score) break
+          }
+        }
+        if (blocked > samples.length * 0.4 || (best && score <= best.score)) continue
+        best = { face, position, target: aim, fovDeg, frameHeight, score }
+      }
+    }
+  }
+  return best ? [best] : []
+}
+
 /** Move the eye and target together so a detour never turns into a diagonal. */
 function shotsFor(face: Face, space: Space, scene: Scene, ring: [Point, Point][], aspect: number) {
-  const { a, b, normal, height, kind } = face
+  if (face.kind !== '陈列') return wholeFaceShots(face, space, scene, ring, aspect)
+  const { a, b, normal, height } = face
   const length = distance(a, b)
   const tangent: Point = [(b[0] - a[0]) / length, (b[1] - a[1]) / length]
   const shots: Shot[] = []
   const h = Math.min(height, 3.4)
-  const low = kind === '陈列' && h < 1.5
+  const low = h < 1.5
   const targetHeight = low ? h * 0.75 : h * 0.5
   const eyeHeight = low ? Math.min(1.58, targetHeight + 0.72, space.height * 0.72) : targetHeight
   // Allow room for the floor and the full outline in a 3:2 frame.
@@ -81,9 +171,7 @@ function shotsFor(face: Face, space: Space, scene: Scene, ring: [Point, Point][]
       const fovDeg = Math.min(78, Math.round((360 / Math.PI) * Math.atan(1 / scale)))
       const frameHeight = 2 * back * Math.tan((fovDeg * Math.PI) / 360)
       const width = Math.min(length * (1 - 2 * Math.abs(offset)), frameHeight * aspect)
-      // Prevent a narrow unobstructed sliver from qualifying as a full wall view.
-      if (kind !== '陈列' && width < Math.min(length * 0.6, frameHeight * aspect * 0.52)) continue
-      if (kind === '陈列' && frameHeight < h) continue
+      if (frameHeight < h) continue
       const visible = visibility(position, target, tangent, width, h, scene)
       if (!visible) continue
       const coverage = Math.min(1, frameHeight / (2 * halfFrame))
@@ -137,6 +225,7 @@ export function frontViews(
     let score = -Infinity
     for (const s of candidates) {
       // A second shot in the same direction needs a different subject or a tighter crop.
+      if (s.face.kind !== '陈列' && used.some((u) => u.face === s.face)) continue
       const facing = dot(s.face.normal, direction)
       const repeat = used.reduce((n, u) => n + Number(u.face.surface === s.face.surface), 0)
       if (
@@ -151,7 +240,7 @@ export function frontViews(
         continue
       const kind = s.face.kind
       const priority =
-        kind === '墙面' ? 2 : kind === '隔板' ? 1.7 : Math.min(1.35, s.face.height * 0.55)
+        kind === '墙面' ? 3.3 : kind === '隔板' ? 2.3 : Math.min(1.35, s.face.height * 0.55)
       // Avoid filling the set with different sides of the same cabinet.
       const narrow = kind === '陈列' && distance(s.face.a, s.face.b) < s.face.height * 0.55
       const value =
@@ -159,7 +248,7 @@ export function frontViews(
         priority +
         (index < 3 ? 2.5 : 1) * facing -
         repeat * 2.3 -
-        (narrow ? 2 : 0) -
+        (narrow ? 6 : 0) -
         (used.at(-1)?.face.surface === s.face.surface ? 2 : 0)
       if (value > score) {
         score = value

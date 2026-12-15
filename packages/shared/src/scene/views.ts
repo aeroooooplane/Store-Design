@@ -28,7 +28,7 @@ export const DEFAULT_VIEW_NAMES = [
   '右墙正视',
   '后墙正视',
   '陈列正视 4',
-  '墙面正视 5',
+  '陈列正视 5',
   '室内高位',
   '入口方向',
 ] as const
