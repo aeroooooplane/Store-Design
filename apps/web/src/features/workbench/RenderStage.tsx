@@ -36,6 +36,7 @@ import {
   workbenchKeys,
 } from './api.ts'
 import { exportPlan } from './plan-export.ts'
+import { RenderDisplay } from './RenderDisplay.tsx'
 import { PlanView } from './PlanView.tsx'
 import { DeliveryList } from './DeliveryList.tsx'
 import { StagePanel } from './StagePanel.tsx'
@@ -102,6 +103,8 @@ export function RenderStage({
   const viewer = useRef<Viewer3DHandle>(null)
   const [viewerReady, setViewerReady] = useState(false)
   const [show, setShow] = useState<Show>('3d')
+  const [planLarge, setPlanLarge] = useState(false)
+  const planMain = show === 'display' && planLarge
   const sharedTabs = useContext(LeftTabContext)
   const [localTab, setLocalTab] = useState<LeftTab | null>(null)
   const currentTab = sharedTabs ? sharedTabs.tab : localTab
@@ -452,6 +455,7 @@ export function RenderStage({
                   disabled={(busy && mode !== 'display') || delivering}
                   onClick={() => {
                     if (currentTab === 'background') setLeftTab('history')
+                    if (mode !== 'display') setPlanLarge(false)
                     setShow(mode)
                     if (mode === '3d' && show !== 'display' && selected)
                       viewer.current?.showView(selected.camera)
@@ -463,7 +467,7 @@ export function RenderStage({
               ))}
             </div>
             {selected && show !== 'display' && <span className="hint">{selected.camera.name}</span>}
-            {(show === 'display' || (show === '3d' && !editingBackground)) && (
+            {((show === 'display' && !planMain) || (show === '3d' && !editingBackground)) && (
               <span className="hint">拖动旋转，滚轮缩放，右键平移</span>
             )}
           </div>
@@ -545,37 +549,60 @@ export function RenderStage({
               </div>
             )}
             {/* Always mounted: it is the scene the images are rendered from. */}
-            <div className="render-live" hidden={show === 'image'}>
-              <Suspense fallback={<p className="notice">正在载入三维…</p>}>
-                <Viewer3D
-                  ref={viewer}
-                  space={space}
-                  previewSpace={facadeInView ? hardscape?.preview : undefined}
-                  shopType={space.shopType ?? project.shopType}
-                  layout={layout}
-                  assets={assets}
-                  selectedId={null}
-                  flaggedIds={NO_FLAGS}
-                  look="material"
-                  facadeControls={!editingBackground}
-                  hideBoundaryWalls={editingBackground}
-                  background={
-                    selectedDraft ? selectedDraft.background : (selected?.camera.background ?? null)
-                  }
-                  siStyle={siStyle}
-                  market={project.market}
-                  onSelect={() => undefined}
-                  onSelectFacade={
-                    facadeInView && hardscape ? () => hardscape.select('facade') : undefined
-                  }
-                  onSelectCeiling={
-                    facadeInView && hardscape ? () => hardscape.select('ceiling') : undefined
-                  }
-                  onReady={() => setViewerReady(true)}
-                  title={`${node.name} 三维材质`}
-                />
-              </Suspense>
-            </div>
+            <RenderDisplay
+              active={show === 'display'}
+              hidden={show === 'image'}
+              editingBackground={editingBackground}
+              planMain={planMain}
+              swap={() => setPlanLarge((v) => !v)}
+              plan={{
+                space,
+                shopType: space.shopType ?? project.shopType,
+                layout,
+                assets,
+                numbers: NO_NUMBERS,
+                title: '展陈平面图',
+              }}
+              layout={layout}
+              tables={display.data?.tables}
+              selected={displaySelected}
+              select={setDisplaySelected}
+            >
+              {(onFrame) => (
+                <Suspense fallback={<p className="notice">正在载入三维…</p>}>
+                  <Viewer3D
+                    ref={viewer}
+                    space={space}
+                    previewSpace={facadeInView ? hardscape?.preview : undefined}
+                    shopType={space.shopType ?? project.shopType}
+                    layout={layout}
+                    assets={assets}
+                    selectedId={null}
+                    flaggedIds={NO_FLAGS}
+                    look="material"
+                    onLiveFrame={onFrame}
+                    facadeControls={!editingBackground && !planMain}
+                    hideBoundaryWalls={editingBackground}
+                    background={
+                      selectedDraft
+                        ? selectedDraft.background
+                        : (selected?.camera.background ?? null)
+                    }
+                    siStyle={siStyle}
+                    market={project.market}
+                    onSelect={() => undefined}
+                    onSelectFacade={
+                      facadeInView && hardscape ? () => hardscape.select('facade') : undefined
+                    }
+                    onSelectCeiling={
+                      facadeInView && hardscape ? () => hardscape.select('ceiling') : undefined
+                    }
+                    onReady={() => setViewerReady(true)}
+                    title={`${node.name} 三维材质`}
+                  />
+                </Suspense>
+              )}
+            </RenderDisplay>
             {editingBackground && selected && selectedDraft && (
               <BackgroundCanvas
                 key={selected.id}

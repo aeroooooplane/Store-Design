@@ -186,6 +186,7 @@ interface Viewer3DProps {
   /** Called once the scene exists, so callers can start using the handle. */
   onReady?: (() => void) | undefined
   /** Where the camera starts instead of the default front view (e.g. the view last used). */
+  onLiveFrame?: WhiteScene['onLiveFrame']
   initialView?: ViewPose | null | undefined
   /** The view after the user orbits, pans or zooms, and the last one when the view closes. */
   onViewChange?: ((pose: ViewPose) => void) | undefined
@@ -224,6 +225,7 @@ export function Viewer3D({
   onWallPlace,
   onReady,
   initialView,
+  onLiveFrame,
   onViewChange,
   ref,
   title,
@@ -297,6 +299,16 @@ export function Viewer3D({
     if (placementAsset && look === 'material')
       sceneRef.current?.preparePlacement(placementAsset, market)
   }, [placementAsset, look, market])
+
+  useEffect(() => {
+    const scene = sceneRef.current
+    if (!scene) return
+    scene.onLiveFrame = onLiveFrame
+    if (onLiveFrame) scene.requestRender()
+    return () => {
+      scene.onLiveFrame = undefined
+    }
+  }, [onLiveFrame])
 
   // Latest callbacks without re-creating the scene.
   useEffect(() => {
