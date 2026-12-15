@@ -235,7 +235,13 @@ describe('四阶段视角初始化', () => {
     })
     expect((await list(white.id))[7]!.camera.position).toEqual([-0.8, 1.65, 2])
     expect((await list(white.id))[0]!.camera.name).toBe('正面全景')
+    expect((await list(white.id)).slice(1, 4).map((c) => c.camera.name)).toEqual([
+      '左墙正视',
+      '右墙正视',
+      '后墙正视',
+    ])
     expect((await list(plan.id))[0]!.camera.name).toBe('正面鸟瞰')
+    expect((await list(plan.id))[1]!.camera.name).toContain('陈列正视')
   })
 
   it('旧空间和方案首次展开后可初始化、重命名、调整、删除和恢复，阶段隔离', async () => {

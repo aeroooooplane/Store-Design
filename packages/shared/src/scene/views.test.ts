@@ -80,7 +80,7 @@ describe('defaultCameras on rectangles', () => {
       expect(camera.position[1]).toBeLessThan(space.height)
       expect(scene.clear(camera.position, camera.target)).toBe(true)
     })
-    if (!space.entrances.length) expect(cameras.every((c) => c.name.startsWith('室内'))).toBe(true)
+    if (!space.entrances.length) expect(cameras.every((c) => !c.name.includes('入口'))).toBe(true)
   })
 })
 
@@ -145,10 +145,10 @@ describe('defaultCameras on irregular shops', () => {
     expect(scene.clear(before.position, [2.35, 0.75, 7.65])).toBe(false)
   })
 
-  it('leaves island views where they are (no walls)', () => {
-    const island = defaultCameras(l, 'island')
-    const before = legacyCameras(l)[3]?.position ?? []
-    expectClose(island[3]?.position ?? [], before)
+  it('keeps the cameras within a concave open island for its interior slots', () => {
+    for (const view of defaultCameras(l, 'island').slice(1, 6)) {
+      expect(locatePoint(plan(view), l.boundary)).toBe('inside')
+    }
   })
 })
 
@@ -162,8 +162,8 @@ describe('按可见开口取景', () => {
   it('相机独立选择开口，不改变其他模块的正面', () => {
     const views = defaultCameras(room, 'island')
     expect(views[7]).toMatchObject({ position: [-0.8, 1.65, 2], target: [6, 1.35, 2] })
-    expect(views[1]!.position[2]).toBeLessThan(2)
-    expect(views[2]!.position[2]).toBeGreaterThan(2)
+    expect(views[1]!.target[2]).toBeCloseTo(0.04)
+    expect(views[2]!.target[2]).toBeCloseTo(5.96)
     expect(sceneFrame(room).front).toEqual([0, 1])
     expect(defaultCameras({ ...room, shopType: 'zone' })[7]).toEqual(views[7])
   })

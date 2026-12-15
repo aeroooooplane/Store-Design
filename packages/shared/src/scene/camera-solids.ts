@@ -4,8 +4,8 @@ import {
   reviewFacadeConfig,
   supportsFacade,
 } from '../facade/forms.ts'
-import { fixtureOutline } from '../fixtures/outline.ts'
-import { edges, locatePoint, segmentsIntersect } from '../geometry/index.ts'
+import { fixtureOutline, fixtureOutlineFaces } from '../fixtures/outline.ts'
+import { edges, isClockwise, locatePoint, segmentsIntersect } from '../geometry/index.ts'
 import type { Point, Polygon } from '../geometry/index.ts'
 import type { ShopType } from '../enums.ts'
 import { facadeKind } from '../schemas/facade.ts'
@@ -21,17 +21,76 @@ export const plan = (v: Vec3): Point => [v[0], v[2]]
 /** Clip sight lines to each solid's height before testing its polygon, including end caps. */
 export function cameraScene(space: Space, shop: ShopType, layout?: Layout | null) {
   const openings: Space['openEdges'] = []
-  const solids: { ring: Polygon; bottom: number; top: number; sides: [Point, Point][] }[] = []
+  const faces: {
+    a: Point
+    b: Point
+    surface: Polygon
+    normal: Point
+    height: number
+    kind: '墙面' | '隔板' | '陈列'
+  }[] = []
+  function display(ring: Polygon, height: number, kind: '隔板' | '陈列') {
+    for (const face of fixtureOutlineFaces(ring)) {
+      if (face.length >= 0.55)
+        faces.push({ surface: ring, a: face.a, b: face.b, normal: face.outward, height, kind })
+    }
+  }
+  const solids: {
+    ring: Polygon
+    bottom: number
+    top: number
+    sides: [Point, Point][]
+    minX: number
+    minZ: number
+    maxX: number
+    maxZ: number
+  }[] = []
   function add(ring: Polygon, top: number, bottom = 0) {
-    if (top > bottom) solids.push({ ring, top, bottom, sides: edges(ring) })
+    if (top <= bottom) return
+    const xs = ring.map((p) => p[0]),
+      zs = ring.map((p) => p[1])
+    solids.push({
+      ring,
+      top,
+      bottom,
+      sides: edges(ring),
+      minX: Math.min(...xs) - 0.001,
+      maxX: Math.max(...xs) + 0.001,
+      minZ: Math.min(...zs) - 0.001,
+      maxZ: Math.max(...zs) + 0.001,
+    })
   }
   // The renderer extrudes every run up to the ceiling, including legacy cutaways.
-  for (const wall of wallBands(facadeWallSpace(space, shop), shop)) add(wall.polygon, space.height)
+  const sign = isClockwise(space.boundary) ? 1 : -1
+  for (const wall of wallBands(facadeWallSpace(space, shop), shop)) {
+    add(wall.polygon, space.height)
+    const [a, b] = wall.polygon
+    if (!a || !b) continue
+    // Wall bands start with the original inner run in boundary order.
+    const dx = b[0] - a[0],
+      dz = b[1] - a[1],
+      length = Math.hypot(dx, dz)
+    if (length < 0.65) continue
+    faces.push({
+      a,
+      b,
+      surface: wall.polygon,
+      normal: [(-dz * sign) / length, (dx * sign) / length],
+      height: space.height,
+      kind: '墙面',
+    })
+  }
   for (const o of space.obstacles) add(o.polygon, o.height ?? space.height)
-  for (const f of layout?.fixtures ?? []) add(fixtureOutline(f), f.h)
+  for (const f of layout?.fixtures ?? []) {
+    const outline = fixtureOutline(f)
+    add(outline, f.h)
+    if (f.h >= 1.1) display(outline, f.h, '隔板')
+  }
   for (const item of layout?.items ?? []) {
     const bottom = item.mount && item.mount !== 'floor' ? (item.elevation ?? 0) : 0
-    add(itemCorners(item), bottom + item.h, bottom)
+    const corners = itemCorners(item)
+    add(corners, bottom + item.h, bottom)
+    if (!bottom && item.h >= 0.55) display(corners, item.h, '陈列')
   }
   const config = space.facade
   // SI and market change the artwork, not the opening dimensions.
@@ -68,7 +127,12 @@ export function cameraScene(space: Space, shop: ShopType, layout?: Layout | null
       eye[0] + t * (target[0] - eye[0]),
       eye[2] + t * (target[2] - eye[2]),
     ]
-    return !solids.some(({ ring, bottom, top, sides }) => {
+    const x0 = Math.min(eye[0], target[0]),
+      x1 = Math.max(eye[0], target[0]),
+      z0 = Math.min(eye[2], target[2]),
+      z1 = Math.max(eye[2], target[2])
+    return !solids.some(({ ring, bottom, top, sides, minX, minZ, maxX, maxZ }) => {
+      if (x1 < minX || x0 > maxX || z1 < minZ || z0 > maxZ) return false
       if (Math.min(eye[1], target[1]) > top || Math.max(eye[1], target[1]) < bottom) return false
       const t0 = dy ? (bottom - eye[1]) / dy : 0,
         t1 = dy ? (top - eye[1]) / dy : 1
@@ -79,5 +143,5 @@ export function cameraScene(space: Space, shop: ShopType, layout?: Layout | null
       )
     })
   }
-  return { clear, openings }
+  return { clear, openings, faces }
 }

@@ -12,6 +12,7 @@ import type { Layout } from '../schemas/layout.ts'
 import { openingPieces } from '../schemas/space.ts'
 import type { Space } from '../schemas/space.ts'
 import { roundM } from '../units.ts'
+import { frontViews, frontNames } from './wall-views.ts'
 import { sceneFrame } from './frame.ts'
 import type { SceneFrame } from './frame.ts'
 import { cameraScene, plan, shift } from './camera-solids.ts'
@@ -22,6 +23,16 @@ export type { SceneFrame } from './frame.ts'
 
 export const VIEW_ASPECT = 1.5
 export const DEFAULT_VIEW_NAMES = [
+  '正面全景',
+  '左墙正视',
+  '右墙正视',
+  '后墙正视',
+  '陈列正视 4',
+  '墙面正视 5',
+  '室内高位',
+  '入口方向',
+] as const
+const zoneNames = [
   '正面全景',
   '入口左斜视',
   '入口右斜视',
@@ -52,7 +63,7 @@ const indoorNames = [
   '室内侧视',
 ]
 const roofNames = indoorNames.map((_, i) => '顶部概览 ' + (i + 1))
-const presets = [islandNames, DEFAULT_VIEW_NAMES, indoorNames, roofNames]
+const presets = [islandNames, DEFAULT_VIEW_NAMES, zoneNames, indoorNames, roofNames, ...frontNames]
 
 export function defaultCameraIndex(camera: Camera) {
   if (camera.source !== 'auto' || camera.background) return -1
@@ -230,17 +241,14 @@ export function defaultCameras(
   const center = interiorPoint(space.boundary, { prefer: f.center })
   const indoor = roomViews(space, f, center, scene.clear)
   const span = Math.max(f.width, f.depth)
-  return DEFAULT_VIEW_NAMES.map((name, i) => {
+  const fronts = shop === 'zone' ? [] : frontViews(space, f, scene, center, VIEW_ASPECT)
+  return zoneNames.map((name, i) => {
+    if (i >= 1 && i <= 5 && shop !== 'zone') return fronts[i - 1] ?? indoor(i)
     if (i === 7) return entry ? pose(name, entry.view.eye, entry.view.target, 72) : indoor(i)
     if (shop === 'island' && entry) {
-      const [x, z] = directions[i]!
-      const offset = shift(
-        shift(f.center, f.right, x * 1.2 * f.width),
-        f.front,
-        i === 6 ? 0.001 * f.depth : z * (x ? 0.9 : i === 0 ? 1.3 : 1.35) * f.depth,
-      )
+      const offset = shift(f.center, f.front, (i === 6 ? 0.001 : 1.3) * f.depth)
       const target = vec(center, Math.min(1.15, space.height * 0.4))
-      for (const rise of [i === 6 ? 2.4 : x ? 1 : i === 0 ? 1.15 : 1.3, 1.65, 2.1]) {
+      for (const rise of [i === 6 ? 2.4 : 1.15, 1.65, 2.1]) {
         const eye = vec(offset, span * rise)
         for (const at of [
           target,

@@ -64,7 +64,7 @@ afterEach(() => {
 describe('CameraPanel', () => {
   it('renames a view without replacing its pose', async () => {
     renderPanel(viewer())
-    fireEvent.click(await screen.findByRole('button', { name: '重命名视角 入口左斜视' }))
+    fireEvent.click(await screen.findByRole('button', { name: '重命名视角 左墙正视' }))
     fireEvent.change(screen.getByRole('textbox', { name: '视角名称' }), {
       target: { value: '  门口细节  ' },
     })
@@ -116,7 +116,7 @@ describe('CameraPanel', () => {
     renderPanel(viewer())
     expect(await screen.findByText('视角（3）')).toBeTruthy()
     await waitFor(() => expect(document.querySelectorAll('.camera-thumb img')).toHaveLength(3))
-    fireEvent.click(screen.getByRole('button', { name: '恢复「室内右后方」' }))
+    fireEvent.click(screen.getByRole('button', { name: '恢复「后墙正视」' }))
     await waitFor(() =>
       expect(server.calls.find((c) => c.method === 'POST')).toMatchObject({
         method: 'POST',
@@ -137,7 +137,7 @@ describe('CameraPanel', () => {
       }),
     )
 
-    const second = screen.getByText('入口左斜视').closest('li') as HTMLElement
+    const second = screen.getByText('左墙正视').closest('li') as HTMLElement
     fireEvent.click(within(second).getByRole('button', { name: '设为当前' }))
     await waitFor(() =>
       expect(server.calls.find((c) => c.method === 'PATCH')).toMatchObject({
@@ -155,7 +155,7 @@ describe('CameraPanel', () => {
 
   it('shows a view in 3D when its thumbnail is clicked', async () => {
     const onShow = renderPanel(viewer())
-    fireEvent.click(await screen.findByRole('button', { name: '查看视角 入口右斜视' }))
+    fireEvent.click(await screen.findByRole('button', { name: '查看视角 右墙正视' }))
     expect(onShow).toHaveBeenCalledWith(camera(2))
   })
 })

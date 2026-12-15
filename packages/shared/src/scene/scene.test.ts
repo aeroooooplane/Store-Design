@@ -76,38 +76,11 @@ describe('an entrance along an arc storefront', () => {
 })
 
 describe('defaultCameras', () => {
-  it('keeps the external orbit presets on a fully open island', () => {
-    const [w, d, h] = [8, 6, 3.2]
-    const span = Math.max(w, d)
-    const legacy = [
-      [0.5, 1.15, 1.8],
-      [-0.7, 1, 1.4],
-      [1.7, 1, 1.4],
-      [1.7, 1, -0.4],
-      [-0.7, 1, -0.4],
-      [0.5, 1.3, -0.85],
-      [0.5, 2.4, 0.501],
-    ].map(([x = 0, y = 0, z = 0]) => [w * x, span * y, d * z])
+  it('keeps island overview and top views around five interior views', () => {
     const cameras = defaultCameras(shop([{ a: [0, 6], b: [8, 6], kind: 'main' }]), 'island')
-
-    expect(cameras.map((c) => c.name)).toEqual([
-      '正面鸟瞰',
-      '左前方',
-      '右前方',
-      '右后方',
-      '左后方',
-      '背面鸟瞰',
-      '顶部俯视',
-      '入口方向',
-    ])
-    cameras.slice(0, 7).forEach((camera, i) => {
-      legacy[i]?.forEach((value, axis) => expect(camera.position[axis]).toBeCloseTo(value, 3))
-      expect(camera).toMatchObject({
-        target: [4, Math.min(1.15, h * 0.4), 3],
-        fovDeg: 48,
-        source: 'auto',
-      })
-    })
+    expect(cameras[0]).toMatchObject({ name: '正面鸟瞰', position: [4, 9.2, 10.8] })
+    expect(cameras[6]).toMatchObject({ name: '顶部俯视', position: [4, 19.2, 3.006] })
+    for (const camera of cameras.slice(1, 6)) expect(camera.name).toContain('室内平视')
     expect(cameras[7]).toMatchObject({
       position: [4, 1.65, 6.8],
       target: [4, 1.35, 1.5],
@@ -115,12 +88,12 @@ describe('defaultCameras', () => {
     })
   })
 
-  it('turns with the entrance: left-front stays on the visitor’s left, outside', () => {
+  it('aims squarely at the wall on the visitor’s left', () => {
     const cameras = defaultCameras(shop([{ a: [0, 2], b: [0, 4], kind: 'main' }]))
-    expect(cameras.map((c) => c.name)).toEqual(DEFAULT_VIEW_NAMES)
-    const leftFront = cameras.find((c) => c.name === '入口左斜视')
-    expect(leftFront?.position[0]).toBeLessThan(0)
-    expect(leftFront?.position[2]).toBeLessThan(3)
+    expect(cameras.slice(0, 4).map((c) => c.name)).toEqual(DEFAULT_VIEW_NAMES.slice(0, 4))
+    const leftFront = cameras.find((c) => c.name === '左墙正视')
+    expect(leftFront?.position[0]).toEqual(leftFront?.target[0])
+    expect(leftFront?.target[2]).toBeCloseTo(0.04)
     const entranceView = cameras.find((c) => c.name === '入口方向')
     expect(entranceView?.position).toEqual([-0.8, 1.65, 3])
     expect(entranceView?.target[0]).toBeGreaterThan(0)
