@@ -188,6 +188,7 @@ export class WhiteScene {
   private readonly marks = new THREE.Group()
   /** Hit boxes of the props; picking tests these, not the models. */
   private readonly hits = new THREE.Group()
+  onLiveFrame?: ((view: ViewPose, aspect: number) => void) | undefined
   private viewListener: ((pose: ViewPose) => void) | null = null
   private readonly sun = new THREE.DirectionalLight('#fff4e8', 1.6)
   private readonly items = new Map<string, PlacedItem>()
@@ -952,6 +953,7 @@ export class WhiteScene {
   }
 
   private renderLive() {
+    this.onLiveFrame?.(this.currentView(), this.camera.aspect)
     const output = this.compositionCanvas
     if (!output || !this.liveBackground) {
       if (output) output.style.visibility = 'hidden'
@@ -1011,6 +1013,7 @@ export class WhiteScene {
     this.canvas.removeEventListener('pointercancel', this.onPointerCancel)
     this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored)
     this.controls.dispose()
+    this.onLiveFrame = undefined
     this.viewListener = null
     for (const id of [...this.items.keys()]) this.removeItem(id)
     this.room.children.forEach(disposeGeometry)
