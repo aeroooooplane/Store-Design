@@ -88,7 +88,6 @@ it('没有效果图先显示平面，嵌入项目时不新增标题或工具横�
 })
 it('只显示选中桌，替换保存精确托盘且保留另一桌修改；切桌收起原位选择器', () => {
   const changes = vi.fn()
-  const modelHost = document.createElement('div')
   function Harness() {
     const [id, setId] = useState('a')
     const [state, setState] = useState(
@@ -109,7 +108,6 @@ it('只显示选中桌，替换保存精确托盘且保留另一桌修改；切�
     return (
       <SlotTable
         compact
-        modelHost={modelHost}
         rules={rules}
         photos={[]}
         si="SI1.0"
@@ -125,8 +123,8 @@ it('只显示选中桌，替换保存精确托盘且保留另一桌修改；切�
     )
   }
   render(<Harness />)
-  expect(modelHost.querySelectorAll('canvas')).toHaveLength(1)
-  expect(screen.queryByLabelText('单桌三维测试')).toBeNull()
+  const card = screen.getByRole('region', { name: '陈列内容' })
+  expect(within(card).getByLabelText('单桌三维测试')).toBeTruthy()
   const cell = screen
     .getAllByRole('button')
     .find((b) => b.getAttribute('aria-label')?.includes(' T1：'))!
@@ -145,6 +143,7 @@ it('只显示选中桌，替换保存精确托盘且保留另一桌修改；切�
       .find((b) => b.getAttribute('aria-pressed') === 'false')!,
   )
   expect(screen.queryByRole('dialog')).toBeNull()
+  expect(within(card).getAllByLabelText('单桌三维测试')).toHaveLength(1)
 })
 it('满铺裁切坐标按原图换算，缩略 contain 也映射到图内而非留白', () => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
