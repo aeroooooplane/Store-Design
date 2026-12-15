@@ -232,6 +232,7 @@ export function Viewer3D({
   const compositionRef = useRef<HTMLCanvasElement>(null)
   const sceneRef = useRef<WhiteScene | null>(null)
   const viewedSpace = useRef<Space | null>(null)
+  const viewedShop = useRef<ShopType | null>(null)
   const readyCallback = useRef(onReady)
   readyCallback.current = onReady
   const viewCallback = useRef(onViewChange)
@@ -335,13 +336,15 @@ export function Viewer3D({
     const previous = viewedSpace.current
     const changedRoom =
       !previous ||
+      viewedShop.current !== shopType ||
       previous.height !== space.height ||
-      JSON.stringify([previous.boundary, previous.entrances]) !==
-        JSON.stringify([space.boundary, space.entrances])
-    sceneRef.current?.setRoom(space, shopType, changedRoom && !start)
+      JSON.stringify([previous.boundary, previous.entrances, previous.openEdges]) !==
+        JSON.stringify([space.boundary, space.entrances, space.openEdges])
+    sceneRef.current?.setRoom(space, shopType, changedRoom && !start, layout)
     if (start) sceneRef.current?.showView(start)
+    viewedShop.current = shopType
     viewedSpace.current = space
-  }, [space, shopType, preferFacadeView, views])
+  }, [space, shopType, preferFacadeView, views, layout])
 
   useEffect(() => {
     sceneRef.current?.setItems(resolveFacadeMounts(layout, facadeSpace).items, assets, market)

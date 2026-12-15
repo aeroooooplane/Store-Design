@@ -6057,10 +6057,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 首次打开阶段视角时初始化默认视角（幂等） */
+        /** 初始化视角，或显式重算当前节点的自动视角 */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    regenerate?: "true";
+                };
                 header?: never;
                 path: {
                     nodeId: string;

@@ -234,8 +234,11 @@ export function RenderStage({
 
   // The 3D view opens at the chosen view, once the scene and the views are there.
   useEffect(() => {
-    if (!viewerReady || !selected || posed.current === selected.id) return
-    posed.current = selected.id
+    if (!viewerReady || !selected) return
+    const { position, target, fovDeg } = selected.camera
+    const pose = JSON.stringify([selected.id, position, target, fovDeg])
+    if (posed.current === pose) return
+    posed.current = pose
     viewer.current?.showView(selected.camera)
   })
 
@@ -244,6 +247,7 @@ export function RenderStage({
     if (
       show === 'display' ||
       facadeDraft ||
+      cameraBusy ||
       started.current ||
       !viewerReady ||
       !cameras.data ||

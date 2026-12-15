@@ -223,14 +223,15 @@ export function useCameras(nodeId: string, enabled = true) {
   })
 }
 
-export function useInitializeCameras(nodeId: string) {
+export function useInitializeCameras(nodeId: string, regenerate = false) {
   const client = useQueryClient()
   return useMutation({
+    mutationKey: workbenchKeys.cameraActions(nodeId),
     mutationFn: async () =>
       NodeCameraListSchema.parse(
         unwrap(
           await api.POST('/api/v1/nodes/{nodeId}/cameras/initialize', {
-            params: { path: { nodeId } },
+            params: { path: { nodeId }, query: regenerate ? { regenerate: 'true' } : {} },
           }),
         ),
       ).cameras,
@@ -238,6 +239,10 @@ export function useInitializeCameras(nodeId: string) {
       const queryKey = workbenchKeys.cameras(nodeId)
       await client.cancelQueries({ queryKey })
       client.setQueryData(queryKey, cameras)
+      if (regenerate) {
+        await client.invalidateQueries({ queryKey: workbenchKeys.renders(nodeId) })
+        await client.invalidateQueries({ queryKey: displayKeys.node(nodeId) })
+      }
     },
   })
 }

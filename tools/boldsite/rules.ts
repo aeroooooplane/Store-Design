@@ -10,6 +10,8 @@ import {
   CameraUpdateSchema,
   SpaceSchema,
   defaultCameras,
+  refreshDefaultCamera,
+  ShopTypeSchema,
   DisplayTaskCreateSchema,
   DisplayDetectRequestSchema,
   DisplayTaskUpdateSchema,
@@ -37,7 +39,7 @@ import {
   validateLayout,
   validateSpace,
 } from '../../packages/shared/src/index.ts'
-import type { Asset, Layout, Space } from '../../packages/shared/src/index.ts'
+import type { Asset, Camera, Layout, Space } from '../../packages/shared/src/index.ts'
 import { plannerCatalog } from '../../apps/api/src/modules/layouts/selection.ts'
 import { checkDisplayUpdate, computeStageDisplay } from './stage-display.ts'
 
@@ -131,7 +133,13 @@ Object.assign(globalThis, {
       return respond(parsed.success ? parsed.data : failure('请求参数或内容无效', parsed.error.issues))
     }
     if (command === 'default-cameras') {
-      return respond({ cameras: defaultCameras(SpaceSchema.parse(data)) })
+      const input = data as { space?: Space; projectShop?: unknown; layout?: Layout | null; existing?: Camera[] }
+      const defaults = defaultCameras(
+        SpaceSchema.parse(input.space ?? data),
+        ShopTypeSchema.optional().parse(input.projectShop),
+        input.layout,
+      )
+      return respond({ cameras: input.existing?.map((c) => refreshDefaultCamera(c, defaults)) ?? defaults })
     }
     if (command === 'camera-create' || command === 'camera-update') {
       const parsed = (command === 'camera-create' ? CameraCreateSchema : CameraUpdateSchema).safeParse(data)

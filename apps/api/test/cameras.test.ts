@@ -1,7 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { DEFAULT_VIEW_NAMES, MAX_CAMERAS_PER_NODE } from '@store/shared'
 import type { NodeCamera, NodeCameraList, NodeCreated } from '@store/shared'
-import { api, placeholderLayout as layout, seedLegacyEdit, whiteChain } from './fixtures.ts'
+import {
+  api,
+  createProject,
+  createSpace,
+  createNode,
+  placeholderLayout as layout,
+  seedLegacyEdit,
+  whiteChain,
+} from './fixtures.ts'
 import { createTestApp } from './helpers.ts'
 import type { TestApp } from './helpers.ts'
 
@@ -197,6 +205,39 @@ describe('cameras', () => {
 })
 
 describe('四阶段视角初始化', () => {
+  it('旧节点回退项目店型，已有方案创建渲染时按当前开放边重算', async () => {
+    const project = await createProject(t, { name: '店型覆盖测试', shopType: 'island' })
+    const space = await createSpace(t, project.id)
+    const init = await inject('POST', '/nodes/' + space.id + '/cameras/initialize')
+    expect(init.json<NodeCameraList>().cameras[0]!.camera.name).toBe('正面鸟瞰')
+    const plan = await createNode(t, project.id, {
+      parentId: space.id,
+      kind: 'plan',
+      name: '店型覆盖',
+      layout,
+    })
+    await inject('POST', '/nodes/' + plan.id + '/cameras/initialize')
+    const update = await inject('PATCH', '/nodes/' + plan.id + '/space', {
+      previousSpace: space.space,
+      space: {
+        ...space.space,
+        shopType: 'side_hall',
+        entrances: [],
+        openEdges: [{ a: [0, 1], b: [0, 3] }],
+      },
+    })
+    expect(update.statusCode).toBe(200)
+    const white = await createNode(t, project.id, {
+      parentId: plan.id,
+      kind: 'white',
+      name: '新白模',
+      layout,
+    })
+    expect((await list(white.id))[7]!.camera.position).toEqual([-0.8, 1.65, 2])
+    expect((await list(white.id))[0]!.camera.name).toBe('正面全景')
+    expect((await list(plan.id))[0]!.camera.name).toBe('正面鸟瞰')
+  })
+
   it('旧空间和方案首次展开后可初始化、重命名、调整、删除和恢复，阶段隔离', async () => {
     const { space, plan, white } = await whiteModel()
     expect(await list(space.id)).toEqual([])

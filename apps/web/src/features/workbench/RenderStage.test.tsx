@@ -11,6 +11,7 @@ import { renderWithClient } from '../../test-utils/render.tsx'
 import type { Viewer3DHandle } from '../viewer3d/Viewer3D.tsx'
 import { RenderStage } from './RenderStage.tsx'
 
+const captured = vi.hoisted(() => [] as unknown[])
 const looks = vi.hoisted(() => [] as string[])
 const backgroundShots = vi.hoisted(() => [] as (RenderBackground | null | undefined)[])
 const shownViews = vi.hoisted(() => [] as unknown[])
@@ -29,6 +30,7 @@ vi.mock('../viewer3d/Viewer3D.tsx', () => ({
         shownViews.push(view)
       },
       renderViews: async (views, _width, _height, look, backgrounds) => {
+        captured.push(...views)
         backgroundShots.push(...(backgrounds ?? []))
         looks.push(look ?? 'shown')
         return views.map(() => 'data:image/png;base64,iVBORw0KGgo=')
@@ -203,6 +205,7 @@ beforeEach(() => {
       }
     },
   )
+  captured.length = 0
   looks.length = 0
   backgroundShots.length = 0
   shownViews.length = 0
@@ -301,10 +304,13 @@ describe('RenderStage', () => {
     expect(api.backgroundSaves[5]?.background?.showFloor).toBe(false)
   })
   it('renders the material image of every missing view once and uploads PNGs', async () => {
-    const { uploads } = fakeApi([camera(0, '正面鸟瞰'), camera(1, '入口方向')], [])
+    const rows = [camera(0, '正面全景'), camera(1, '入口方向')]
+    rows[1]!.camera.position = [-0.8, 1.65, 2]
+    const { uploads } = fakeApi(rows, [])
     show()
 
     await waitFor(() => expect(uploads).toHaveLength(2))
+    expect(captured).toEqual(rows.map((c) => c.camera))
     expect(looks).toEqual(['material', 'material'])
     expect(uploads.every((u) => u.type === 'image/png')).toBe(true)
     expect(uploads.map((u) => u.path.split('/').pop())).toEqual(['material', 'material'])

@@ -1,13 +1,20 @@
 import { and, asc, count, eq, isNull, max, sql } from 'drizzle-orm'
 import { schema } from '@store/database'
 import type { Database } from '@store/database'
-import { MAX_CAMERAS_PER_NODE, MAX_NODES_PER_PROJECT, defaultCameras } from '@store/shared'
+import {
+  MAX_CAMERAS_PER_NODE,
+  MAX_NODES_PER_PROJECT,
+  defaultCameras,
+  refreshDefaultCamera,
+} from '@store/shared'
 import type {
   Camera,
   CameraCreate,
   CameraUpdate,
   NodeCamera,
   NodeCameraList,
+  Layout,
+  ShopType,
   Space,
 } from '@store/shared'
 import type { RequestContext } from '../../context/actor.ts'
@@ -59,7 +66,10 @@ export async function initialCameras(
   db: Database,
   parentId: string | null,
   space: Space,
+  shop: ShopType,
+  layout: Layout | null,
 ): Promise<Camera[]> {
+  const defaults = defaultCameras(space, shop, layout)
   let current = parentId
   for (let depth = 0; current && depth <= MAX_NODES_PER_PROJECT; depth++) {
     const node = await findNode(db, current)
@@ -71,17 +81,18 @@ export async function initialCameras(
     if (rows.length)
       return rows
         .filter((row) => !row.deletedAt)
-        .map((row) => ({
-          name: row.camera.name,
-          position: row.camera.position,
-          target: row.camera.target,
-          fovDeg: row.camera.fovDeg,
-          source: row.camera.source,
+        .map(({ camera }) => refreshDefaultCamera(camera, defaults))
+        .map((camera) => ({
+          name: camera.name,
+          position: camera.position,
+          target: camera.target,
+          fovDeg: camera.fovDeg,
+          source: camera.background ? 'user' : camera.source,
         }))
     if (node.kind === 'space') break
     current = node.parentId
   }
-  return defaultCameras(space)
+  return defaults
 }
 
 /** Writes independent view records inside the owning stage transaction. */
@@ -113,6 +124,7 @@ export async function initializeCameras(
   db: Database,
   ctx: RequestContext,
   nodeId: string,
+  regenerate = false,
 ): Promise<NodeCameraList> {
   return db.transaction(async (tx) => {
     const [node] = await tx
@@ -122,16 +134,41 @@ export async function initializeCameras(
       .for('update')
     if (!node) throw notFound('节点')
     authorize(ctx.actor, 'camera:write', { projectId: node.projectId })
-    await requireActiveProject(tx, node.projectId)
+    const project = await requireActiveProject(tx, node.projectId)
     if (!CAMERA_NODE_KINDS.has(node.kind))
       throw new AppError('INVALID_STATE', '当前节点不支持视角设置')
-    const existing = await tx.select().from(nodeCameras).where(eq(nodeCameras.nodeId, nodeId))
-    if (!existing.length) {
+    const existing = await tx
+      .select()
+      .from(nodeCameras)
+      .where(eq(nodeCameras.nodeId, nodeId))
+      .for('update')
+    if (regenerate && existing.length) {
+      const space = await resolveSpace(tx, node.id)
+      const defaults = defaultCameras(space, project.shopType, node.layout)
+      for (const row of existing) {
+        if (row.deletedAt) continue
+        const camera = refreshDefaultCamera(row.camera, defaults)
+        if (
+          camera === row.camera ||
+          (camera.name === row.camera.name &&
+            camera.fovDeg === row.camera.fovDeg &&
+            camera.position.every((n, i) => n === row.camera.position[i]) &&
+            camera.target.every((n, i) => n === row.camera.target[i]))
+        )
+          continue
+        await tx
+          .update(nodeCameras)
+          .set({
+            camera: { ...camera, backgroundRevision: (row.camera.backgroundRevision ?? 0) + 1 },
+          })
+          .where(eq(nodeCameras.id, row.id))
+      }
+    } else if (!existing.length) {
       const space = await resolveSpace(tx, node.id)
       const views =
         node.kind === 'space'
-          ? defaultCameras(space)
-          : await initialCameras(tx, node.parentId, space)
+          ? defaultCameras(space, project.shopType, node.layout)
+          : await initialCameras(tx, node.parentId, space, project.shopType, node.layout)
       await insertCameras(tx, nodeId, views)
     }
     return listCameras(tx, ctx, nodeId, true)
