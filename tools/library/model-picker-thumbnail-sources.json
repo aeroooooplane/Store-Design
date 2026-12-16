@@ -31,9 +31,9 @@
     "assetId": "asset-2360478",
     "name": "1.8米边桌收银柜",
     "market": null,
-    "source": "资源库/04_模型库/软装道具/SI1.0/边桌收银柜_1800mm变体_带电脑__asset-2360478/效果图.png",
-    "sourceSha256": "3e310b11ba05d41d6c866f9e01a7ceb5c61f293d68dfb658139eae9ff9c814f2",
-    "catalogSha256": "3e310b11ba05d41d6c866f9e01a7ceb5c61f293d68dfb658139eae9ff9c814f2"
+    "source": "资源库/04_模型库/软装道具/SI1.0/边桌收银柜_1800mm变体_带电脑__asset-2360478/素面背板/效果图.png",
+    "sourceSha256": "b2d19c02bda8025f01cc75ac40409073765499aaf5b76fdac6655e0eaeba6d39",
+    "catalogSha256": "b2d19c02bda8025f01cc75ac40409073765499aaf5b76fdac6655e0eaeba6d39"
   },
   {
     "key": "asset-24488377",
@@ -67,18 +67,18 @@
     "assetId": "asset-34320268",
     "name": "1.8米边桌配件柜",
     "market": null,
-    "source": "资源库/04_模型库/软装道具/SI1.0/1800mm边桌配件柜_带托盘及背面画面__asset-34320268/效果图.png",
-    "sourceSha256": "d9578acdfb45c846383383a8e21bd040801171420faefcfcaf5d1bc49ec01271",
-    "catalogSha256": "d9578acdfb45c846383383a8e21bd040801171420faefcfcaf5d1bc49ec01271"
+    "source": "资源库/04_模型库/软装道具/SI1.0/1800mm边桌配件柜_带托盘及背面画面__asset-34320268/素面背板/效果图.png",
+    "sourceSha256": "00589d97814c03a0c16533e41d86dec722ad6a18f928e0cd99ad0782f682a531",
+    "catalogSha256": "00589d97814c03a0c16533e41d86dec722ad6a18f928e0cd99ad0782f682a531"
   },
   {
     "key": "asset-752992",
     "assetId": "asset-752992",
     "name": "1.8米边桌储物柜",
     "market": null,
-    "source": "资源库/04_模型库/软装道具/SI1.0/1800mm边桌储物柜_带托盘及背面画面__asset-752992/效果图.png",
-    "sourceSha256": "c35a61aa4b8bf0418abc322292157715edb108b8fd28f7bfb80d137a2ab53443",
-    "catalogSha256": "c35a61aa4b8bf0418abc322292157715edb108b8fd28f7bfb80d137a2ab53443"
+    "source": "资源库/04_模型库/软装道具/SI1.0/1800mm边桌储物柜_带托盘及背面画面__asset-752992/素面背板/效果图.png",
+    "sourceSha256": "94747b9a5a454f4f17e4d64ca4b6b9eaa189614e3e8f46558c7adb8531a075cb",
+    "catalogSha256": "94747b9a5a454f4f17e4d64ca4b6b9eaa189614e3e8f46558c7adb8531a075cb"
   },
   {
     "key": "asset-90000002",
@@ -497,9 +497,9 @@
     "assetId": "asset-28192911",
     "name": "1.8米配件边柜（无托盘）",
     "market": null,
-    "source": "资源库/04_模型库/软装道具/SI2.0/1.8米配件边柜(H1.3米)_背面品牌字__asset-28192911/效果图.png",
-    "sourceSha256": "13253e9c90913361de3b30bd104e6152ee124d78dadb18988e4eb8841f3328ff",
-    "catalogSha256": "13253e9c90913361de3b30bd104e6152ee124d78dadb18988e4eb8841f3328ff"
+    "source": "资源库/04_模型库/软装道具/SI2.0/1.8米配件边柜(H1.3米)_背面品牌字__asset-28192911/素面背板/效果图.png",
+    "sourceSha256": "367ea20049fc06d72f818746d1d4cf4609841c332586fc6449601481f913b8d6",
+    "catalogSha256": "367ea20049fc06d72f818746d1d4cf4609841c332586fc6449601481f913b8d6"
   },
   {
     "key": "asset-90000005",
