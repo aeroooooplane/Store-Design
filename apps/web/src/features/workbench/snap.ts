@@ -1,5 +1,8 @@
 import {
   fixtureStraightRect,
+  fixtureOutline,
+  fixtureOutlineFaces,
+  fixtureFlushSnap,
   itemTilt,
   roundM,
   boundaryFlushSnap,
@@ -64,7 +67,10 @@ export function magnetSnap(
   // A tilted prop has no axis-aligned edges: it only goes flush onto a wall it lies parallel to.
   if (itemTilt(item)) {
     const tilted = { w: item.w, d: item.d, rotation: item.rotation ?? 0 }
-    const flush = wallFlushSnap(tilted, cx, cz, space) ?? boundaryFlushSnap(tilted, cx, cz, space)
+    const flush =
+      wallFlushSnap(tilted, cx, cz, space) ??
+      fixtureFlushSnap(tilted, [cx, cz], fixtures, SNAP_DISTANCE_M) ??
+      boundaryFlushSnap(tilted, cx, cz, space)
     return flush
       ? { cx: flush.cx, cz: flush.cz, snappedX: true, snappedZ: true }
       : { cx, cz, snappedX: false, snappedZ: false }
@@ -92,6 +98,26 @@ export function magnetSnap(
   }
   // Partition faces only catch the outside edge, so snapping never pulls a prop inside.
   for (const f of fixtures) {
+    if (f.outline) {
+      for (const { a, b, outward } of fixtureOutlineFaces(fixtureOutline(f))) {
+        if (Math.abs(a[0] - b[0]) < EPS) {
+          xLines.push({
+            at: a[0],
+            from: Math.min(a[1], b[1]),
+            to: Math.max(a[1], b[1]),
+            edges: [outward[0] > 0 ? 'low' : 'high'],
+          })
+        } else if (Math.abs(a[1] - b[1]) < EPS) {
+          zLines.push({
+            at: a[1],
+            from: Math.min(a[0], b[0]),
+            to: Math.max(a[0], b[0]),
+            edges: [outward[1] > 0 ? 'low' : 'high'],
+          })
+        }
+      }
+      continue
+    }
     const rect = fixtureStraightRect(f)
     if (!rect) continue
     const { minX: l, maxX: r, minZ: t, maxZ: b } = rect

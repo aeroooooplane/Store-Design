@@ -66,6 +66,8 @@ it('上传后按版本保存、重载、撤销移除，旧渲染上传不能冒�
   expect(
     (await inject('GET', `/nodes/${render.id}/cameras`)).json().cameras[0].camera.background,
   ).toEqual(background)
+  const reset = await inject('POST', '/nodes/' + render.id + '/cameras/initialize?regenerate=true')
+  expect(reset.json<NodeCameraList>().cameras[0]?.camera).toEqual(saved.json().camera)
   const renderUpload = (revision?: number) =>
     t.app.inject({
       method: 'PUT',

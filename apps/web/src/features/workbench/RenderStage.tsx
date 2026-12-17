@@ -36,6 +36,7 @@ import {
   workbenchKeys,
 } from './api.ts'
 import { exportPlan } from './plan-export.ts'
+import { RenderDisplay } from './RenderDisplay.tsx'
 import { PlanView } from './PlanView.tsx'
 import { DeliveryList } from './DeliveryList.tsx'
 import { StagePanel } from './StagePanel.tsx'
@@ -59,7 +60,7 @@ const MODES: readonly RenderedMode[] = RENDERED_MODES
 const NO_FLAGS: ReadonlySet<string> = new Set()
 const EMPTY_LAYOUT: Layout = { schemaVersion: 3, items: [], planning: null }
 
-/** The 3D material view (rotatable), the rendered image of the chosen view, or the 展陈 plan. */
+/** The 3D material view (rotatable), the rendered image of the chosen view, or the shop with 展陈 controls. */
 type Show = '3d' | 'image' | 'display'
 const NO_NUMBERS: Readonly<Record<string, number>> = {}
 type Target = { camera: NodeCamera; mode: RenderedMode }
@@ -102,6 +103,8 @@ export function RenderStage({
   const viewer = useRef<Viewer3DHandle>(null)
   const [viewerReady, setViewerReady] = useState(false)
   const [show, setShow] = useState<Show>('3d')
+  const [planLarge, setPlanLarge] = useState(false)
+  const planMain = show === 'display' && planLarge
   const sharedTabs = useContext(LeftTabContext)
   const [localTab, setLocalTab] = useState<LeftTab | null>(null)
   const currentTab = sharedTabs ? sharedTabs.tab : localTab
@@ -121,7 +124,6 @@ export function RenderStage({
   const displayRules = useDisplayRules(display.data?.ruleVersion ?? undefined)
   const hasDisplay = (display.data?.tables.length ?? 0) > 0
   const [displaySelected, setDisplaySelected] = useState<string | null>(null)
-  const [displayModelHost, setDisplayModelHost] = useState<HTMLDivElement | null>(null)
   const [withDisplay, setWithDisplay] = useState(true)
   const deliveries = useDeliveries(node.id)
   const createDelivery = useCreateDelivery(node.id)
@@ -227,15 +229,18 @@ export function RenderStage({
     } finally {
       setProgress(null)
       void client.invalidateQueries({ queryKey: workbenchKeys.renders(node.id) })
-      // The 展陈 tab shows the renders with the table labels on them.
+      // The 展陈 export uses the latest renders.
       void client.invalidateQueries({ queryKey: displayKeys.node(node.id) })
     }
   }
 
   // The 3D view opens at the chosen view, once the scene and the views are there.
   useEffect(() => {
-    if (!viewerReady || !selected || posed.current === selected.id) return
-    posed.current = selected.id
+    if (!viewerReady || !selected) return
+    const { position, target, fovDeg } = selected.camera
+    const pose = JSON.stringify([selected.id, position, target, fovDeg])
+    if (posed.current === pose) return
+    posed.current = pose
     viewer.current?.showView(selected.camera)
   })
 
@@ -244,6 +249,7 @@ export function RenderStage({
     if (
       show === 'display' ||
       facadeDraft ||
+      cameraBusy ||
       started.current ||
       !viewerReady ||
       !cameras.data ||
@@ -449,8 +455,10 @@ export function RenderStage({
                   disabled={(busy && mode !== 'display') || delivering}
                   onClick={() => {
                     if (currentTab === 'background') setLeftTab('history')
+                    if (mode !== 'display') setPlanLarge(false)
                     setShow(mode)
-                    if (mode === '3d' && selected) viewer.current?.showView(selected.camera)
+                    if (mode === '3d' && show !== 'display' && selected)
+                      viewer.current?.showView(selected.camera)
                   }}
                 >
                   <Icon size={16} aria-hidden="true" />
@@ -459,7 +467,7 @@ export function RenderStage({
               ))}
             </div>
             {selected && show !== 'display' && <span className="hint">{selected.camera.name}</span>}
-            {(show === 'display' || (show === '3d' && !editingBackground)) && (
+            {((show === 'display' && !planMain) || (show === '3d' && !editingBackground)) && (
               <span className="hint">拖动旋转，滚轮缩放，右键平移</span>
             )}
           </div>
@@ -487,7 +495,7 @@ export function RenderStage({
           </div>
 
           <div
-            className={show === 'display' ? 'render-main render-main-display' : 'render-main'}
+            className="render-main"
             onDragOver={(e) => {
               if (show !== 'display' && e.dataTransfer.types.includes('Files')) e.preventDefault()
             }}
@@ -501,14 +509,6 @@ export function RenderStage({
               }
             }}
           >
-            {show === 'display' && (
-              <div
-                className="display-model-host"
-                ref={setDisplayModelHost}
-                aria-label="展桌三维预览"
-                role="region"
-              />
-            )}
             {show === 'image' && (
               <div className="render-image">
                 {mainImage ? (
@@ -549,37 +549,60 @@ export function RenderStage({
               </div>
             )}
             {/* Always mounted: it is the scene the images are rendered from. */}
-            <div className="render-live" hidden={show !== '3d'}>
-              <Suspense fallback={<p className="notice">正在载入三维…</p>}>
-                <Viewer3D
-                  ref={viewer}
-                  space={space}
-                  previewSpace={facadeInView ? hardscape?.preview : undefined}
-                  shopType={space.shopType ?? project.shopType}
-                  layout={layout}
-                  assets={assets}
-                  selectedId={null}
-                  flaggedIds={NO_FLAGS}
-                  look="material"
-                  facadeControls={!editingBackground}
-                  hideBoundaryWalls={editingBackground}
-                  background={
-                    selectedDraft ? selectedDraft.background : (selected?.camera.background ?? null)
-                  }
-                  siStyle={siStyle}
-                  market={project.market}
-                  onSelect={() => undefined}
-                  onSelectFacade={
-                    facadeInView && hardscape ? () => hardscape.select('facade') : undefined
-                  }
-                  onSelectCeiling={
-                    facadeInView && hardscape ? () => hardscape.select('ceiling') : undefined
-                  }
-                  onReady={() => setViewerReady(true)}
-                  title={`${node.name} 三维材质`}
-                />
-              </Suspense>
-            </div>
+            <RenderDisplay
+              active={show === 'display'}
+              hidden={show === 'image'}
+              editingBackground={editingBackground}
+              planMain={planMain}
+              swap={() => setPlanLarge((v) => !v)}
+              plan={{
+                space,
+                shopType: space.shopType ?? project.shopType,
+                layout,
+                assets,
+                numbers: NO_NUMBERS,
+                title: '展陈平面图',
+              }}
+              layout={layout}
+              tables={display.data?.tables}
+              selected={displaySelected}
+              select={setDisplaySelected}
+            >
+              {(onFrame) => (
+                <Suspense fallback={<p className="notice">正在载入三维…</p>}>
+                  <Viewer3D
+                    ref={viewer}
+                    space={space}
+                    previewSpace={facadeInView ? hardscape?.preview : undefined}
+                    shopType={space.shopType ?? project.shopType}
+                    layout={layout}
+                    assets={assets}
+                    selectedId={null}
+                    flaggedIds={NO_FLAGS}
+                    look="material"
+                    onLiveFrame={onFrame}
+                    facadeControls={!editingBackground && !planMain}
+                    hideBoundaryWalls={editingBackground}
+                    background={
+                      selectedDraft
+                        ? selectedDraft.background
+                        : (selected?.camera.background ?? null)
+                    }
+                    siStyle={siStyle}
+                    market={project.market}
+                    onSelect={() => undefined}
+                    onSelectFacade={
+                      facadeInView && hardscape ? () => hardscape.select('facade') : undefined
+                    }
+                    onSelectCeiling={
+                      facadeInView && hardscape ? () => hardscape.select('ceiling') : undefined
+                    }
+                    onReady={() => setViewerReady(true)}
+                    title={`${node.name} 三维材质`}
+                  />
+                </Suspense>
+              )}
+            </RenderDisplay>
             {editingBackground && selected && selectedDraft && (
               <BackgroundCanvas
                 key={selected.id}
@@ -602,7 +625,6 @@ export function RenderStage({
             node={node}
             space={space}
             exportPlan={exportDisplayPlan}
-            modelHost={displayModelHost}
             selectedId={displaySelected}
             onSelect={setDisplaySelected}
           />

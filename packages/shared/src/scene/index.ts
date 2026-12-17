@@ -2,6 +2,8 @@ export {
   DEFAULT_VIEW_NAMES,
   VIEW_ASPECT,
   defaultCameras,
+  defaultCameraIndex,
+  refreshDefaultCamera,
   mainEntrance,
   sceneFrame,
 } from './views.ts'

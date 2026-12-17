@@ -105,6 +105,41 @@ class WorkbenchStorageTests(unittest.TestCase):
                 self.assertEqual((row["name"], row["sourceNodeId"]), ("旧方案", None))
 
 
+class CameraTests(unittest.TestCase):
+    def test_regenerate_uses_node_space_and_preserves_view_ids(self):
+        from render_stage import camera_rows, init_cameras, save_camera
+        with tempfile.TemporaryDirectory() as directory:
+            db = Database(Path(directory))
+            db.initialize()
+            db.initialize_workbench()
+            now = timestamp()
+            space = {"shopType": "zone", "openEdges": [{"a": [0, 1], "b": [0, 3]}]}
+            layout = {"items": []}
+            with db.connect(write=True) as conn:
+                conn.execute("""INSERT INTO projects (id,name,shopType,market,siStyle,createdAt,updatedAt)
+                                VALUES ('p','测试','island','domestic','SI1.0',?,?)""", (now, now))
+                conn.execute("""INSERT INTO workbench_nodes (id,projectId,kind,name,origin,space,layout,createdAt)
+                                VALUES ('s','p','space','空间','user',?,?,?)""",
+                             (json.dumps(space), json.dumps(layout), now))
+                old = save_camera(conn, "s", {"name": "入口方向", "source": "auto"}, 0)
+                manual = save_camera(conn, "s", {"name": "手调", "source": "user"}, 1)
+            rules = Mock()
+            new_view = {**old["camera"], "position": [-0.8, 1.65, 2]}
+            rules.run.return_value = {"cameras": [new_view]}
+            request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(db=db, rules=rules)))
+            init_cameras(request, "s")
+            rules.run.assert_not_called()
+            result = init_cameras(request, "s", "true")["cameras"]
+            rules.run.assert_called_once_with("default-cameras", {
+                "space": space, "layout": layout, "projectShop": "island", "existing": [old["camera"]],
+            })
+            self.assertEqual(result[0]["id"], old["id"])
+            self.assertEqual(result[0]["camera"], {**new_view, "backgroundRevision": 1})
+            self.assertEqual(result[1], manual)
+            with db.connect() as conn:
+                self.assertEqual(len(camera_rows(conn, "s")), 2)
+
+
 class SpaceCopyTests(unittest.TestCase):
     def test_space_copy_keeps_independent_views_including_deleted(self):
         from workbench import create_node

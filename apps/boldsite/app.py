@@ -38,6 +38,7 @@ from storage_gate import StorageBusy
 ROOT_ASSETS = {
     "favicon.ico",
     "favicon.svg",
+    "favicon-dark.svg",
     "icon-192.png",
     "icon-512.png",
     "icon-maskable-512.png",

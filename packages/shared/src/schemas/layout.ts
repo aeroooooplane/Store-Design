@@ -31,6 +31,8 @@ import {
 import type { Point, Rect } from '../geometry/index.ts'
 import { EPSILON_M, roundM } from '../units.ts'
 import { fixtureIssues } from '../fixtures/index.ts'
+import { mountedFixture } from '../fixtures/surfaces.ts'
+import { fixtureOutline, fixtureOutlineProblem, MAX_FIXTURE_VERTICES } from '../fixtures/outline.ts'
 import { embeddedWall } from '../mounting/embedded.ts'
 import { itemMount, itemsCollide, mountedWall, verticalRange } from '../mounting/index.ts'
 import { hasFacadeMount, resolveFacadeMounts } from '../mounting/facade.ts'
@@ -155,19 +157,32 @@ export const DEFAULT_WALL_BASE_FINISH: WallBaseFinish = 'si_aluminum'
  * A hard-finish piece drawn on the plan (硬装构件). For now only 空心隔板: a box built around
  * accessory cabinets. Width and depth are local dimensions before rotation about the centre.
  */
-export const FixtureSchema = z.object({
-  id: z.string().trim().min(1).max(64),
-  kind: FixtureKindSchema,
-  cx: CoordinateSchema,
-  cz: CoordinateSchema,
-  w: SizeSchema,
-  d: SizeSchema,
-  h: SizeSchema,
-  /** Plan angle in degrees. Existing partitions without an angle are at 0°. */
-  rotation: RotationSchema.optional(),
-  /** Older fixtures use the node's SI finish when omitted. */
-  finish: WallBaseFinishSchema.optional(),
-})
+const FixtureOutlineCoordinateSchema = z.number().min(-0.5).max(0.5)
+export const FixtureSchema = z
+  .object({
+    id: z.string().trim().min(1).max(64),
+    kind: FixtureKindSchema,
+    cx: CoordinateSchema,
+    cz: CoordinateSchema,
+    w: SizeSchema,
+    d: SizeSchema,
+    h: SizeSchema,
+    /** Plan angle in degrees. Existing partitions without an angle are at 0°. */
+    rotation: RotationSchema.optional(),
+    /** Older fixtures use the node's SI finish when omitted. */
+    finish: WallBaseFinishSchema.optional(),
+    /** Vertices as fractions of width and depth, in the unturned local frame. Missing means a rectangle. */
+    outline: z
+      .array(z.tuple([FixtureOutlineCoordinateSchema, FixtureOutlineCoordinateSchema]))
+      .min(3)
+      .max(MAX_FIXTURE_VERTICES)
+      .optional(),
+  })
+  .superRefine((fixture, ctx) => {
+    if (!fixture.outline) return
+    const message = fixtureOutlineProblem(fixtureOutline(fixture))
+    if (message) ctx.addIssue({ code: 'custom', path: ['outline'], message })
+  })
 export type Fixture = z.output<typeof FixtureSchema>
 
 export const LayoutSchema = z
@@ -503,6 +518,7 @@ export function validateLayout(
     }
     if (
       builtIn &&
+      !mountedFixture(item, layout.fixtures ?? [], layout.items) &&
       !embeddedWall(item, space, isDisplayPanel(item) ? layout.fixtures : [], layout.items)
     ) {
       issues.push({
@@ -515,6 +531,7 @@ export function validateLayout(
     if (
       mount === 'wall' &&
       !facadeMounted &&
+      !mountedFixture(item, layout.fixtures ?? [], layout.items) &&
       !mountedWall(item, space, layout.fixtures, layout.items)
     ) {
       issues.push({

@@ -124,7 +124,9 @@ function visibleWallAt(
   if (Math.hypot(normal.x, normal.z) < 0.5) normal.copy(ray.ray.direction).negate()
   normal.y = 0
   normal.normalize()
+  const fixtureId: unknown = hit.object.userData['fixtureId']
   return {
+    ...(typeof fixtureId === 'string' ? { fixtureId } : {}),
     point: [hit.point.x, hit.point.z],
     normal: [normal.x, normal.z],
     ...(hit.object.userData['facadePlacement'] ? { onFacade: true, height: hit.point.y } : {}),
@@ -170,6 +172,7 @@ interface Viewer3DProps {
   onSelect: (itemId: string | null) => void
   onSelectFacade?: SceneHandlers['onSelectFacade'] | undefined
   onSelectCeiling?: SceneHandlers['onSelectCeiling'] | undefined
+  onSelectFixture?: SceneHandlers['onSelectFixture'] | undefined
   /** Leave out for a read-only view: props can be selected but not dragged. */
   onMove?:
     | ((itemId: string, cx: number, cz: number, gesture: { group: string; snap: boolean }) => void)
@@ -183,6 +186,7 @@ interface Viewer3DProps {
   /** Called once the scene exists, so callers can start using the handle. */
   onReady?: (() => void) | undefined
   /** Where the camera starts instead of the default front view (e.g. the view last used). */
+  onLiveFrame?: WhiteScene['onLiveFrame']
   initialView?: ViewPose | null | undefined
   /** The view after the user orbits, pans or zooms, and the last one when the view closes. */
   onViewChange?: ((pose: ViewPose) => void) | undefined
@@ -213,6 +217,7 @@ export function Viewer3D({
   onSelect,
   onSelectFacade,
   onSelectCeiling,
+  onSelectFixture,
   onMove,
   onResize,
   onRotate,
@@ -220,6 +225,7 @@ export function Viewer3D({
   onWallPlace,
   onReady,
   initialView,
+  onLiveFrame,
   onViewChange,
   ref,
   title,
@@ -228,6 +234,7 @@ export function Viewer3D({
   const compositionRef = useRef<HTMLCanvasElement>(null)
   const sceneRef = useRef<WhiteScene | null>(null)
   const viewedSpace = useRef<Space | null>(null)
+  const viewedShop = useRef<ShopType | null>(null)
   const readyCallback = useRef(onReady)
   readyCallback.current = onReady
   const viewCallback = useRef(onViewChange)
@@ -293,18 +300,38 @@ export function Viewer3D({
       sceneRef.current?.preparePlacement(placementAsset, market)
   }, [placementAsset, look, market])
 
+  useEffect(() => {
+    const scene = sceneRef.current
+    if (!scene) return
+    scene.onLiveFrame = onLiveFrame
+    if (onLiveFrame) scene.requestRender()
+    return () => {
+      scene.onLiveFrame = undefined
+    }
+  }, [onLiveFrame])
+
   // Latest callbacks without re-creating the scene.
   useEffect(() => {
     sceneRef.current?.setHandlers({
       onSelect,
       onSelectFacade,
       onSelectCeiling,
+      onSelectFixture,
       onMove,
       onResize,
       onRotate,
       onFloorPlace,
     })
-  }, [onSelect, onSelectFacade, onSelectCeiling, onMove, onResize, onRotate, onFloorPlace])
+  }, [
+    onSelect,
+    onSelectFacade,
+    onSelectCeiling,
+    onSelectFixture,
+    onMove,
+    onResize,
+    onRotate,
+    onFloorPlace,
+  ])
 
   // Set the correct SI before building the room so the default SI's floor is never painted first.
   useEffect(() => {
@@ -321,13 +348,15 @@ export function Viewer3D({
     const previous = viewedSpace.current
     const changedRoom =
       !previous ||
+      viewedShop.current !== shopType ||
       previous.height !== space.height ||
-      JSON.stringify([previous.boundary, previous.entrances]) !==
-        JSON.stringify([space.boundary, space.entrances])
-    sceneRef.current?.setRoom(space, shopType, changedRoom && !start)
+      JSON.stringify([previous.boundary, previous.entrances, previous.openEdges]) !==
+        JSON.stringify([space.boundary, space.entrances, space.openEdges])
+    sceneRef.current?.setRoom(space, shopType, changedRoom && !start, layout)
     if (start) sceneRef.current?.showView(start)
+    viewedShop.current = shopType
     viewedSpace.current = space
-  }, [space, shopType, preferFacadeView, views])
+  }, [space, shopType, preferFacadeView, views, layout])
 
   useEffect(() => {
     sceneRef.current?.setItems(resolveFacadeMounts(layout, facadeSpace).items, assets, market)

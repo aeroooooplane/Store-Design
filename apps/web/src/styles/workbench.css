@@ -364,11 +364,11 @@ svg.plan pattern * {
   stroke-dasharray: 4 3;
 }
 /* 仅空心隔板填充正交井格；结构墙、柱子和地面无填充。 */
-.plan-fixture rect {
+.plan-fixture .plan-fixture-shape {
   stroke: var(--ink);
   stroke-width: 1px;
 }
-.plan-fixture.selected rect {
+.plan-fixture.selected .plan-fixture-shape {
   fill: #fff0b8;
   stroke: #956f10;
   stroke-width: 2px;
@@ -1882,10 +1882,16 @@ details.space-info-card {
   display: none;
 }
 .render-image img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
+}
+.render-live:not(.editing-background) > .viewer3d {
+  position: absolute;
+  inset: 0;
 }
 .render-live .viewer3d,
 .render-live canvas {
@@ -2599,11 +2605,12 @@ path.brand-face-eyes {
     aspect-ratio: auto;
     container-type: size;
   }
-  .render-live > .viewer3d {
+  /* Background tools edit the exact 3:2 export frame. */
+  .render-live.editing-background > .viewer3d {
     width: min(100cqw, 150cqh);
     height: auto;
   }
-  .render-live canvas {
+  .render-live.editing-background canvas {
     height: auto;
   }
   .render-stage .render-main-display {

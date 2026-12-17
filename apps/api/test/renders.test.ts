@@ -58,6 +58,43 @@ const images = async (nodeId: string) =>
   (await inject('GET', `/nodes/${nodeId}/renders`)).json<NodeRenderList>().images
 
 describe('renders', () => {
+  it('重算当前渲染节点旧视角，保留手调、已删、原图和其他节点', async () => {
+    const { space, white, render, cameras } = await renderNode()
+    const [front, left, right] = cameras
+    const old = await upload(render.id, front!.id, 'material', png(96, 64))
+    const manual = await inject('PATCH', '/cameras/' + left!.id, { fovDeg: 58 })
+    await inject('DELETE', '/cameras/' + right!.id)
+    const update = await inject('PATCH', '/nodes/' + render.id + '/space', {
+      previousSpace: space.space,
+      space: {
+        ...space.space,
+        shopType: 'zone',
+        entrances: [],
+        openEdges: [{ a: [0, 1], b: [0, 3] }],
+      },
+    })
+    expect(update.statusCode).toBe(200)
+    const path = '/nodes/' + render.id + '/cameras'
+    const reset = async () =>
+      (await inject('POST', path + '/initialize?regenerate=true')).json<NodeCameraList>().cameras
+    const saved = await reset()
+    expect(saved[0]!.id).toBe(front!.id)
+    expect(saved[7]!.camera.position).toEqual([-0.8, 1.65, 2])
+    expect(saved[1]!.camera).toMatchObject({
+      position: manual.json().camera.position,
+      fovDeg: 58,
+      source: 'user',
+    })
+    expect(saved[2]!.deletedAt).toBeTruthy()
+    expect((await inject('GET', path + '?includeDeleted=true')).json().cameras).toEqual(saved)
+    expect(await reset()).toEqual(saved)
+    expect((await images(render.id))[0]).toMatchObject({ url: old.json().url, stale: true })
+    expect((await inject('GET', old.json().url.slice('/api/v1'.length))).statusCode).toBe(200)
+    expect(
+      (await inject('GET', '/nodes/' + white.id + '/cameras')).json().cameras[7].camera.position,
+    ).toEqual([4, 1.65, 6.8])
+  })
+
   it('stores a browser-rendered PNG per view and mode and serves it back', async () => {
     const { render, cameras } = await renderNode()
     expect(cameras).toHaveLength(8)
@@ -187,6 +224,6 @@ describe('renders', () => {
     )
     const files = unzipSync(new Uint8Array(archive.rawPayload))
     // Old white-model images are not downloaded either.
-    expect(Object.keys(files)).toEqual(['01-正面鸟瞰-材质.png'])
+    expect(Object.keys(files)).toEqual(['01-正面全景-材质.png'])
   })
 })

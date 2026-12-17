@@ -1,8 +1,7 @@
-import { copyFile, mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { copyFile, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { inArray } from 'drizzle-orm'
-import sharp from 'sharp'
 import { createDatabase, schema } from '@store/database'
 import { AssetListSchema } from '@store/shared'
 import type { Asset, FileRef } from '@store/shared'
@@ -81,7 +80,6 @@ try {
     .where(inArray(storedFiles.id, [...refs.keys()]))
   if (records.length !== refs.size) throw new Error('目录引用了未登记的文件')
   const files: Record<string, { name: string; contentType: string; sha256: string }> = {}
-  const replacements = new Map<string, FileRef>()
   let bytes = 0
   await mkdir(output)
   await mkdir(path.join(output, 'files'))
@@ -94,45 +92,23 @@ try {
     if (length !== record.bytes || (await sha256File(file)) !== record.sha256) {
       throw new Error('模型发布文件与入库时的字节不一致：' + record.id)
     }
-    const resize = record.kind === 'preview' || record.kind === 'product_image'
-    const ext = resize ? '.webp' : path.extname(file).toLowerCase()
+    // Picker derivatives are selected by the source picture's SHA-256.
+    // Keep the original bytes so cloud and local catalogues choose the same cutout.
+    // HTTP image sizing remains available through the existing ?w= endpoint.
+    const ext = path.extname(file).toLowerCase()
     const contentType = mime.get(ext)
     if (!contentType) throw new Error('模型发布含不支持的文件格式：' + ext)
     const name = record.id + ext
     const destination = path.join(output, 'files', name)
-    if (resize) {
-      await sharp(file)
-        .rotate()
-        .resize({ width: 900, height: 900, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 85 })
-        .toFile(destination)
-      const fileBytes = (await stat(destination)).size
-      const digest = await sha256File(destination)
-      files[record.id] = { name, contentType, sha256: digest }
-      replacements.set(record.id, {
-        fileId: record.id,
-        url: '/api/v1/files/' + record.id + '?v=' + digest.slice(0, 16),
-        bytes: fileBytes,
-        sha256: digest,
-      })
-      bytes += fileBytes
-    } else {
-      await copyFile(file, destination)
-      if ((await sha256File(destination)) !== record.sha256) {
-        throw new Error('模型复制期间发生变化：' + name)
-      }
-      files[record.id] = { name, contentType, sha256: record.sha256 }
-      bytes += length
+    await copyFile(file, destination)
+    if ((await sha256File(destination)) !== record.sha256) {
+      throw new Error('模型复制期间发生变化：' + name)
     }
+    files[record.id] = { name, contentType, sha256: record.sha256 }
+    bytes += length
   }
   if ((await sha256File(path.join(resource, manifestKey))) !== manifest)
     throw new Error('导出期间模型清单发生变化')
-  for (const item of items) {
-    for (const key of keys) {
-      const ref = item[key]
-      if (ref) item[key] = replacements.get(ref.fileId) ?? ref
-    }
-  }
   const published = AssetListSchema.parse({ items, total: items.length }).items
   await writeFile(
     path.join(output, 'index.json'),

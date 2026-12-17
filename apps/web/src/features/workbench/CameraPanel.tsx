@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { Crosshair, Pencil, Trash2 } from 'lucide-react'
 import type { RefObject } from 'react'
+import { defaultCameraIndex } from '@store/shared'
 import type { Camera, Layout, NodeCamera, RenderImage } from '@store/shared'
 import { ErrorMessage } from '../../components/ErrorMessage.tsx'
 import type { Viewer3DHandle } from '../viewer3d/Viewer3D.tsx'
@@ -46,11 +47,16 @@ export function CameraPanel({
   const visible = useContext(CameraPanelVisibility)
   const cameras = useCameras(nodeId, visible)
   const action = useCameraAction(nodeId)
+  const reset = useInitializeCameras(nodeId, true)
   const init = useInitializeCameras(nodeId)
   const initialize = init.mutate
   const initializedNode = useRef<string | null>(null)
   const [rename, setRename] = useState<{ id: string; name: string } | null>(null)
-  const [thumbs, setThumbs] = useState<ReadonlyMap<string, string>>(new Map())
+  const [thumbs, setThumbs] = useState<{
+    poses: string
+    layout: Layout
+    images: ReadonlyMap<string, string>
+  }>()
 
   const all = cameras.data ?? []
   const active = all.filter((c) => c.deletedAt === null)
@@ -64,7 +70,12 @@ export function CameraPanel({
   )
   const needsInitialization = cameras.data?.length === 0 && !init.isSuccess
   const locked =
-    disabled || actionsDisabled || action.isPending || needsInitialization || !cameras.data
+    disabled ||
+    actionsDisabled ||
+    action.isPending ||
+    reset.isPending ||
+    needsInitialization ||
+    !cameras.data
   const captureDisabled = locked || !viewerReady || !canCapture
 
   useEffect(() => {
@@ -86,7 +97,11 @@ export function CameraPanel({
         )
         .then((images) => {
           if (!cancelled && images.length === list.length) {
-            setThumbs(new Map(list.map(([id], i) => [id, images[i] ?? ''])))
+            setThumbs({
+              poses,
+              layout,
+              images: new Map(list.map(([id], i) => [id, images[i] ?? ''])),
+            })
           }
         })
         .catch(() => undefined)
@@ -113,6 +128,23 @@ export function CameraPanel({
         <button type="button" disabled={captureDisabled} onClick={addCurrent}>
           添加当前视角
         </button>
+        <button
+          type="button"
+          disabled={locked || !active.some((c) => defaultCameraIndex(c.camera) >= 0)}
+          title="按已保存的铺位和布局重新取景，保留自定义、重命名和已对齐背景的视角。角度变化的旧截图会标为过期。"
+          onClick={() =>
+            reset.mutate(undefined, {
+              onSuccess: (rows) => {
+                const current =
+                  rows.find((c) => c.id === selectedId) ??
+                  rows.find((c) => !c.deletedAt && defaultCameraIndex(c.camera) >= 0)
+                if (current) onShow(current)
+              },
+            })
+          }
+        >
+          {reset.isPending ? '正在重新取景…' : '重算默认视角'}
+        </button>
         {!canCapture && onOpenViewer && (
           <button type="button" disabled={disabled} onClick={onOpenViewer}>
             打开三维
@@ -120,7 +152,7 @@ export function CameraPanel({
         )}
         <span className="hint">旋转三维到合适角度后，可添加视角或用当前角度调整已有视角。</span>
       </div>
-      <ErrorMessage error={cameras.error ?? init.error ?? action.error} />
+      <ErrorMessage error={cameras.error ?? init.error ?? reset.error ?? action.error} />
       {init.isError && (
         <button type="button" onClick={() => initialize()}>
           重试初始化视角
@@ -137,7 +169,11 @@ export function CameraPanel({
       <ol className="camera-grid">
         {active.map((c) => {
           const image = renderImages?.get(c.id)
-          const preview = image?.url ?? thumbs.get(c.id)
+          const preview =
+            image?.url ??
+            (thumbs?.poses === poses && thumbs.layout === layout
+              ? thumbs.images.get(c.id)
+              : undefined)
           return (
             <li key={c.id} className="camera-tile">
               <button

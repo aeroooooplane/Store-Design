@@ -64,7 +64,7 @@ afterEach(() => {
 describe('CameraPanel', () => {
   it('renames a view without replacing its pose', async () => {
     renderPanel(viewer())
-    fireEvent.click(await screen.findByRole('button', { name: '重命名视角 左前方' }))
+    fireEvent.click(await screen.findByRole('button', { name: '重命名视角 左墙正视' }))
     fireEvent.change(screen.getByRole('textbox', { name: '视角名称' }), {
       target: { value: '  门口细节  ' },
     })
@@ -100,7 +100,7 @@ describe('CameraPanel', () => {
     )
     expect(server.calls).toHaveLength(0)
     fireEvent.click(screen.getByRole('tab', { name: '视角' }))
-    await screen.findByRole('button', { name: '查看视角 正面鸟瞰' })
+    await screen.findByRole('button', { name: '查看视角 正面全景' })
     expect(server.calls.filter((c) => c.method === 'POST')).toEqual([
       expect.objectContaining({ path: `/api/v1/nodes/${NODE}/cameras/initialize` }),
     ])
@@ -109,14 +109,14 @@ describe('CameraPanel', () => {
   it('keeps deliberately deleted views removed when opening the panel', async () => {
     server = fakeApi([camera(0, { deletedAt: '2026-10-10T01:00:00.000Z' })])
     renderPanel(viewer())
-    await screen.findByRole('button', { name: '恢复「正面鸟瞰」' })
+    await screen.findByRole('button', { name: '恢复「正面全景」' })
     expect(server.calls.some((c) => c.method === 'POST')).toBe(false)
   })
   it('shows active views with rendered thumbnails and offers removed ones for restore', async () => {
     renderPanel(viewer())
     expect(await screen.findByText('视角（3）')).toBeTruthy()
     await waitFor(() => expect(document.querySelectorAll('.camera-thumb img')).toHaveLength(3))
-    fireEvent.click(screen.getByRole('button', { name: '恢复「右后方」' }))
+    fireEvent.click(screen.getByRole('button', { name: '恢复「后墙正视」' }))
     await waitFor(() =>
       expect(server.calls.find((c) => c.method === 'POST')).toMatchObject({
         method: 'POST',
@@ -137,7 +137,7 @@ describe('CameraPanel', () => {
       }),
     )
 
-    const second = screen.getByText('左前方').closest('li') as HTMLElement
+    const second = screen.getByText('左墙正视').closest('li') as HTMLElement
     fireEvent.click(within(second).getByRole('button', { name: '设为当前' }))
     await waitFor(() =>
       expect(server.calls.find((c) => c.method === 'PATCH')).toMatchObject({
@@ -155,7 +155,30 @@ describe('CameraPanel', () => {
 
   it('shows a view in 3D when its thumbnail is clicked', async () => {
     const onShow = renderPanel(viewer())
-    fireEvent.click(await screen.findByRole('button', { name: '查看视角 右前方' }))
+    fireEvent.click(await screen.findByRole('button', { name: '查看视角 右墙正视' }))
     expect(onShow).toHaveBeenCalledWith(camera(2))
   })
+})
+
+it('重算后以同一编号的新相机重新预览', async () => {
+  const old = camera(0)
+  const next = { ...old, camera: { ...old.camera, position: [-3, 1.65, 2] } }
+  server = stubFetch(({ request, url }) => {
+    if (request.method === 'GET') return json(200, { nodeId: NODE, cameras: [old] })
+    expect(url.searchParams.get('regenerate')).toBe('true')
+    return json(200, { nodeId: NODE, cameras: [next] })
+  })
+  const handle = viewer()
+  const render = vi.spyOn(handle, 'renderViews')
+  const show = renderPanel(handle)
+  await screen.findByRole('button', { name: '查看视角 正面全景' })
+  fireEvent.click(screen.getByRole('button', { name: '重算默认视角' }))
+  await waitFor(() => expect(show).toHaveBeenCalledWith(next))
+  await waitFor(() =>
+    expect(render).toHaveBeenCalledWith(
+      [expect.objectContaining({ position: next.camera.position })],
+      240,
+      160,
+    ),
+  )
 })

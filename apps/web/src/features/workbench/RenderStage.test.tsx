@@ -3,7 +3,14 @@ import type { Ref } from 'react'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { rectangleSpace } from '@store/shared'
-import type { Delivery, NodeCamera, RenderImage, RenderBackground } from '@store/shared'
+import { RenderDisplay } from './RenderDisplay.tsx'
+import type {
+  DisplayTable,
+  Delivery,
+  NodeCamera,
+  RenderImage,
+  RenderBackground,
+} from '@store/shared'
 import { makeCamera, makeNode, makeProject } from '../../test-utils/factories.ts'
 import { json, notFound, stubFetch } from '../../test-utils/fake-api.ts'
 import type { FakeRequest } from '../../test-utils/fake-api.ts'
@@ -11,6 +18,7 @@ import { renderWithClient } from '../../test-utils/render.tsx'
 import type { Viewer3DHandle } from '../viewer3d/Viewer3D.tsx'
 import { RenderStage } from './RenderStage.tsx'
 
+const captured = vi.hoisted(() => [] as unknown[])
 const looks = vi.hoisted(() => [] as string[])
 const backgroundShots = vi.hoisted(() => [] as (RenderBackground | null | undefined)[])
 const shownViews = vi.hoisted(() => [] as unknown[])
@@ -29,6 +37,7 @@ vi.mock('../viewer3d/Viewer3D.tsx', () => ({
         shownViews.push(view)
       },
       renderViews: async (views, _width, _height, look, backgrounds) => {
+        captured.push(...views)
         backgroundShots.push(...(backgrounds ?? []))
         looks.push(look ?? 'shown')
         return views.map(() => 'data:image/png;base64,iVBORw0KGgo=')
@@ -203,6 +212,7 @@ beforeEach(() => {
       }
     },
   )
+  captured.length = 0
   looks.length = 0
   backgroundShots.length = 0
   shownViews.length = 0
@@ -220,21 +230,139 @@ function openBackground() {
 }
 
 describe('RenderStage', () => {
+  it('展桌编号随实时相机、宽高比和可见范围变化，点编号按来源选桌', () => {
+    const select = vi.fn()
+    const layout = node.layout!
+    const tables: DisplayTable[] = [1, 2].map((i) => ({
+      sourceId: 'desk' + i,
+      label: '2-' + i,
+      kind: 'island',
+      assetId: null,
+      plan: { cx: i, cz: 1, w: 1, d: 1 },
+      orientation: 'portrait',
+      ruleTables: 2,
+      seat: null,
+      slots: [],
+      modules: [],
+      endToward: null,
+      custom: false,
+      notes: [],
+    }))
+    const draw = vi.fn()
+    const { rerender } = renderWithClient(
+      <RenderDisplay
+        active
+        hidden={false}
+        editingBackground={false}
+        planMain={false}
+        swap={() => undefined}
+        plan={{ space: rectangleSpace(8, 6, 3.2), layout, assets: new Map(), title: '平面' }}
+        layout={layout}
+        tables={tables}
+        selected={null}
+        select={select}
+      >
+        {(frame) => {
+          draw(frame)
+          return null
+        }}
+      </RenderDisplay>,
+    )
+    const frame = draw.mock.lastCall![0]
+    const view = { position: [1, 0.9, 3], target: [1, 0.9, 1], fovDeg: 90 }
+    frame(view, 1)
+    const first = screen.getByLabelText('选择展桌 2-1')
+    const second = screen.getByLabelText('选择展桌 2-2')
+    expect(first.style.left).toBe('50%')
+    expect(second.style.left).toBe('75%')
+    fireEvent.click(second)
+    expect(select).toHaveBeenCalledWith('desk2')
+    frame(view, 2)
+    expect(second.style.left).toBe('62.5%')
+    frame({ ...view, target: [1, 0.9, 4] }, 2)
+    expect(first.style.visibility).toBe('hidden')
+    expect(second.style.visibility).toBe('hidden')
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
+    // Older SVGMatrix implementations only expose the six coefficients.
+    const matrix = Object.getOwnPropertyDescriptor(SVGSVGElement.prototype, 'getScreenCTM')
+    Object.defineProperty(SVGSVGElement.prototype, 'getScreenCTM', {
+      configurable: true,
+      value: () => ({ a: 20, b: 0, c: 0, d: 20, e: 5, f: 10 }),
+    })
+    try {
+      rerender(
+        <RenderDisplay
+          active
+          hidden={false}
+          editingBackground={false}
+          planMain
+          swap={() => undefined}
+          plan={{ space: rectangleSpace(8, 6, 3.2), layout, assets: new Map(), title: '平面' }}
+          layout={layout}
+          tables={tables}
+          selected="desk2"
+          select={select}
+        >
+          {() => null}
+        </RenderDisplay>,
+      )
+      const badge = screen.getByLabelText('选择展桌 2-2')
+      expect([badge.style.left, badge.style.top]).toEqual(['45px', '30px'])
+      expect(badge.getAttribute('aria-pressed')).toBe('true')
+    } finally {
+      if (matrix) Object.defineProperty(SVGSVGElement.prototype, 'getScreenCTM', matrix)
+      else Reflect.deleteProperty(SVGSVGElement.prototype, 'getScreenCTM')
+    }
+  })
+
   it('只有展陈模式替换右栏，切回三维或渲染图恢复原渲染与交付操作', async () => {
     const a = camera(0, '正面')
     fakeApi([a], [image(a.id, 'material')])
     show()
     await screen.findByText(/已渲染 1\/1 张/)
+    const shop = await screen.findByLabelText('三维')
+    const main = shop.closest('.render-live') as HTMLElement
     expect(document.querySelector('.wb-right .render-controls')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '展陈' }))
+    expect(main.hidden).toBe(false)
+    expect(document.querySelector('.render-main canvas')).toBe(shop)
+    expect(document.querySelector('.render-plan.view-mini svg.plan-compact')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '收起预览小窗' }))
+    expect(document.querySelector('.render-plan.is-collapsed')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '展开预览小窗' }))
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
+    fireEvent.click(screen.getByRole('button', { name: '切换到展陈平面图' }))
+    expect(main.classList.contains('view-mini')).toBe(true)
+    expect(document.querySelector('.render-plan:not(.view-mini) svg.plan')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '切换到整店三维' }))
+    expect(main.classList.contains('view-mini')).toBe(false)
+    expect(document.querySelector('.render-main canvas')).toBe(shop)
     expect(document.querySelector('.wb-right .render-controls')).toBeNull()
     expect(screen.queryByRole('button', { name: '生成交付文件' })).toBeNull()
     expect(document.querySelector('.wb-center .display-settings')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '渲染图' }))
+    expect(main.hidden).toBe(true)
+    expect(document.querySelector('.render-plan')).toBeNull()
     expect(document.querySelector('.wb-right .render-controls')).toBeTruthy()
     expect(screen.getByRole('button', { name: '生成交付文件' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '展陈' }))
+    expect(main.hidden).toBe(false)
+    const poses = shownViews.length
     fireEvent.click(screen.getByRole('button', { name: '三维查看' }))
+    expect(shownViews).toHaveLength(poses)
+    expect(document.querySelector('.render-main canvas')).toBe(shop)
     expect(document.querySelector('.wb-right .render-controls')).toBeTruthy()
   })
 
@@ -301,10 +429,13 @@ describe('RenderStage', () => {
     expect(api.backgroundSaves[5]?.background?.showFloor).toBe(false)
   })
   it('renders the material image of every missing view once and uploads PNGs', async () => {
-    const { uploads } = fakeApi([camera(0, '正面鸟瞰'), camera(1, '入口方向')], [])
+    const rows = [camera(0, '正面全景'), camera(1, '入口方向')]
+    rows[1]!.camera.position = [-0.8, 1.65, 2]
+    const { uploads } = fakeApi(rows, [])
     show()
 
     await waitFor(() => expect(uploads).toHaveLength(2))
+    expect(captured).toEqual(rows.map((c) => c.camera))
     expect(looks).toEqual(['material', 'material'])
     expect(uploads.every((u) => u.type === 'image/png')).toBe(true)
     expect(uploads.map((u) => u.path.split('/').pop())).toEqual(['material', 'material'])
