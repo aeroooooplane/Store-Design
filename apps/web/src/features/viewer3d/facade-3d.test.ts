@@ -35,7 +35,7 @@ function meshes(space: Space, si: 'SI1.0' | 'SI2.0') {
 describe('exterior straight facade', () => {
   it.each([
     ['SI1.0', '999c9e'],
-    ['SI2.0', '48443f'],
+    ['SI2.0', '717274'],
   ] as const)('covers both original wall lengths in %s colour', (si, color) => {
     const { bounds, parts } = meshes(
       {

@@ -107,8 +107,8 @@ describe('RENDER_LOOK', () => {
 
   it('fixes walls per SI style and the island edging (80 mm wide, 30 mm high)', () => {
     expect(RENDER_LOOK.walls).toEqual({
-      'SI1.0': { color: '#999c9e', roughness: 0.63, metalness: 0.32 },
-      'SI2.0': { color: '#48443f', roughness: 0.55, metalness: 0.2 },
+      'SI1.0': { color: '#999c9e', roughness: 0.37, metalness: 0.4 },
+      'SI2.0': { color: '#717274', roughness: 0.36, metalness: 0.3 },
     })
     expect(RENDER_LOOK.edging).toEqual({
       color: '#b3b3b3',
@@ -191,7 +191,7 @@ describe('roomMaterials without a 2D canvas', () => {
     expect(si1.floor.roughness).toBe(0.45)
     expect(si1.floor.metalness).toBe(0)
     expect(si1.wall.color.getHexString()).toBe('999c9e')
-    expect([si1.wall.roughness, si1.wall.metalness]).toEqual([0.63, 0.32])
+    expect([si1.wall.roughness, si1.wall.metalness]).toEqual([0.37, 0.4])
     expect(si1.partition.color.equals(si1.wall.color)).toBe(true)
     expect(si1.partition.metalness).toBe(si1.wall.metalness)
     expect(si1.edging.color.getHexString()).toBe('b3b3b3')
@@ -200,8 +200,8 @@ describe('roomMaterials without a 2D canvas', () => {
     const si2 = roomMaterials('SI2.0', 'side_hall', sideHall())
     expect(si2.floor.color.getHexString()).toBe('e6e6e3')
     expect(si2.floor.roughness).toBe(0.4)
-    expect(si2.wall.color.getHexString()).toBe('48443f')
-    expect([si2.wall.roughness, si2.wall.metalness]).toEqual([0.55, 0.2])
+    expect(si2.wall.color.getHexString()).toBe('717274')
+    expect([si2.wall.roughness, si2.wall.metalness]).toEqual([0.36, 0.3])
     expect(si2.partition.color.equals(si2.wall.color)).toBe(true)
     expect(si2.partition.metalness).toBe(si2.wall.metalness)
     for (const { gypsum } of [si1, si2]) {
@@ -214,7 +214,7 @@ describe('roomMaterials without a 2D canvas', () => {
     const island = roomMaterials('SI2.0', 'island', sideHall())
     expect(island.floor.color.getHexString()).toBe('c8c6c3')
     expect(island.floor.roughness).toBe(0.5)
-    expect(island.wall.color.getHexString()).toBe('48443f')
+    expect(island.wall.color.getHexString()).toBe('717274')
   })
 
   it('disposes every material and its map', () => {
