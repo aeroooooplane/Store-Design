@@ -2,23 +2,23 @@ import * as THREE from 'three'
 import { wallBaseFinishAppearance } from '@store/shared'
 import type { SiStyle } from '@store/shared'
 
-/** A rendering approximation of the SI1 matte silver sample, not a manual PBR specification. */
-export const WALL_ENVIRONMENT_GAIN = { 'SI1.0': 4, 'SI2.0': 1 } as const
+// Apply the approved sheen after Three has accumulated direct and environment lighting.
+// Scale all channels together so bright reflections roll off without changing hue.
+const lightingEnd = '#include <lights_fragment_end>'
+const weakReflection = `${lightingEnd}
+  reflectedLight.directSpecular = vec3(0.0);
+  vec3 panelReflection = reflectedLight.indirectSpecular;
+  float panelPeak = max(panelReflection.r, max(panelReflection.g, panelReflection.b));
+  float panelLimit = max(0.008, 0.18 * max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
+  reflectedLight.indirectSpecular = panelReflection / (1.0 + panelPeak / panelLimit);
+`
 
-/** The existing SI metal path, shared by room walls, bases and the facade body. */
+/** Both finishes share the standard scene environment and a single shader variant. */
 export function wallMetalMaterial(si: SiStyle): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial(wallBaseFinishAppearance(si))
-  if (si !== 'SI1.0') return material
-  const gain = WALL_ENVIRONMENT_GAIN[si]
-  material.onBeforeRender = (_renderer, scene) => {
-    // Three's implicit scene environment replaces material.envMapIntensity. An explicit
-    // reference makes this gain local; the texture still belongs to the scene and is reused.
-    if (material.envMap !== scene.environment) {
-      material.envMap = scene.environment
-      material.needsUpdate = true
-    }
-    material.envMapIntensity = scene.environmentIntensity * gain
-    material.envMapRotation.copy(scene.environmentRotation)
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(lightingEnd, weakReflection)
   }
+  material.customProgramCacheKey = () => 'si-wall-weak-reflection-v1'
   return material
 }
