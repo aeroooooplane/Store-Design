@@ -1153,6 +1153,30 @@
           const [dx, dy] = subtract(point, last)
           return Math.abs(dx) >= Math.abs(dy) ? [snapped[0], last[1]] : [last[0], snapped[1]]
         }
+        // 屏幕坐标换算回毫米时，半毫米处的浮点误差不能让图纸和输入框差 1 mm。
+        const displayMm = (value) => Math.round(value + 1e-7)
+        const edgeStep = (value) => Math.round(value / EDGE_STEP) * EDGE_STEP
+        function acrossOffset({ before: { points }, index, normal }, across) {
+          // 保留点击和拖回起点的死区，不在选边时悄悄改变尺寸。
+          if (Math.abs(across) < Math.min(EDGE_STEP / 2, 2 / projection.scale)) return 0
+          const n = points.length
+          let best
+          // 用有向距离同时覆盖顺逆时针和凹角。两端无法同时取整时选离鼠标最近的落点。
+          for (const [i, j] of [
+            [index, index + n - 1],
+            [index + 1, index + 2],
+          ]) {
+            const side = subtract(points[i % n], points[j % n])
+            const span = dot(side, normal)
+            if (Math.abs(Math.abs(span) - vectorLength(side)) > 1e-7) continue
+            const target = edgeStep(span + across)
+            if (!target || target * span <= 0) continue
+            const offset = target - span
+            if (best === undefined || Math.abs(offset - across) < Math.abs(best - across))
+              best = offset
+          }
+          return best ?? edgeStep(across)
+        }
         function parallelEdge(original, index, normal, offset) {
           const { points, openings, mainEdge } = original
           if (!offset) return { points, openings, mainEdge, edge: index }
@@ -1365,7 +1389,7 @@
               )
           })
           const center = midpoint(a, b)
-          const text = String(Math.round(value))
+          const text = String(displayMm(value))
           const angle =
             (((Math.atan2(direction[1], direction[0]) * 180) / Math.PI + 270) % 180) - 90
           const w = Math.abs(direction[0]) * (text.length * 3.2 + 2) + Math.abs(direction[1]) * 7
@@ -1490,7 +1514,7 @@
             const alongZero = dot(edges[0].from, direction)
             const stations = new Map()
             const record = (point) => {
-              const mm = Math.round((dot(point, direction) - alongZero) / projection.scale)
+              const mm = displayMm((dot(point, direction) - alongZero) / projection.scale)
               const previous = stations.get(mm)
               if (!previous || dot(point, normal) > dot(previous, normal)) stations.set(mm, point)
             }
@@ -2286,7 +2310,7 @@
                 '边 ' +
                 (i + 1) +
                 ' · ' +
-                Math.round(length(a, state.points[(i + 1) % state.points.length])).toLocaleString(
+                displayMm(length(a, state.points[(i + 1) % state.points.length])).toLocaleString(
                   'zh-CN',
                 ) +
                 ' mm · ' +
@@ -2302,7 +2326,7 @@
             const a = state.points[state.edge],
               b = state.points[(state.edge + 1) % state.points.length]
             const size = length(a, b)
-            edgeLength.value = Math.round(size)
+            edgeLength.value = displayMm(size)
             edgeAnchorNote.textContent = '改边长固定' + edgeLengthAnchor(a, b).label
             if (mode === 'partial') {
               widthField.max = String(Math.floor(size + 0.00001) - 1)
@@ -2334,8 +2358,8 @@
           edgeNote.textContent = addingNode
             ? '在高亮边上点一下'
             : offset
-              ? movement + Math.abs(offset) + ' mm'
-              : '沿边或垂直拖动，每步 50 mm · 双击校正'
+              ? movement + displayMm(Math.abs(offset)) + ' mm'
+              : '垂直邻边按 50 mm 取整 · 双击校正'
           controls('next').disabled =
             !session || submitting || (!state.closed && state.points.length < 3)
           controls('next').textContent = submitting
@@ -3002,7 +3026,7 @@
           const end = (state.edge + 1) % state.points.length
           const a = state.points[state.edge],
             b = state.points[end]
-          if (size === Math.round(length(a, b))) return
+          if (size === displayMm(length(a, b))) return
           const { useStart } = edgeLengthAnchor(a, b)
           const [anchor, moving, movingIndex] = useStart ? [a, b, end] : [b, a, state.edge]
           const resized = moveAlong(anchor, unit(subtract(moving, anchor)), size)
@@ -3334,7 +3358,7 @@
             const along = dot(delta, drag.direction),
               across = dot(delta, drag.normal)
             const axis = drag.axis ?? (Math.abs(along) > Math.abs(across) ? 'along' : 'across')
-            const offset = Math.round((axis === 'along' ? along : across) / EDGE_STEP) * EDGE_STEP
+            const offset = axis === 'along' ? edgeStep(along) : acrossOffset(drag, across)
             if (offset === drag.offset) {
               if (error) {
                 error = ''
