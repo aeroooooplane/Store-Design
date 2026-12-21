@@ -448,6 +448,15 @@
     "catalogSha256": "768aea8d84a801aff2e72598e799121455005fab6c11eeec72b4d047eff20bb2"
   },
   {
+    "key": "asset-90000613",
+    "assetId": "asset-90000613",
+    "name": "1.8米收银桌(右)",
+    "market": null,
+    "source": "资源库/04_模型库/软装道具/SI2.0/1.8米收银桌(右)_带电脑__asset-90000613/效果图.png",
+    "sourceSha256": "429a711144c527b6a0e3f966ac3a1bc4db656487921870e64a9d48b3029d2a36",
+    "catalogSha256": "429a711144c527b6a0e3f966ac3a1bc4db656487921870e64a9d48b3029d2a36"
+  },
+  {
     "key": "asset-34327615",
     "assetId": "asset-34327615",
     "name": "1.2米配件柜",
