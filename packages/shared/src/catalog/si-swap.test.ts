@@ -130,6 +130,12 @@ describe('swapLayoutSi', () => {
 })
 
 describe('SI_SWAP', () => {
+  it('将左右款收银桌映射到同一收银台，切回 SI2.0 时保持原有左款默认值', () => {
+    expect(SI_SWAP['SI1.0']['asset-90000613']).toEqual(['asset-24488377'])
+    expect(SI_SWAP['SI1.0']['asset-24432224']).toEqual(['asset-24488377'])
+    expect(SI_SWAP['SI2.0']['asset-24488377']).toEqual(['asset-24432224'])
+  })
+
   it('maps each prop to props of the other style only', () => {
     for (const [target, table] of Object.entries(SI_SWAP)) {
       for (const [from, to] of Object.entries(table)) {
