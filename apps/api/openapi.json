@@ -35745,6 +35745,14 @@
                         "model": {
                           "type": "string"
                         },
+                        "protocol": {
+                          "type": "string",
+                          "enum": [
+                            "auto",
+                            "responses",
+                            "chat-completions"
+                          ]
+                        },
                         "hasKey": {
                           "type": "boolean"
                         },
@@ -35917,6 +35925,14 @@
                     "maxLength": 160,
                     "pattern": "^[A-Za-z0-9._:/-]+$"
                   },
+                  "protocol": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "responses",
+                      "chat-completions"
+                    ]
+                  },
                   "apiKey": {
                     "type": "string",
                     "minLength": 1,
@@ -35946,6 +35962,14 @@
                     },
                     "model": {
                       "type": "string"
+                    },
+                    "protocol": {
+                      "type": "string",
+                      "enum": [
+                        "auto",
+                        "responses",
+                        "chat-completions"
+                      ]
                     },
                     "hasKey": {
                       "type": "boolean"

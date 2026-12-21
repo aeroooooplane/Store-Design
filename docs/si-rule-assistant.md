@@ -1,6 +1,6 @@
 # 设计助理 SI 规则问答试点
 
-本机工作台统一通过公司网关调用模型。在「设置 → AI 模型」可填写 API 地址、模型 ID 和 API Key。默认模型为 GPT-6.1 Sol，接口使用 Responses API，费用以公司网关为准。规则问答还需要服务端的规则索引。
+本机工作台统一使用设置中的 AI 接口。在「设置 → AI 模型」可填写 HTTPS API 地址、模型 ID、接口协议和 API Key。费用以当前服务商的账单为准。规则问答还需要服务端的规则索引。
 
 ## 建立索引
 
@@ -16,7 +16,7 @@ python tools/agent/build-si-rule-index.py "资源库/05_店铺形象设计标准
 
 ## 后端配置与验收
 
-在后端环境设置 `SI_RULES_INDEX_PATH` 指向已生成的规则索引。之后可在本机「设置 → AI 模型」维护访问地址、模型 ID 和 Key。后端首次通过 `INSTA360_AI_GATEWAY_BASE_URL` 配置可信网关域名，例如 `https://gateway.example.com/v1`。页面可编辑该域名下的 HTTPS 版本路径。留空 Key 会保留当前值。保存会对该模型的下一次请求生效，无需重启。填写有效 Key 后，设计助理和工作台的模型识别会直接使用同一套公司网关配置。
+在后端环境设置 `SI_RULES_INDEX_PATH` 指向已生成的规则索引。`INSTA360_AI_GATEWAY_BASE_URL` 用于提供首次打开设置页时的默认地址。使用其他兼容服务时，可直接在页面切换：例如 DeepSeek 填写 `https://api.deepseek.com` 和 `deepseek-flash`，协议选「自动」。自动模式对 DeepSeek 官方地址使用 Chat Completions，其余地址使用 Responses。也可以按服务商文档手动选择协议。Key 按 API 域名和端口保存在本机服务端。首次使用某个地址时填写对应的 Key，切回已保存的地址时留空即可。保存后，设计助理和工作台的模型识别会在下一次调用使用新配置。
 
 页面只显示 Key 是否已配置。网页填写的 Key 加密后保存在工作台数据库，解密文件在后端存储目录相邻的 `private-ai` 目录，迁移时需妥善保管。既有的 `INSTA360_AI_GATEWAY_BASE_URL` 和 `INSTA360_AI_GATEWAY_KEY` 仍可用作默认设置。在线实例在接入管理员权限前由后端管理配置。先用合成索引与虚构提问验证真实网关认证和流式回复，再按公司允许的数据范围引入手册索引。
 

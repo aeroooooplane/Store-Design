@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { z } from 'zod'
 import type { Database } from '@store/database'
 import type { AppConfig } from '../../config/env.ts'
-import { chat } from '../../ai/chat.ts'
+import { chatWithGateway } from '../../ai/chat.ts'
 import type { ChatResult } from '../../ai/chat.ts'
 import { COMPANY_GATEWAY_MODEL_ID } from '../../ai/models.ts'
 import { AppError } from '../../lib/app-error.ts'
@@ -147,7 +147,7 @@ export async function answerSiRules(
     source: references[i],
     excerpt: page.text.trim().slice(0, 6000),
   }))
-  const result = await chat(db, config, {
+  const result = await chatWithGateway(db, config.ai, {
     purpose: 'agent',
     modelId: COMPANY_GATEWAY_MODEL_ID,
     maxTokens: 2400,

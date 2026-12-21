@@ -9375,6 +9375,8 @@ export interface paths {
                             companyGateway?: {
                                 baseUrl: string;
                                 model: string;
+                                /** @enum {string} */
+                                protocol?: "auto" | "responses" | "chat-completions";
                                 hasKey: boolean;
                                 hasRuleIndex: boolean;
                                 editable: boolean;
@@ -9484,6 +9486,8 @@ export interface paths {
                     "application/json": {
                         baseUrl: string;
                         model: string;
+                        /** @enum {string} */
+                        protocol?: "auto" | "responses" | "chat-completions";
                         apiKey?: string;
                     };
                 };
@@ -9498,6 +9502,8 @@ export interface paths {
                         "application/json": {
                             baseUrl: string;
                             model: string;
+                            /** @enum {string} */
+                            protocol?: "auto" | "responses" | "chat-completions";
                             hasKey: boolean;
                             hasRuleIndex: boolean;
                             editable: boolean;

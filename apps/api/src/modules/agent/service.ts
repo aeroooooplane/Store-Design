@@ -12,7 +12,7 @@ import type {
   AgentSession,
   AgentStreamEvent,
 } from '@store/shared'
-import { chat } from '../../ai/chat.ts'
+import { chatWithGateway } from '../../ai/chat.ts'
 import { readGatewayAi } from '../../ai/company-gateway.ts'
 import type { ChatMessage, ToolCall } from '../../ai/chat.ts'
 import { readSettings } from '../../ai/settings.ts'
@@ -370,7 +370,7 @@ export async function sendMessage(
     let spaceCreated = false
     for (let round = 0; ; round++) {
       const wrapUp = round >= MAX_ROUNDS
-      const result = await chat(db, config, {
+      const result = await chatWithGateway(db, ai, {
         purpose: 'agent',
         modelId: settings.agentModel,
         messages: wrapUp

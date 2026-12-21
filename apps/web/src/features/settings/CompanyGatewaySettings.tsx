@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { CompanyGatewaySchema } from '@store/shared'
+import { CompanyGatewaySchema, GatewayProtocolSchema } from '@store/shared'
 import type { AiOverview, CompanyGateway } from '@store/shared'
 import { api, unwrap } from '../../api/client.ts'
 import { ErrorMessage } from '../../components/ErrorMessage.tsx'
@@ -21,7 +21,8 @@ export function CompanyGatewaySettings({ gateway }: { gateway: CompanyGateway })
     const baseUrl = fields.get('baseUrl')
     const model = fields.get('model')
     const apiKey = fields.get('apiKey')
-    if (typeof baseUrl !== 'string' || typeof model !== 'string') return
+    const protocol = GatewayProtocolSchema.safeParse(fields.get('protocol'))
+    if (typeof baseUrl !== 'string' || typeof model !== 'string' || !protocol.success) return
     setPending(true)
     setSaved(false)
     setError(null)
@@ -32,6 +33,7 @@ export function CompanyGatewaySettings({ gateway }: { gateway: CompanyGateway })
             body: {
               baseUrl,
               model,
+              protocol: protocol.data,
               ...(typeof apiKey === 'string' && apiKey.trim() ? { apiKey } : {}),
             },
           }),
@@ -51,11 +53,10 @@ export function CompanyGatewaySettings({ gateway }: { gateway: CompanyGateway })
   }
 
   return (
-    <div aria-label="公司网关">
-      {!gateway.baseUrl && <p className="hint">请先在后端登记公司的可信网关域名。</p>}
+    <div aria-label="AI 接口">
       {gateway.editable ? (
         <form
-          key={JSON.stringify([gateway.baseUrl, gateway.model, gateway.hasKey])}
+          key={JSON.stringify([gateway.baseUrl, gateway.model, gateway.protocol, gateway.hasKey])}
           onSubmit={(event) => void save(event)}
           onChange={() => setSaved(false)}
         >
@@ -90,6 +91,21 @@ export function CompanyGatewaySettings({ gateway }: { gateway: CompanyGateway })
             </div>
           </div>
           <div className="settings-row">
+            <label htmlFor="company-gateway-protocol">接口协议</label>
+            <div className="settings-control">
+              <select
+                id="company-gateway-protocol"
+                name="protocol"
+                defaultValue={gateway.protocol ?? 'auto'}
+                disabled={pending}
+              >
+                <option value="auto">自动</option>
+                <option value="responses">Responses</option>
+                <option value="chat-completions">Chat Completions</option>
+              </select>
+            </div>
+          </div>
+          <div className="settings-row">
             <label htmlFor="company-gateway-key">API Key</label>
             <div className="settings-control">
               <div className="settings-inline">
@@ -107,19 +123,21 @@ export function CompanyGatewaySettings({ gateway }: { gateway: CompanyGateway })
                 </button>
               </div>
               <p className="hint" id="company-gateway-key-hint">
-                {gateway.hasKey ? 'Key 已配置，留空保留。' : '填写公司网关签发的 Key。'}
+                首次使用某个 API 域名时填写对应的 Key，切回已保存的域名时可留空。
               </p>
             </div>
           </div>
           <ErrorMessage error={error} />
           {saved && (
             <p className="hint" role="status">
-              已保存，下次模型调用生效。
+              {gateway.hasKey
+                ? '已保存，下次模型调用生效。'
+                : '已保存，请填写此 API 地址对应的 Key。'}
             </p>
           )}
         </form>
       ) : (
-        <p className="hint">可在本机工作台修改网关配置。</p>
+        <p className="hint">可在本机工作台修改 AI 接口配置。</p>
       )}
     </div>
   )

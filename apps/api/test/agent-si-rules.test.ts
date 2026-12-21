@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { AGENT_STREAM_MEDIA_TYPE, AgentStreamEventSchema } from '@store/shared'
 import type { AgentReply, AgentSession, AiOverview, CompanyGateway } from '@store/shared'
 import { schema } from '@store/database'
+import { eq } from 'drizzle-orm'
 import { findRulePages } from '../src/modules/agent/si-rules.ts'
 import { createProject } from './fixtures.ts'
 import { createTestApp } from './helpers.ts'
@@ -160,7 +161,7 @@ describe('company gateway SI pilot', () => {
     )
     expect(request).not.toHaveBeenCalled()
   })
-  it('restricts settings writes to the local workbench and the trusted gateway', async () => {
+  it('restricts settings writes to the local workbench and requires HTTPS', async () => {
     const options = {
       method: 'PATCH' as const,
       url: '/api/v1/ai/company-gateway',
@@ -182,7 +183,12 @@ describe('company gateway SI pilot', () => {
     expect(
       (await t.app.inject({ ...options, headers: local, remoteAddress: '192.0.2.10' })).statusCode,
     ).toBe(403)
-    expect((await t.app.inject({ ...options, headers: local })).statusCode).toBe(400)
+    const invalid = await t.app.inject({
+      ...options,
+      headers: local,
+      payload: { ...options.payload, baseUrl: 'http://different.example/v1' },
+    })
+    expect(invalid.statusCode).toBe(400)
   })
 
   it('persists a masked key and applies later edits to the next reply', async () => {
@@ -204,6 +210,7 @@ describe('company gateway SI pilot', () => {
     expect(configured.json<CompanyGateway>()).toEqual({
       baseUrl: 'https://company-gateway.test/v2',
       model: 'synthetic-first',
+      protocol: 'auto',
       hasKey: true,
       hasRuleIndex: true,
       editable: true,
@@ -211,8 +218,22 @@ describe('company gateway SI pilot', () => {
     expect(configured.body).not.toContain(secret)
     const rows = await t.database.db.select().from(schema.appSettings)
     const saved = rows.find((entry) => entry.key === 'ai.agent.company-gateway')
-    expect(saved?.value).toMatchObject({ model: 'synthetic-first', credential: expect.any(String) })
+    expect(saved?.value).toMatchObject({
+      model: 'synthetic-first',
+      credentials: { 'https://company-gateway.test': expect.any(String) },
+    })
     expect(JSON.stringify(saved)).not.toContain(secret)
+    const { baseUrl, model, credentials } = saved?.value as {
+      baseUrl: string
+      model: string
+      credentials: Record<string, string>
+    }
+    await t.database.db
+      .update(schema.appSettings)
+      .set({ value: { baseUrl, model, credential: credentials['https://company-gateway.test'] } })
+      .where(eq(schema.appSettings.key, 'ai.agent.company-gateway'))
+    const legacy = await t.app.inject({ url: '/api/v1/ai' })
+    expect(legacy.json<AiOverview>().companyGateway?.hasKey).toBe(true)
 
     const current = await session()
     const request = vi.fn(
@@ -247,5 +268,58 @@ describe('company gateway SI pilot', () => {
     })
     expect(answer.statusCode).toBe(200)
     expect(request).toHaveBeenCalledOnce()
+  })
+  it('switches API origins and protocols, keeping each origin’s credential separate', async () => {
+    const endpoint = 'https://api.deepseek.com'
+    const key = 'synthetic-deepseek-key'
+    const target = {
+      method: 'PATCH' as const,
+      url: '/api/v1/ai/company-gateway',
+      headers: { host: '127.0.0.1:5173', origin: 'http://127.0.0.1:5173' },
+    }
+    const current = await session()
+    const ask = () =>
+      t.app.inject({
+        method: 'POST',
+        url: '/api/v1/agent/sessions/' + current.id + '/messages',
+        payload: { text: 'SI2.0 边厅通道净宽是多少？' },
+      })
+    const request = vi.fn(
+      (_url: string, _init: { headers: NonNullable<RequestInit['headers']>; body: string }) =>
+        Response.json({
+          choices: [{ message: { content: '测试回复【资料1】。' } }],
+        }),
+    )
+    vi.stubGlobal('fetch', request)
+    const setProvider = (baseUrl: string, model: string, apiKey?: string) =>
+      t.app.inject({ ...target, payload: { baseUrl, model, apiKey, protocol: 'auto' } })
+
+    const unconfigured = await setProvider(endpoint, 'deepseek-flash')
+    expect(unconfigured.statusCode).toBe(200)
+    expect(unconfigured.json<CompanyGateway>().hasKey).toBe(false)
+    expect((await ask()).statusCode).toBe(400)
+    expect(request).not.toHaveBeenCalled()
+
+    const deepSeek = await setProvider(endpoint, 'deepseek-flash', key)
+    expect(deepSeek.statusCode).toBe(200)
+    expect(deepSeek.json<CompanyGateway>()).toMatchObject({ baseUrl: endpoint, hasKey: true })
+    expect(deepSeek.body).not.toContain(key)
+    expect((await ask()).statusCode).toBe(200)
+    const [url, init] = request.mock.calls[0]!
+    expect(url).toBe(endpoint + '/chat/completions')
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer ' + key)
+    expect(JSON.parse(init.body)).toMatchObject({
+      model: 'deepseek-flash',
+      messages: expect.any(Array),
+    })
+
+    const company = await setProvider('https://company-gateway.test/v1', 'company-model')
+    expect(company.json<CompanyGateway>().hasKey).toBe(true)
+    const back = await setProvider(endpoint + '/', 'deepseek-flash')
+    expect(back.json<CompanyGateway>()).toMatchObject({ baseUrl: endpoint, hasKey: true })
+    expect((await ask()).statusCode).toBe(200)
+    expect(new Headers(request.mock.calls[1]![1].headers).get('authorization')).toBe(
+      'Bearer ' + key,
+    )
   })
 })

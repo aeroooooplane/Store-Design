@@ -20,7 +20,7 @@ const local: ModelSpec = {
 function gateway(ai: AppConfig['ai']): ModelSpec {
   return {
     id: COMPANY_GATEWAY_MODEL_ID,
-    label: '公司网关（' + ai.gatewayModel + '）',
+    label: 'AI 接口（' + ai.gatewayModel + '）',
     provider: 'company-gateway',
     apiModel: ai.gatewayModel,
     purposes: ['agent', 'recognition'],

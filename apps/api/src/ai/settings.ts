@@ -17,7 +17,7 @@ export function readSettings(ai: AppConfig['ai']): AiSettings {
 export function writeSettings(ai: AppConfig['ai'], patch: AiSettingsUpdate): AiSettings {
   const settings = readSettings(ai)
   if (Object.entries(patch).some(([key, value]) => settings[key as keyof AiSettings] !== value)) {
-    throw new AppError('VALIDATION_FAILED', '工作台统一使用公司网关，请在 AI 设置中修改网关配置')
+    throw new AppError('VALIDATION_FAILED', '请在 AI 设置中修改工作台的模型接口')
   }
   return settings
 }
