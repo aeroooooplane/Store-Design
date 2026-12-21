@@ -94,6 +94,91 @@ it('广告机列表仅提供默认75寸入口，其他尺寸由详情卡选择',
 afterEach(cleanup)
 
 describe('pickableSections', () => {
+  const fixture = (siFamily: SiStyle, fn: Asset['function'], ids: number[]) =>
+    ids.map((id) => asset('asset-' + id, '同名道具', '软装道具', { siFamily, function: fn }))
+
+  it.each(['domestic', 'overseas'] as const)(
+    'SI2.0 %s 的桌台和其他按指定型号排序，试飞台只出现一次',
+    (market) => {
+      const source = [
+        ...fixture('SI2.0', 'island_table', [41053706, 24312623]),
+        ...fixture('SI2.0', 'display_stand', [16510684, 37747691, 37747693, 37747692, 36882381]),
+        ...fixture('SI2.0', 'unboxing_table', [90000612, 41277543, 16469753]),
+        ...fixture('SI2.0', 'cashier', [33819654, 90000613, 24432224]),
+        ...fixture(
+          'SI2.0',
+          'other',
+          [40888228, 1567211, 40808068, 1688589, 90000607, 1691382, 90000606],
+        ),
+        ...fixture('SI2.0', 'screen', [2587726, 11479197]),
+      ]
+      const sections = pickableSections(source, 'SI2.0', market)
+      expect(sections.map((s) => [s.label, s.assets.map((a) => Number(a.id.slice(6)))])).toEqual([
+        ['中岛桌', [24312623, 41053706, 36882381, 37747692, 37747693, 37747691]],
+        ['开箱桌', [16469753, 41277543, 90000612]],
+        ['收银', [24432224, 90000613, 33819654]],
+        ['屏幕', [11479197, 2587726]],
+        ['其他', [16510684, 90000606, 1691382, 90000607, 1688589, 40808068, 1567211, 40888228]],
+      ])
+      expect(sections[0]?.assets.slice(2).map((a) => a.name)).toEqual([
+        '0.6米产品展示台（空台）',
+        '0.6米产品展示台（X5）',
+        '0.6米产品展示台（GO Ultra）',
+        '0.6米产品展示台（ANTIGRAVITY）',
+      ])
+      expect(sections[2]?.assets.map((a) => a.name)).toEqual([
+        '1.8米收银桌（左）',
+        '1.8米收银桌（右）',
+        '1.8米边桌收银台',
+      ])
+      expect(sections.at(-1)?.assets[0]?.function).toBe('display_stand')
+      expect(pickableSections(source, 'SI1.0')).toEqual([])
+    },
+  )
+
+  it('SI1.0 同类边桌排最后，托盘款在无托盘款前，不补出缺席型号', () => {
+    const source = [
+      ...fixture('SI1.0', 'unboxing_table', [666964, 1788391]),
+      ...fixture('SI1.0', 'cashier', [2360478, 24488377, 90000608, 90000609]),
+      ...fixture('SI1.0', 'side_cabinet', [90000610, 34320268]),
+      ...fixture('SI1.0', 'accessory_cabinet', [323015, 2595882]),
+      ...fixture('SI1.0', 'storage', [90000611, 752992]),
+    ]
+    const sections = pickableSections(source, 'SI1.0')
+    expect(sections.map((s) => s.assets.map((a) => Number(a.id.slice(6))))).toEqual([
+      [1788391, 666964],
+      [90000609, 90000608, 24488377, 2360478],
+      [2595882, 323015, 34320268, 90000610],
+      [752992, 90000611],
+    ])
+    expect(sections.map((s) => s.assets.at(-1)?.name)).toEqual([
+      '1.8米边桌开箱桌',
+      '1.8米边桌收银台',
+      '1.8米边桌配件柜（无托盘）',
+      '1.8米边桌储物柜（无托盘）',
+    ])
+    const leftOnly = fixture('SI2.0', 'cashier', [33819654, 24432224])
+    expect(pickableSections(leftOnly, 'SI2.0')[0]?.assets.map((a) => a.id)).toEqual([
+      'asset-24432224',
+      'asset-33819654',
+    ])
+  })
+
+  it('搜索原名、新名和编号均能选中同一个边桌收银台', () => {
+    const old = asset('asset-33819654', '原始型号', '软装道具', {
+      name: '1.8米收银边柜',
+      siFamily: 'SI2.0',
+      function: 'cashier',
+    })
+    const onPick = vi.fn()
+    render(<ModelPicker assets={[old]} siStyle="SI2.0" onPick={onPick} />)
+    for (const value of ['收银边柜', '边桌收银台', '33819654']) {
+      fireEvent.change(screen.getByLabelText('搜索模型'), { target: { value } })
+      fireEvent.click(screen.getByRole('button', { name: '添加 1.8米边桌收银台' }))
+      expect(onPick).toHaveBeenLastCalledWith({ ...old, name: '1.8米边桌收银台' })
+    }
+    expect(old.name).toBe('1.8米收银边柜')
+  })
   it.each(['domestic', 'overseas'] as const)(
     '在 SI2.0 / %s 合并配件边柜并保留指定四款配件柜',
     (market) => {
@@ -113,7 +198,13 @@ describe('pickableSections', () => {
         function: 'side_cabinet',
         siFamily: 'SI2.0',
       })
-      cabinets.unshift(side)
+      cabinets.unshift(
+        side,
+        asset('asset-33660153', '1.8米配件边柜(带托盘)', '软装道具', {
+          function: 'side_cabinet',
+          siFamily: 'SI2.0',
+        }),
+      )
       const before = structuredClone(cabinets)
       const section = pickableSections(cabinets, 'SI2.0', market).find(
         (s) => s.key === 'accessory_cabinet',
@@ -123,7 +214,8 @@ describe('pickableSections', () => {
         ['asset-36890994', '2.4米配件柜（场景）'],
         ['asset-36887885', '2.4米配件柜（AVBU）'],
         ['asset-15903179', '3.6米配件柜'],
-        ['asset-28192911', '1.8米配件边柜（无托盘）'],
+        ['asset-33660153', '1.8米边桌配件柜（带托盘）'],
+        ['asset-28192911', '1.8米边桌配件柜（无托盘）'],
       ])
       expect(section?.assets.at(-1)?.function).toBe('side_cabinet')
       expect(cabinets).toEqual(before)
@@ -355,11 +447,11 @@ describe('ModelPicker', () => {
     })
     const onPick = vi.fn()
     render(<ModelPicker assets={[cabinet]} siStyle="SI2.0" onPick={onPick} />)
-    const option = screen.getByRole('button', { name: '添加 1.8米配件边柜（无托盘）' })
+    const option = screen.getByRole('button', { name: '添加 1.8米边桌配件柜（无托盘）' })
     expect(within(option).getByText('1800 × 721 × 1300 mm')).toBeTruthy()
     expect(screen.queryByText('1.8米配件边柜（高1.3米）')).toBeNull()
     fireEvent.click(option)
-    expect(onPick).toHaveBeenCalledWith({ ...cabinet, name: '1.8米配件边柜（无托盘）' })
+    expect(onPick).toHaveBeenCalledWith({ ...cabinet, name: '1.8米边桌配件柜（无托盘）' })
     expect(cabinet.name).toBe('1.8米配件边柜（高1.3米）')
   })
 
