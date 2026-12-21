@@ -3,7 +3,13 @@ import argparse
 import json
 from pathlib import Path
 
-from pypdf import PdfReader
+from pypdf import PageObject, PdfReader
+
+
+def extract_rule_text(page: PageObject) -> str:
+    # Keep labels and values in their original columns, without empty layout lines.
+    layout = page.extract_text(extraction_mode="layout", layout_mode_space_vertically=False)
+    return layout if layout and layout.strip() else page.extract_text() or ""
 
 
 def main():
@@ -23,13 +29,13 @@ def main():
         for number, page in enumerate(reader.pages, start=1):
             if number < first_rule_page:
                 continue
-            pages.append({"si": si, "page": number, "text": page.extract_text() or ""})
+            pages.append({"si": si, "page": number, "text": extract_rule_text(page)})
     if not any(page["text"].strip() for page in pages):
         raise RuntimeError("No searchable text was extracted.")
     store_rules = []
     for document in args.store_rule:
         for number, page in enumerate(PdfReader(document).pages, start=1):
-            text = page.extract_text() or ""
+            text = extract_rule_text(page)
             if text.strip():
                 store_rules.append({"title": document.stem, "page": number, "text": text})
     args.output.parent.mkdir(parents=True, exist_ok=True)
