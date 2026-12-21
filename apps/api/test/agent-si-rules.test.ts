@@ -284,10 +284,11 @@ describe('company gateway SI pilot', () => {
         url: '/api/v1/agent/sessions/' + current.id + '/messages',
         payload: { text: 'SI2.0 边厅通道净宽是多少？' },
       })
-    const request = vi.fn((_url: string, _init: { headers: HeadersInit; body: string }) =>
-      Response.json({
-        choices: [{ message: { content: '测试回复【资料1】。' } }],
-      }),
+    const request = vi.fn(
+      (_url: string, _init: { headers: NonNullable<RequestInit['headers']>; body: string }) =>
+        Response.json({
+          choices: [{ message: { content: '测试回复【资料1】。' } }],
+        }),
     )
     vi.stubGlobal('fetch', request)
     const setProvider = (baseUrl: string, model: string, apiKey?: string) =>
