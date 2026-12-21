@@ -34,7 +34,13 @@ it('keeps one gateway form and saves the independent daily limit beside its fiel
     if (route === 'PATCH /api/v1/ai/company-gateway' && overview.companyGateway) {
       const change = body as CompanyGatewayUpdate
       edits.push(change)
-      overview.companyGateway = { ...overview.companyGateway, model: change.model, hasKey: true }
+      overview.companyGateway = {
+        ...overview.companyGateway,
+        baseUrl: change.baseUrl,
+        model: change.model,
+        protocol: change.protocol,
+        hasKey: true,
+      }
       return json(200, overview.companyGateway)
     }
     if (route === 'PATCH /api/v1/ai/budget') {
@@ -54,11 +60,21 @@ it('keeps one gateway form and saves the independent daily limit beside its fiel
   const key = screen.getByLabelText<HTMLInputElement>('API Key')
   expect(key.type).toBe('password')
   fireEvent.change(key, { target: { value: 'fake-gateway-key' } })
-  fireEvent.change(screen.getByLabelText('模型 ID'), { target: { value: 'new-model' } })
+  fireEvent.change(screen.getByLabelText('API 地址'), {
+    target: { value: 'https://api.deepseek.com' },
+  })
+  fireEvent.change(screen.getByLabelText('模型 ID'), { target: { value: 'deepseek-flash' } })
+  fireEvent.change(screen.getByLabelText('接口协议'), { target: { value: 'chat-completions' } })
   fireEvent.click(screen.getByRole('button', { name: '保存网关配置' }))
   expect(await screen.findByText('已保存，下次模型调用生效。')).toBeTruthy()
   expect(screen.getByLabelText<HTMLInputElement>('API Key').value).toBe('')
-  expect(edits[0]).toMatchObject({ model: 'new-model', apiKey: 'fake-gateway-key' })
+  expect(edits[0]).toMatchObject({
+    baseUrl: 'https://api.deepseek.com',
+    model: 'deepseek-flash',
+    protocol: 'chat-completions',
+    apiKey: 'fake-gateway-key',
+  })
+  expect(screen.getByLabelText<HTMLSelectElement>('接口协议').value).toBe('chat-completions')
   fireEvent.click(screen.getByRole('button', { name: '保存网关配置' }))
   await waitFor(() => expect(edits[1]).not.toHaveProperty('apiKey'))
   fireEvent.change(screen.getByLabelText('每日额度（元）'), { target: { value: '12.50' } })

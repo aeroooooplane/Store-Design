@@ -2,8 +2,8 @@ import type { Database } from '@store/database'
 import type { AiPurpose } from '@store/shared'
 import type { AppConfig } from '../config/env.ts'
 import { AppError } from '../lib/app-error.ts'
-import { readResponsesStream, responsesText } from './chat-stream.ts'
-import type { ResponsesResult } from './chat-stream.ts'
+import { readOpenAiStream, readResponsesStream, responsesText } from './chat-stream.ts'
+import type { OpenAiResponse, ResponsesResult } from './chat-stream.ts'
 import { assertBudget, recordUsage } from './budget.ts'
 import { findModel, COMPANY_GATEWAY_MODEL_ID } from './models.ts'
 import { readGatewayAi } from './company-gateway.ts'
@@ -177,13 +177,12 @@ function responseInput(messages: ChatMessage[]): object[] {
   }
   return input
 }
-async function companyResponses(
+async function responses(
   spec: ModelSpec,
   key: string,
-  baseUrl: string | undefined,
+  baseUrl: string,
   request: ChatRequest,
 ): Promise<RawResult> {
-  if (!baseUrl) throw new AppError('VALIDATION_FAILED', '请先配置公司网关地址')
   const onText = request.onText
   const { data, streamed } = await post<ResponsesResult>(
     baseUrl + '/responses',
@@ -225,6 +224,78 @@ async function companyResponses(
   }
 }
 
+async function chatCompletions(
+  spec: ModelSpec,
+  key: string,
+  baseUrl: string,
+  request: ChatRequest,
+): Promise<RawResult> {
+  const onText = request.onText
+  const deepSeek = new URL(baseUrl).hostname === 'api.deepseek.com'
+  const { data, streamed } = await post<OpenAiResponse>(
+    baseUrl + '/chat/completions',
+    { authorization: 'Bearer ' + key },
+    {
+      model: spec.apiModel,
+      messages: request.messages.map((message) => ({
+        role: message.role,
+        content: message.images?.length
+          ? [
+              { type: 'text', text: message.content },
+              ...message.images.map(({ mediaType, base64 }) => ({
+                type: 'image_url',
+                image_url: { url: 'data:' + mediaType + ';base64,' + base64 },
+              })),
+            ]
+          : message.content,
+        ...(message.toolCallId ? { tool_call_id: message.toolCallId } : {}),
+        ...(message.toolCalls?.length
+          ? {
+              tool_calls: message.toolCalls.map((call) => ({
+                id: call.id,
+                type: 'function',
+                function: { name: call.name, arguments: JSON.stringify(call.arguments) },
+              })),
+            }
+          : {}),
+      })),
+      ...(request.tools?.length
+        ? { tools: request.tools.map((tool) => ({ type: 'function', function: tool })) }
+        : {}),
+      ...(request.json ? { response_format: { type: 'json_object' } } : {}),
+      // DeepSeek thinking mode requires extra reasoning history on tool calls.
+      ...(deepSeek ? { thinking: { type: 'disabled' } } : {}),
+      max_tokens: request.maxTokens ?? DEFAULT_MAX_TOKENS,
+      ...(request.temperature !== undefined ? { temperature: request.temperature } : {}),
+      ...(onText ? { stream: true, stream_options: { include_usage: true } } : {}),
+    },
+    spec,
+    request.signal,
+    onText && ((response) => readOpenAiStream(response, onText)),
+  )
+  const message = data.choices?.[0]?.message
+  const text = message?.content ?? ''
+  const toolCalls = (request.tools?.length ? (message?.tool_calls ?? []) : []).flatMap((call) =>
+    call.id && call.function?.name
+      ? [
+          {
+            id: call.id,
+            name: call.function.name,
+            arguments: parseArguments(call.function.arguments),
+          },
+        ]
+      : [],
+  )
+  if (!text && !toolCalls.length) throw upstream(spec, '没有返回文字或完整工具调用')
+  if (!streamed && text) onText?.(text)
+  return {
+    text,
+    toolCalls,
+    tokensIn: data.usage?.prompt_tokens ?? 0,
+    tokensOut: data.usage?.completion_tokens ?? 0,
+  }
+}
+
 /**
  * One call to a remote model: checks today's budget first, then books the actual tokens. The
  * local recogniser is not a chat model and never comes through here.
@@ -234,13 +305,26 @@ export async function chat(
   config: AppConfig,
   request: ChatRequest,
 ): Promise<ChatResult> {
-  const ai = await readGatewayAi(db, config.ai)
+  return chatWithGateway(db, await readGatewayAi(db, config.ai), request)
+}
+
+/** Keep tool calls in the same turn on the gateway that received the original request. */
+export async function chatWithGateway(
+  db: Database,
+  ai: AppConfig['ai'],
+  request: ChatRequest,
+): Promise<ChatResult> {
   const spec = findModel(COMPANY_GATEWAY_MODEL_ID, ai)
   if (!spec || !ai.gatewayApiKey || !ai.gatewayBaseUrl) {
-    throw new AppError('VALIDATION_FAILED', '请在设置中配置公司网关 API 地址和 Key')
+    throw new AppError('VALIDATION_FAILED', '请在设置中配置 AI 的 API 地址和 Key')
   }
   await assertBudget(db, ai.dailyBudgetCny)
-  const raw = await companyResponses(spec, ai.gatewayApiKey, ai.gatewayBaseUrl, request)
+  const protocol = ai.gatewayProtocol ?? 'auto'
+  const useChatCompletions =
+    protocol === 'chat-completions' ||
+    (protocol === 'auto' && new URL(ai.gatewayBaseUrl).hostname === 'api.deepseek.com')
+  const send = useChatCompletions ? chatCompletions : responses
+  const raw = await send(spec, ai.gatewayApiKey, ai.gatewayBaseUrl, request)
   const cost = 0
   await recordUsage(db, {
     purpose: request.purpose,

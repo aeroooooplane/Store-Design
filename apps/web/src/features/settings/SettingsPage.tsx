@@ -20,7 +20,7 @@ export function SettingsPage() {
             <h2>AI 模型</h2>
             {data.companyGateway && <CompanyGatewaySettings gateway={data.companyGateway} />}
             {data.companyGateway?.editable && <BudgetLimit limitCny={data.budget.limitCny} />}
-            {!data.companyGateway && <p className="hint">公司网关由工作台管理员管理。</p>}
+            {!data.companyGateway && <p className="hint">AI 接口由工作台管理员管理。</p>}
           </section>
           <section className="wb-card settings-section" aria-label="今日额度">
             <h2>今日额度</h2>
@@ -28,7 +28,7 @@ export function SettingsPage() {
               {data.budget.day}（北京时间）｜已计费 {data.budget.spentCny.toFixed(2)} 元，工作台额度{' '}
               {data.budget.limitCny} 元
             </p>
-            <p className="hint">公司网关的账单和实际用量以公司网关为准。</p>
+            <p className="hint">费用和实际用量以当前服务商的账单为准。</p>
           </section>
         </>
       )}

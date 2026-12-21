@@ -1,9 +1,10 @@
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto'
 import { access, link, mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { eq, sql } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { schema } from '@store/database'
 import type { Database } from '@store/database'
+import { GatewayProtocolSchema } from '@store/shared'
 import type { CompanyGateway, CompanyGatewayUpdate } from '@store/shared'
 import { z } from 'zod'
 import type { AppConfig } from '../config/env.ts'
@@ -14,7 +15,9 @@ const { appSettings } = schema
 const StoredGateway = z.object({
   baseUrl: z.string(),
   model: z.string(),
+  protocol: GatewayProtocolSchema.optional(),
   credential: z.string().optional(),
+  credentials: z.record(z.string(), z.string()).optional(),
 })
 const loopbackHosts = new Set(['127.0.0.1', 'localhost', '[::1]', '::1'])
 
@@ -47,22 +50,30 @@ export function authorizeGatewayUpdate(
   }
 }
 
-function normalizeBaseUrl(value: string, ai: AppConfig['ai']): string | null {
-  if (!ai.gatewayBaseUrl || !URL.canParse(value)) return null
-  const base = new URL(value)
-  const trusted = new URL(ai.gatewayBaseUrl)
-  const route = base.pathname.replace(/\/+$/, '')
+function parseBaseUrl(value: string): URL | null {
+  const base = URL.parse(value)
   if (
-    base.origin !== trusted.origin ||
+    !base ||
     base.protocol !== 'https:' ||
     base.username ||
     base.password ||
     base.search ||
     base.hash ||
-    !/^\/(?:[a-zA-Z0-9_-]+\/)*v[1-9][0-9]*$/.test(route)
-  )
+    !/^[/a-zA-Z0-9_.~-]+$/.test(base.pathname)
+  ) {
     return null
-  return base.origin + route
+  }
+  return base
+}
+
+function savedCredentials(
+  saved: z.infer<typeof StoredGateway> | undefined,
+): Record<string, string> {
+  const credentials = { ...saved?.credentials }
+  // Older records stored one encrypted key beside the active URL.
+  const origin = saved && parseBaseUrl(saved.baseUrl)?.origin
+  if (origin && saved?.credential) credentials[origin] ??= saved.credential
+  return credentials
 }
 
 function encryptionPath(ai: AppConfig['ai']): string {
@@ -117,13 +128,20 @@ export async function readGatewayAi(db: Database, ai: AppConfig['ai']): Promise<
     .where(eq(appSettings.key, settingKey))
   const stored = StoredGateway.safeParse(row?.value)
   const saved = stored.success ? stored.data : undefined
-  const baseUrl = saved && normalizeBaseUrl(saved.baseUrl, ai)
-  const active = baseUrl ? saved : undefined
+  const active = saved && parseBaseUrl(saved.baseUrl)
+  if (!saved || !active) return ai
+  const credential = savedCredentials(saved)[active.origin]
+  const defaultOrigin = ai.gatewayBaseUrl && parseBaseUrl(ai.gatewayBaseUrl)?.origin
   return {
     ...ai,
-    gatewayBaseUrl: baseUrl || ai.gatewayBaseUrl,
-    gatewayModel: active?.model ?? ai.gatewayModel,
-    gatewayApiKey: active?.credential ? await unseal(ai, active.credential) : ai.gatewayApiKey,
+    gatewayBaseUrl: active.origin + active.pathname.replace(/\/+$/, ''),
+    gatewayModel: saved.model,
+    gatewayProtocol: saved.protocol,
+    gatewayApiKey: credential
+      ? await unseal(ai, credential)
+      : active.origin === defaultOrigin
+        ? ai.gatewayApiKey
+        : undefined,
   }
 }
 
@@ -140,6 +158,7 @@ export async function gatewayStatus(
   return {
     baseUrl: ai.gatewayBaseUrl ?? '',
     model: ai.gatewayModel,
+    protocol: ai.gatewayProtocol ?? 'auto',
     hasKey: Boolean(ai.gatewayApiKey),
     hasRuleIndex,
     editable: canEditCompanyGateway(config),
@@ -151,19 +170,27 @@ export async function saveCompanyGateway(
   config: AppConfig,
   patch: CompanyGatewayUpdate,
 ): Promise<CompanyGateway> {
-  const baseUrl = normalizeBaseUrl(patch.baseUrl, config.ai)
-  if (!baseUrl) throw new AppError('VALIDATION_FAILED', '请填写与后端预设网关同域的 HTTPS 版本地址')
-  const value = {
-    baseUrl,
-    model: patch.model,
-    ...(patch.apiKey ? { credential: await seal(config.ai, patch.apiKey) } : {}),
-  }
-  await db
-    .insert(appSettings)
-    .values({ key: settingKey, value })
-    .onConflictDoUpdate({
-      target: appSettings.key,
-      set: { value: sql`${appSettings.value} || excluded.value`, updatedAt: new Date() },
-    })
+  const base = parseBaseUrl(patch.baseUrl)
+  if (!base) throw new AppError('VALIDATION_FAILED', '请填写有效的 HTTPS API 地址')
+  const baseUrl = base.origin + base.pathname.replace(/\/+$/, '')
+  const credential = patch.apiKey ? await seal(config.ai, patch.apiKey) : undefined
+  await db.transaction(async (tx) => {
+    await tx.insert(appSettings).values({ key: settingKey, value: {} }).onConflictDoNothing()
+    const [row] = await tx
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, settingKey))
+      .for('update')
+    const stored = StoredGateway.safeParse(row?.value)
+    const saved = stored.success ? stored.data : undefined
+    const credentials = savedCredentials(saved)
+    if (credential) credentials[base.origin] = credential
+    const protocol =
+      patch.protocol ?? (baseUrl === saved?.baseUrl ? saved?.protocol : undefined) ?? 'auto'
+    await tx
+      .update(appSettings)
+      .set({ value: { baseUrl, model: patch.model, protocol, credentials }, updatedAt: new Date() })
+      .where(eq(appSettings.key, settingKey))
+  })
   return gatewayStatus(config, await readGatewayAi(db, config.ai))
 }

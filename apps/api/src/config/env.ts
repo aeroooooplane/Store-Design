@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { REPOSITORY_ROOT } from '@store/database'
+import type { GatewayProtocol } from '@store/shared'
 import { z } from 'zod'
 
 // Empty variables in .env mean "not set".
@@ -54,6 +55,7 @@ export interface AppConfig {
     gatewayApiKey: string | undefined
     gatewayBaseUrl: string | undefined
     gatewayModel: string
+    gatewayProtocol?: GatewayProtocol
     gatewayPrivateDir: string
     siRulesIndexPath: string | undefined
     dailyBudgetCny: number

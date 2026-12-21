@@ -68,9 +68,13 @@ const GatewayModelSchema = z
   .max(160)
   .regex(/^[A-Za-z0-9._:/-]+$/, '模型 ID 只能包含字母、数字和 . _ : / -')
 
+export const GatewayProtocolSchema = z.enum(['auto', 'responses', 'chat-completions'])
+export type GatewayProtocol = z.infer<typeof GatewayProtocolSchema>
+
 export const CompanyGatewaySchema = z.object({
   baseUrl: z.string(),
   model: z.string(),
+  protocol: GatewayProtocolSchema.optional(),
   hasKey: z.boolean(),
   hasRuleIndex: z.boolean(),
   editable: z.boolean(),
@@ -81,6 +85,7 @@ export const CompanyGatewayUpdateSchema = z
   .object({
     baseUrl: z.string().trim().min(1).max(300),
     model: GatewayModelSchema,
+    protocol: GatewayProtocolSchema.optional(),
     apiKey: z
       .string()
       .trim()
