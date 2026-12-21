@@ -8,6 +8,7 @@ import {
 } from '@store/shared'
 import type { Asset, ItemFunction, Market, SiStyle } from '@store/shared'
 import { ItemFunctionIcon } from '../../components/StoreIcons.tsx'
+import { FLIGHT_STAND, pickerName, pickerOrder, SI2_CABINET_IDS } from './picker-order.ts'
 import { SIGNAGE_OPTIONS, SIGNAGE_ORDER, SIGNAGE_THUMBNAILS } from './signage-options.ts'
 import { SEATING_NAMES, SEATING_THUMBNAILS, seatingOrder } from './seating-options.ts'
 import x6Thumbnail from './other-thumbnails/asset-90000606.webp?url'
@@ -27,7 +28,7 @@ const OTHER_THUMBNAILS: Record<string, string> = {
  * The picker lists ten sections in the user's order (2026-12-03). The jump
  * icons above the list follow the same order. Function 'signage' is shown as two categories:
  * 灯箱 (the name says so) and 标识 (LOGO plates etc.). Side cabinets share 配件柜;
- * display stands share 中岛桌. 环境设施 (fire boxes, spotlights) are not placed by hand.
+ * display stands share 中岛桌 except for 试飞台 under 其他. 环境设施 (fire boxes, spotlights) are not placed by hand.
  */
 const section = (
   key: string,
@@ -45,7 +46,8 @@ const SECTIONS: {
     'island_table',
     'island_table',
     '中岛桌',
-    (a) => a.function === 'island_table' || a.function === 'display_stand',
+    (a) =>
+      a.function === 'island_table' || (a.function === 'display_stand' && a.id !== FLIGHT_STAND),
   ),
   section('unboxing_table', 'unboxing_table', '开箱桌'),
   section('cashier', 'cashier', '收银'),
@@ -70,7 +72,7 @@ const SECTIONS: {
     '标识',
     (a) => a.function === 'signage' && !a.name.includes('灯箱'),
   ),
-  section('other', 'other', '其他'),
+  section('other', 'other', '其他', (a) => a.function === 'other' || a.id === FLIGHT_STAND),
 ]
 
 export interface PickableSection {
@@ -84,15 +86,7 @@ export interface PickableSection {
 /** 环境设施 (fire boxes, spotlights) are part of the store, not props placed by hand. */
 const PLACEABLE_CATEGORIES = new Set(['软装道具', '信息化物料', '品牌标识', '非标陈列'])
 
-/** SI2.0 添加模型清单；目录记录和旧方案的型号引用继续保留。 */
-const SI2_ACCESSORY_ORDER = ['asset-34327615', 'asset-36890994', 'asset-36887885', 'asset-15903179']
-const SI2_OPTION_NAMES: Record<string, string> = {
-  'asset-34327615': '1.2米配件柜',
-  'asset-36890994': '2.4米配件柜（场景）',
-  'asset-36887885': '2.4米配件柜（AVBU）',
-  'asset-15903179': '3.6米配件柜',
-  'asset-28192911': '1.8米配件边柜（无托盘）',
-}
+const compareNames = new Intl.Collator('zh', { numeric: true })
 
 /**
  * The models a project may use: furniture of its own SI style, plus every model that is not tied
@@ -116,9 +110,7 @@ export function pickableSections(
           a.id !== 'asset-28034994' &&
           PLACEABLE_CATEGORIES.has(a.category) &&
           match(a) &&
-          (si !== 'SI2.0' ||
-            a.function !== 'accessory_cabinet' ||
-            SI2_ACCESSORY_ORDER.includes(a.id)) &&
+          (si !== 'SI2.0' || a.function !== 'accessory_cabinet' || SI2_CABINET_IDS.has(a.id)) &&
           (key !== 'signage' || Boolean(SIGNAGE_OPTIONS[a.id])) &&
           (a.category !== '软装道具' ||
             a.siFamily === si ||
@@ -128,28 +120,18 @@ export function pickableSections(
         const name =
           SIGNAGE_OPTIONS[asset.id]?.[market] ??
           SEATING_NAMES[asset.id] ??
-          (si === 'SI2.0' ? SI2_OPTION_NAMES[asset.id] : undefined) ??
+          pickerName(asset.id) ??
           advertisingScreenName(asset.id)
         return name ? { ...asset, name } : asset
       })
-      .sort((a, b) =>
-        key === 'signage'
-          ? SIGNAGE_ORDER.indexOf(a.id) - SIGNAGE_ORDER.indexOf(b.id)
-          : si === 'SI2.0' && key === 'accessory_cabinet'
-            ? (a.function === 'side_cabinet'
-                ? SI2_ACCESSORY_ORDER.length
-                : SI2_ACCESSORY_ORDER.indexOf(a.id)) -
-                (b.function === 'side_cabinet'
-                  ? SI2_ACCESSORY_ORDER.length
-                  : SI2_ACCESSORY_ORDER.indexOf(b.id)) ||
-              a.name.localeCompare(b.name, 'zh') ||
-              a.id.localeCompare(b.id)
-            : key === 'seating'
-              ? seatingOrder(a.id, si) - seatingOrder(b.id, si) ||
-                a.name.localeCompare(b.name, 'zh') ||
-                a.id.localeCompare(b.id)
-              : a.name.localeCompare(b.name, 'zh') || a.id.localeCompare(b.id),
-      ),
+      .sort((a, b) => {
+        if (key === 'signage') return SIGNAGE_ORDER.indexOf(a.id) - SIGNAGE_ORDER.indexOf(b.id)
+        const order =
+          key === 'seating'
+            ? seatingOrder(a.id, si) - seatingOrder(b.id, si)
+            : pickerOrder(a.id) - pickerOrder(b.id)
+        return order || compareNames.compare(a.name, b.name) || a.id.localeCompare(b.id)
+      }),
   })).filter((section) => section.assets.length > 0)
 }
 
@@ -159,6 +141,18 @@ function sharedNames(assets: readonly Asset[]): Set<string> {
   const shared = new Set<string>()
   for (const a of assets) (seen.has(a.name) ? shared : seen).add(a.name)
   return shared
+}
+
+/** 括号里的型号和托盘状态整体换行，避免“带”和“无”与后面的文字分开。 */
+function optionLabel(name: string) {
+  const start = name.lastIndexOf('（')
+  if (start < 0 || !name.endsWith('）')) return name
+  return (
+    <>
+      {name.slice(0, start)}
+      <span className="model-row-variant">{name.slice(start)}</span>
+    </>
+  )
 }
 
 const size = (a: Asset) =>
@@ -187,15 +181,18 @@ export function ModelPicker({
 }: ModelPickerProps) {
   const [search, setSearch] = useState('')
   const [lastPicked, setLastPicked] = useState<string | null>(null)
-  const query = useDeferredValue(search.trim())
+  const query = useDeferredValue(search.trim().toLowerCase())
   const sections = useMemo(() => {
     const all = pickableSections(assets, siStyle, market)
     if (!query) return all
+    const originalNames = new Map(assets.map((a) => [a.id, a.name]))
     return all
       .map((s) => ({
         ...s,
         assets: s.assets.filter((a) =>
-          `${a.id} ${a.name} ${a.standardName} ${a.variant}`.includes(query),
+          `${a.id} ${a.name} ${originalNames.get(a.id)} ${a.standardName} ${a.variant}`
+            .toLowerCase()
+            .includes(query),
         ),
       }))
       .filter((s) => s.assets.length > 0)
@@ -358,7 +355,7 @@ export function ModelPicker({
                           fallback={fallbackUrl}
                         />
                         <span className="model-row-text">
-                          <span className="model-row-name">{asset.name}</span>
+                          <span className="model-row-name">{optionLabel(asset.name)}</span>
                           <span className="hint">
                             {shared.has(asset.name) ? `${asset.variant} · ` : ''}
                             {size(asset)}
