@@ -396,3 +396,70 @@ it.each([
   expect(canvas.doc.querySelector<HTMLButtonElement>('[data-action="undo"]')!.disabled).toBe(true)
   expect(canvas.save()).toEqual(before)
 })
+
+describe('perpendicular edge length snapping', () => {
+  const points: SpaceSketch['points'] = [
+    [0, 0],
+    [6021, 0],
+    [6021, 4074],
+    [0, 4074],
+  ]
+  function pull(index: number, x: number, y: number, dx: number, dy: number, outline = points) {
+    const canvas = mountCanvas({ points: outline })
+    const edge = canvas.doc.querySelector('[data-mark-edge="' + index + '"]')!
+    Object.assign(edge, { setPointerCapture: vi.fn() })
+    canvas.pointer('pointerdown', x, y, edge)
+    canvas.pointer('pointermove', x + dx, y + dy)
+    canvas.pointer('pointerup', x + dx, y + dy)
+    return canvas
+  }
+  it('rounds the resulting width on both sides, preserving the opposite edge and undo', () => {
+    const canvas = pull(1, 6021, 2000, 100, 0)
+    const expected = [
+      [0, 0],
+      [6100, 0],
+      [6100, 4074],
+      [0, 4074],
+    ]
+    expect(canvas.save()?.points).toEqual(expected)
+    canvas.send({ type: 'submission-finished' })
+    canvas.click('[data-action="undo"]')
+    expect(canvas.save()?.points).toEqual(points)
+    canvas.send({ type: 'submission-finished' })
+    canvas.click('[data-action="redo"]')
+    expect(canvas.save()?.points).toEqual(expected)
+    expect(pull(3, 0, 2000, 100, 0).save()?.points[0]).toEqual([121, 0])
+  })
+  it('rounds the depth and leaves a small click alone', () => {
+    expect(pull(0, 3000, 0, 0, 74).save()?.points.slice(0, 2)).toEqual([
+      [0, 74],
+      [6021, 74],
+    ])
+    expect(pull(2, 3000, 4074, 0, 1).save()?.points).toEqual(points)
+  })
+  it('uses a perpendicular side without straightening a sloping neighbor', () => {
+    const trapezoid: SpaceSketch['points'] = [
+      [0, 0],
+      [6021, 0],
+      [5021, 4074],
+      [0, 4074],
+    ]
+    const next = pull(0, 3000, 0, 0, 74, trapezoid).save()!.points
+    expect(next[0]).toEqual([0, 74])
+    expect(next[1]![0]).toBeCloseTo(6021 - (1000 * 74) / 4074)
+  })
+  it('shows the same half-millimetre length in the drawing and field', () => {
+    const canvas = mountCanvas({
+      points: [
+        [0, 0],
+        [6021.5, 0],
+        [6021.5, 4074],
+        [0, 4074],
+      ],
+    })
+    expect(canvas.doc.querySelector<HTMLInputElement>('[data-edge-length]')!.value).toBe('6022')
+    const labels = Array.from(canvas.doc.querySelectorAll('svg text'), (el) => el.textContent)
+    expect(labels).toContain('6022')
+    expect(labels).not.toContain('6021')
+  })
+})
