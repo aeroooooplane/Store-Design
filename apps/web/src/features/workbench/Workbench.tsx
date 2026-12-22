@@ -253,6 +253,7 @@ export function Workbench({ project }: { project: Project }) {
       nodes={nodes}
       selectedId={selectedId}
       projectSi={project.siStyle}
+      projectShopType={project.shopType}
       onSelect={select}
       onNewSpace={() => void openNewSpace()}
       newSpaceDisabled={creatingSpace}
