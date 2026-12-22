@@ -20,6 +20,8 @@ import {
   resolveFacadeMounts,
   exteriorFacadeSpan,
   mToMm,
+  modelDisplayHeight,
+  worktopHeight,
   mainEntrance,
   modelBox,
   mountedWall,
@@ -801,6 +803,7 @@ export function PlanView({
             item.id === selectedId ? 'selected' : '',
           ]
           const name = planItemName(item, assets, market)
+          const top = worktopHeight(item)
           // Boxes are drawn at the nearest quarter turn and turned by the rest; plan symbols
           // already turn by the whole rotation.
           const tilt = itemTilt(item)
@@ -890,7 +893,7 @@ export function PlanView({
                     {name}
                   </tspan>
                   <tspan x={item.cx} dy={fontSize * 0.95}>
-                    H:{mToMm(item.h)}mm
+                    {top !== undefined ? `H${mToMm(top)}` : `H:${mToMm(item.h)}mm`}
                   </tspan>
                 </text>
               )}
@@ -1241,7 +1244,8 @@ export function PlanView({
             <ItemFunctionIcon fn={hover.item.function} name={hover.item.name} size={14} />
             <b>{planItemName(hover.item, assets, market)}</b>
             <small>
-              {mToMm(hover.item.w)} × {mToMm(hover.item.d)} × {mToMm(hover.item.h)} mm
+              {mToMm(hover.item.w)} × {mToMm(hover.item.d)} ×{' '}
+              {mToMm(modelDisplayHeight(hover.item))} mm
             </small>
           </div>,
           document.body,

@@ -11,6 +11,7 @@ import {
   itemMount,
   mmToM,
   mToMm,
+  modelDisplayHeight,
   normalizeRotation,
   roundM,
   isCustomLogo,
@@ -337,7 +338,7 @@ export function PropertiesPanel({
           <div className="field-row">
             道具尺寸
             <output>
-              {mToMm(selected.w)} × {mToMm(selected.d)} × {mToMm(selected.h)} mm
+              {mToMm(selected.w)} × {mToMm(selected.d)} × {mToMm(modelDisplayHeight(selected))} mm
               {selected.placeholder ? '（占位）' : ''}
             </output>
           </div>
