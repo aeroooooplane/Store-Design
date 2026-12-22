@@ -130,8 +130,11 @@ describe('swapLayoutSi', () => {
 })
 
 describe('SI_SWAP', () => {
-  it('将左右款收银桌映射到同一收银台，切回 SI2.0 时保持原有左款默认值', () => {
-    expect(SI_SWAP['SI1.0']['asset-90000613']).toEqual(['asset-24488377'])
+  it('切换 SI 时区分普通与边桌收银台，切回 SI2.0 时默认选左款', () => {
+    expect(SI_SWAP['SI1.0']['asset-90000613']).toEqual(['asset-2360478'])
+    expect(SI_SWAP['SI1.0']['asset-90000615']).toEqual(['asset-2360478'])
+    expect(SI_SWAP['SI2.0']['asset-2360478']).toEqual(['asset-90000615'])
+    expect(SI_SWAP['SI1.0']['asset-90000614']).toEqual(['asset-24488377'])
     expect(SI_SWAP['SI1.0']['asset-24432224']).toEqual(['asset-24488377'])
     expect(SI_SWAP['SI2.0']['asset-24488377']).toEqual(['asset-24432224'])
   })

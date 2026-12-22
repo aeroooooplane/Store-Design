@@ -104,7 +104,7 @@ describe('pickableSections', () => {
         ...fixture('SI2.0', 'island_table', [41053706, 24312623]),
         ...fixture('SI2.0', 'display_stand', [16510684, 37747691, 37747693, 37747692, 36882381]),
         ...fixture('SI2.0', 'unboxing_table', [90000612, 41277543, 16469753]),
-        ...fixture('SI2.0', 'cashier', [33819654, 90000613, 24432224]),
+        ...fixture('SI2.0', 'cashier', [33819654, 90000613, 90000615, 24432224, 90000614]),
         ...fixture(
           'SI2.0',
           'other',
@@ -116,7 +116,7 @@ describe('pickableSections', () => {
       expect(sections.map((s) => [s.label, s.assets.map((a) => Number(a.id.slice(6)))])).toEqual([
         ['中岛桌', [24312623, 41053706, 36882381, 37747692, 37747693, 37747691]],
         ['开箱桌', [16469753, 41277543, 90000612]],
-        ['收银', [24432224, 90000613, 33819654]],
+        ['收银', [24432224, 90000614, 90000615, 90000613]],
         ['屏幕', [11479197, 2587726]],
         ['其他', [16510684, 90000606, 1691382, 90000607, 1688589, 40808068, 1567211, 40888228]],
       ])
@@ -127,9 +127,10 @@ describe('pickableSections', () => {
         '0.6米产品展示台（ANTIGRAVITY）',
       ])
       expect(sections[2]?.assets.map((a) => a.name)).toEqual([
-        '1.8米收银桌（左）',
-        '1.8米收银桌（右）',
-        '1.8米边桌收银台',
+        '1.8米收银台（左）',
+        '1.8米收银台（右）',
+        '1.8米边桌收银台（左）',
+        '1.8米边桌收银台（右）',
       ])
       expect(sections.at(-1)?.assets[0]?.function).toBe('display_stand')
       expect(pickableSections(source, 'SI1.0')).toEqual([])
@@ -160,24 +161,23 @@ describe('pickableSections', () => {
     const leftOnly = fixture('SI2.0', 'cashier', [33819654, 24432224])
     expect(pickableSections(leftOnly, 'SI2.0')[0]?.assets.map((a) => a.id)).toEqual([
       'asset-24432224',
-      'asset-33819654',
     ])
   })
 
   it('搜索原名、新名和编号均能选中同一个边桌收银台', () => {
-    const old = asset('asset-33819654', '原始型号', '软装道具', {
-      name: '1.8米收银边柜',
+    const old = asset('asset-90000613', '原始型号', '软装道具', {
+      name: '1.8米收银桌(右)',
       siFamily: 'SI2.0',
       function: 'cashier',
     })
     const onPick = vi.fn()
     render(<ModelPicker assets={[old]} siStyle="SI2.0" onPick={onPick} />)
-    for (const value of ['收银边柜', '边桌收银台', '33819654']) {
+    for (const value of ['收银桌(右)', '边桌收银台', '90000613']) {
       fireEvent.change(screen.getByLabelText('搜索模型'), { target: { value } })
-      fireEvent.click(screen.getByRole('button', { name: '添加 1.8米边桌收银台' }))
-      expect(onPick).toHaveBeenLastCalledWith({ ...old, name: '1.8米边桌收银台' })
+      fireEvent.click(screen.getByRole('button', { name: '添加 1.8米边桌收银台（右）' }))
+      expect(onPick).toHaveBeenLastCalledWith({ ...old, name: '1.8米边桌收银台（右）' })
     }
-    expect(old.name).toBe('1.8米收银边柜')
+    expect(old.name).toBe('1.8米收银桌(右)')
   })
   it.each(['domestic', 'overseas'] as const)(
     '在 SI2.0 / %s 合并配件边柜并保留指定四款配件柜',
