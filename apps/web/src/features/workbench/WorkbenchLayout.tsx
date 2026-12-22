@@ -1,4 +1,5 @@
 import { createContext, useContext, useState } from 'react'
+import { WallSeamScope, WallSeamToggle } from './wall-seams.tsx'
 import type { ReactNode } from 'react'
 
 interface WorkbenchLayoutProps {
@@ -99,6 +100,7 @@ function LeftTabs({
       <div className="space-info-cards">
         {info?.currentSpace}
         {spaceFixtures}
+        {(spaceFixtures || info?.currentSpace) && <WallSeamToggle />}
         {info?.facade}
         {info?.ceiling}
         {info?.details && (
@@ -217,20 +219,22 @@ export function WorkbenchLayout({
   tabState,
 }: WorkbenchLayoutProps) {
   return (
-    <div className={right ? 'wb-layout' : 'wb-layout no-right'}>
-      <aside className="wb-left">
-        <LeftTabs
-          history={left}
-          models={models}
-          cameras={cameras}
-          background={background}
-          spaceFixtures={spaceFixtures}
-          defaultTab={defaultTab}
-          tabState={tabState}
-        />
-      </aside>
-      <div className="wb-center">{center}</div>
-      {right ? <aside className="wb-right">{right}</aside> : null}
-    </div>
+    <WallSeamScope>
+      <div className={right ? 'wb-layout' : 'wb-layout no-right'}>
+        <aside className="wb-left">
+          <LeftTabs
+            history={left}
+            models={models}
+            cameras={cameras}
+            background={background}
+            spaceFixtures={spaceFixtures}
+            defaultTab={defaultTab}
+            tabState={tabState}
+          />
+        </aside>
+        <div className="wb-center">{center}</div>
+        {right ? <aside className="wb-right">{right}</aside> : null}
+      </div>
+    </WallSeamScope>
   )
 }

@@ -24,6 +24,7 @@ import type {
 import { WhiteScene } from './white-scene.ts'
 import type { LoadStatus, Look, SceneHandlers, ViewPose } from './white-scene.ts'
 import type { ModelPlacementClick } from '../workbench/editor-state.ts'
+import { useWallSeams } from '../workbench/wall-seams.tsx'
 import { useCeilingPreview } from '../workbench/ceiling-preview.ts'
 
 type View = Pick<Camera, 'position' | 'target' | 'fovDeg'>
@@ -244,6 +245,7 @@ export function Viewer3D({
   const [error, setError] = useState<string | null>(null)
   const [backgroundError, setBackgroundError] = useState<string | null>(null)
   const [facadeVisible, setFacadeVisible] = useState(true)
+  const { enabled: seamsEnabled, report } = useWallSeams()
   const wantsCeiling = useCeilingPreview()
   const previewCeiling = effectiveCeiling(previewSpace, shopType, siStyle)
   const ceilingVisible = wantsCeiling && previewCeiling !== 'none'
@@ -369,6 +371,15 @@ export function Viewer3D({
   useEffect(() => {
     sceneRef.current?.setFacade(facadeSpace, shopType, siStyle, market)
   }, [facadeSpace, shopType, siStyle, market])
+
+  useEffect(() => {
+    sceneRef.current?.setWallSeams?.(
+      seamsEnabled
+        ? { space: facadeSpace, shop: shopType, si: siStyle, layout, facade: facadeVisible }
+        : undefined,
+      report,
+    )
+  }, [facadeSpace, shopType, siStyle, layout, facadeVisible, seamsEnabled, report])
 
   useEffect(() => {
     sceneRef.current?.setFacadeVisible(facadeVisible)
