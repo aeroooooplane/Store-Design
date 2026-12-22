@@ -1,3 +1,5 @@
+import type { Asset } from '../schemas/asset.ts'
+import type { LayoutItem } from '../schemas/layout.ts'
 import type { Market } from '../enums.ts'
 import { advertisingScreenName, LEGACY_PORTRAIT_SCREENS } from './advertising-screen.ts'
 
@@ -104,4 +106,33 @@ export function modelDisplayName(
 
 export function pickerOrder(id: string) {
   return byId.get(id)?.order ?? options.length
+}
+
+type HeightSource =
+  | Pick<Asset, 'id' | 'function' | 'footprint'>
+  | Pick<LayoutItem, 'assetId' | 'function' | 'h' | 'placeholder'>
+
+/** 图纸台高以米计。SI2.0 手册 117–120、130–139 页。台上设备、托盘和背板不计入台高。 */
+export function worktopHeight(model: HeightSource): number | undefined {
+  const id = 'footprint' in model ? model.id : model.assetId
+  if (!id || ('placeholder' in model && model.placeholder) || id === 'asset-28034994')
+    return undefined
+  // 无托盘的 SI2.0 深柜单独保留 H1300，立式配件柜也不按边桌处理。
+  if (id === 'asset-28192911') return 1.3
+  switch (model.function) {
+    case 'island_table':
+    case 'unboxing_table':
+    case 'cashier':
+    case 'display_stand':
+    case 'side_cabinet':
+    case 'storage':
+      return 0.9
+    default:
+      return undefined
+  }
+}
+
+/** 仅用于显示与交付。摆放、三维、碰撞和存档继续使用模型实际总高。 */
+export function modelDisplayHeight(model: HeightSource): number {
+  return worktopHeight(model) ?? ('footprint' in model ? model.footprint.h : model.h)
 }

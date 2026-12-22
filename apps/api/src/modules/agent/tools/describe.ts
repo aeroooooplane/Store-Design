@@ -2,6 +2,7 @@ import {
   ITEM_FUNCTION_LABELS,
   SHOP_TYPE_LABELS,
   STAGE_LABELS,
+  modelDisplayHeight,
   openingPieces,
   polygonArea,
   stageOf,
@@ -24,7 +25,7 @@ export function describeItem(item: LayoutItem) {
     cz_mm: mm(item.cz),
     width_mm: mm(item.w),
     depth_mm: mm(item.d),
-    height_mm: mm(item.h),
+    height_mm: mm(modelDisplayHeight(item)),
     rotation: item.rotation,
     placeholder: item.placeholder,
     // Wall and ceiling pieces (LOGO, 画面) hang above the floor and do not clash with floor props.

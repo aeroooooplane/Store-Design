@@ -95,6 +95,10 @@ describe('get_state（当前行为）', () => {
     const project = await newProject('状态')
     const space = await spaceOf(project.id)
     const plan = await planOf(project.id, space.id, [island('a', 2, 2)])
+    const catalog = await run(project.id, plan.id, 'list_models', { function: 'island_table' })
+    expect(catalog.result.models).toContainEqual(
+      expect.objectContaining({ modelId: 'asset-1', size_mm: [1000, 1800, 900] }),
+    )
     const outcome = await run(project.id, plan.id, 'get_state', {}, ['a'])
     expect(outcome.nodeId).toBeUndefined()
     expect(outcome.result).toEqual({
@@ -129,7 +133,7 @@ describe('get_state（当前行为）', () => {
           cz_mm: 2000,
           width_mm: 1000,
           depth_mm: 1800,
-          height_mm: 1327,
+          height_mm: 900,
           rotation: 0,
           placeholder: false,
         },

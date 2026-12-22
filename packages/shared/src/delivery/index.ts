@@ -1,7 +1,7 @@
 import { ITEM_FUNCTIONS, SHOP_TYPE_LABELS } from '../enums.ts'
 import { isWallArt, wallArtSize } from '../catalog/wall-art.ts'
 import { isCustomLogo, DEFAULT_LOGO_TEXT } from '../catalog/custom-logo.ts'
-import { modelDisplayName } from '../catalog/model-options.ts'
+import { modelDisplayName, worktopHeight } from '../catalog/model-options.ts'
 import type { Market, ShopType } from '../enums.ts'
 import type { Asset } from '../schemas/asset.ts'
 import type { LayoutItem } from '../schemas/layout.ts'
@@ -44,7 +44,7 @@ export interface LegendEntry {
   name: string
   /** 自定义内容独立于模型名称，供制作时核对。 */
   logoText?: string
-  /** Model size in metres (as built, not as rotated in the plan). */
+  /** 图例尺寸按未旋转方向，桌柜标注台面高度。 */
   size: { w: number; d: number; h: number }
   count: number
   placeholder: boolean
@@ -82,6 +82,7 @@ export function deliveryLegend(
         `box:${item.assetId ?? ''}:${item.name}:${mm(Math.max(item.w, item.d))}x${mm(Math.min(item.w, item.d))}x${mm(item.h)}`
     let group = groups.get(key)
     if (!group) {
+      const top = worktopHeight(item)
       const original = (asset?.name ?? item.name).trim()
       const logoText = custom ? (item.logoText ?? DEFAULT_LOGO_TEXT) : undefined
       group = {
@@ -94,8 +95,8 @@ export function deliveryLegend(
           size:
             artSize ??
             (asset
-              ? { ...asset.footprint }
-              : { w: Math.max(item.w, item.d), d: Math.min(item.w, item.d), h: item.h }),
+              ? { ...asset.footprint, h: top ?? asset.footprint.h }
+              : { w: Math.max(item.w, item.d), d: Math.min(item.w, item.d), h: top ?? item.h }),
           count: 0,
           placeholder: item.placeholder,
         },

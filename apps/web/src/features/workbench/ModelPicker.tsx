@@ -4,6 +4,7 @@ import {
   canSelectCatalogAsset,
   FLIGHT_STAND,
   modelDisplayName,
+  modelDisplayHeight,
   pickerOrder,
   SI2_CABINET_IDS,
   SIGNAGE_OPTIONS,
@@ -160,7 +161,7 @@ function optionLabel(name: string) {
 }
 
 const size = (a: Asset) =>
-  `${mToMm(a.footprint.w)} × ${mToMm(a.footprint.d)} × ${mToMm(a.footprint.h)} mm`
+  `${mToMm(a.footprint.w)} × ${mToMm(a.footprint.d)} × ${mToMm(modelDisplayHeight(a))} mm`
 
 /** The card shows its picture at 72 × 54 CSS px; the API serves a 160 px WebP instead of the original. */
 const thumbnailUrl = (url: string) => `${url}${url.includes('?') ? '&' : '?'}w=160`

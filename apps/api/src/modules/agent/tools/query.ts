@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { ITEM_FUNCTIONS, ITEM_FUNCTION_LABELS, validateLayout } from '@store/shared'
+import {
+  ITEM_FUNCTIONS,
+  ITEM_FUNCTION_LABELS,
+  modelDisplayHeight,
+  validateLayout,
+} from '@store/shared'
 import { requireSpace, tool } from './context.ts'
 import { mm, stateSummary } from './describe.ts'
 import { EMPTY_LAYOUT } from './persist.ts'
@@ -15,7 +20,7 @@ export const getStateTool = tool({
 export const listModelsTool = tool({
   name: 'list_models',
   description:
-    '列出可以放入的模型（按项目的 SI 风格）；可按用途筛选。返回模型编号、名称、用途、尺寸（毫米）。',
+    '列出可以放入的模型（按项目的 SI 风格）；可按用途筛选。返回模型编号、名称、用途、尺寸（毫米，桌柜按台面标高）。',
   schema: z.object({
     function: z
       .enum(ITEM_FUNCTIONS)
@@ -32,7 +37,7 @@ export const listModelsTool = tool({
         modelId: a.id,
         name: a.name,
         function: ITEM_FUNCTION_LABELS[a.function],
-        size_mm: [mm(a.footprint.w), mm(a.footprint.d), mm(a.footprint.h)],
+        size_mm: [mm(a.footprint.w), mm(a.footprint.d), mm(modelDisplayHeight(a))],
         siFamily: a.siFamily,
         placeable: a.placeable,
       }))
