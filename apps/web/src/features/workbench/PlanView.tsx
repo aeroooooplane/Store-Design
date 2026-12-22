@@ -433,7 +433,7 @@ function RotateHandle({
       data-fixture-rotate={partition ? item.id : undefined}
       onPointerDown={onPointerDown}
     >
-      {partition && <title>拖动旋转空心隔板</title>}
+      {partition && <title>拖动旋转墙面基层</title>}
       <line x1={bx} y1={bz} x2={hx} y2={hz} />
       <circle cx={hx} cy={hz} r={size * 0.55} />
     </g>
@@ -713,7 +713,7 @@ export function PlanView({
         )),
       )}
 
-      {/* 空心隔板 under the props: the cabinets built into them stay visible. */}
+      {/* 墙面基层只绘制轮廓与斜网格，内嵌道具绘制在上方。 */}
       {(layout?.fixtures ?? [])
         .filter((f) => f.id !== fixturePreview?.fixtureId)
         .map((f) => (
@@ -723,11 +723,11 @@ export function PlanView({
               .filter(Boolean)
               .join(' ')}
             data-fixture-id={f.id}
+            aria-label={`墙面基层（${mToMm(f.w)} × ${mToMm(f.d)} × ${mToMm(f.h)} mm）`}
             onPointerDown={
               onFixturePointerDown ? (event) => onFixturePointerDown(f, event) : undefined
             }
           >
-            <title>{`空心隔板（${mToMm(f.w)} × ${mToMm(f.d)} × ${mToMm(f.h)} mm）`}</title>
             {f.outline || outlineEditing?.fixtureId === f.id ? (
               <polygon
                 className="plan-fixture-shape"
@@ -748,18 +748,6 @@ export function PlanView({
                 transform={fixtureTransform(f)}
                 fill={`url(#${hatch})`}
               />
-            )}
-            {!compact && (
-              <text
-                className="plan-label"
-                x={f.cx}
-                y={Math.max(...fixtureOutline(f).map((point) => point[1])) + fontSize * 0.6}
-                fontSize={fontSize * 0.7}
-                textAnchor="middle"
-                dominantBaseline="middle"
-              >
-                空心隔板 {mToMm(f.w)}×{mToMm(f.d)}
-              </text>
             )}
           </g>
         ))}
