@@ -52,6 +52,7 @@ import { disposeGeometry, disposeTree, placeholderBox, surface, toVec3 } from '.
 import { signFaces, wallPicture } from './wall-picture.ts'
 import { displayPanelBody } from './display-panel-body.ts'
 import { modelArtworkFace } from './model-artwork.ts'
+import { ScreenLoops } from './screen-loops.ts'
 import { screenArtwork } from './screen-artwork.ts'
 import { boundaryWallMesh } from './boundary-wall.ts'
 import { matchContextFloor } from './context-floor.ts'
@@ -217,6 +218,7 @@ export class WhiteScene {
   /** The ring round the selected prop (see rotate-ring.ts), and a turn being dragged on it. */
   private ring: THREE.Group | null = null
   private turnDrag: { id: string; centre: [number, number]; group: string } | null = null
+  private readonly screenLoops: ScreenLoops
   private frame = 0
   private disposed = false
   private look: Look = 'white'
@@ -239,6 +241,7 @@ export class WhiteScene {
 
   constructor(canvas: HTMLCanvasElement, compositionCanvas?: HTMLCanvasElement) {
     this.canvas = canvas
+    this.screenLoops = new ScreenLoops(canvas, this.requestRender)
     this.compositionCanvas = compositionCanvas
     this.renderer = new THREE.WebGLRenderer({
       canvas,
@@ -598,7 +601,12 @@ export class WhiteScene {
             lightboxProduct,
             market,
           )
-          placed.releaseArtwork = dispose
+          const releaseLoop =
+            adjustableScreen && !artwork && !item.placeholder ? this.screenLoops.add(plane) : null
+          placed.releaseArtwork = () => {
+            releaseLoop?.()
+            dispose()
+          }
           if (panel)
             placed.white.add(displayPanelBody(item, picture.front, this.space?.height ?? 0))
           placed.white.add(plane)
@@ -1000,7 +1008,7 @@ export class WhiteScene {
     if (this.frame || this.disposed) return
     this.frame = requestAnimationFrame(() => {
       this.frame = 0
-      this.renderLive()
+      this.screenLoops.draw(this.camera, () => this.renderLive())
     })
   }
 
