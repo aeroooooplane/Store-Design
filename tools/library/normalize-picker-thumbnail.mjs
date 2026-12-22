@@ -12,8 +12,23 @@ export async function normalizePickerThumbnail(
     cutoutPolygons = [],
     wordmarkWhiteMatte = false,
     keepDisplayScale = false,
+    renderedFrame = false,
   } = {},
 ) {
+  // 同机位预渲染图已经留好透明边距，裁边会改变同组模型的相对大小。
+  if (renderedFrame) {
+    const { width, height, hasAlpha } = await sharp(input).metadata()
+    if (!hasAlpha || width * THUMB_HEIGHT !== height * THUMB_WIDTH)
+      throw new Error('预渲染图需要透明通道和 4:3 画幅')
+    const webp = await sharp(input)
+      .resize(THUMB_WIDTH, THUMB_HEIGHT)
+      .webp({ quality: 96, alphaQuality: 100 })
+      .toBuffer()
+    return {
+      webp,
+      audit: { sourceWidth: width, sourceHeight: height, hadAlpha: hasAlpha, renderedFrame },
+    }
+  }
   const { data, info } = await sharp(input, { density: 144, limitInputPixels: 40_000_000 })
     .rotate()
     .resize({ width: 1280, height: 1280, fit: 'inside', withoutEnlargement: true })

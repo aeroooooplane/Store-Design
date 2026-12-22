@@ -108,6 +108,7 @@ export function pickableSections(
           !LEGACY_PORTRAIT_SCREENS.has(a.id) &&
           (!advertisingScreenName(a.id) || a.id === 'asset-11479197') &&
           a.id !== 'asset-28034994' &&
+          a.id !== 'asset-33819654' &&
           PLACEABLE_CATEGORIES.has(a.category) &&
           match(a) &&
           (si !== 'SI2.0' || a.function !== 'accessory_cabinet' || SI2_CABINET_IDS.has(a.id)) &&
