@@ -20,14 +20,17 @@ const sheet = 1.22
 export function divideWall(si: SiStyle, width: number, height: number, modules: readonly Panel[]) {
   const cuts: Seam[] = []
   let review = false
-  const feature = modules.some((m) => m.kind === 'brand')
+  // SI1 steel detailing is reserved for a standalone brand wall. Mixed walls follow the equipment.
+  const feature =
+    si === 'SI1.0'
+      ? modules.length > 0 && modules.every((m) => m.kind === 'brand')
+      : modules.some((m) => m.kind === 'brand')
   const middle = width / 2
   const add = (at: number, bottom = 0, top = height) => {
     if (at > EPS && at < width - EPS && top - bottom > EPS) cuts.push({ at, bottom, top })
   }
-  if (si === 'SI1.0') {
+  if (si === 'SI1.0' && feature) {
     // 04.5.6: 200 mm microcement returns and one central 1450 mm steel panel.
-    if (!feature) return { cuts, review }
     if (width < 1.85 - EPS) return { cuts, review: true }
     for (const sign of [-1, 1]) {
       add(middle + sign * 0.725)
@@ -38,7 +41,7 @@ export function divideWall(si: SiStyle, width: number, height: number, modules: 
       const count = Math.ceil((b - a - EPS) / pitch)
       for (let i = 1; i < count; i++) add(a + ((b - a) * i) / count)
     }
-    // SI2 C09. Keep module spans free of generic infill. Their own rules govern above/below.
+    // Both styles use the SI2 C09 module rules. Keep module spans free of generic infill. Their own rules govern above/below.
     const zones = modules
       .filter((m) => m.kind !== 'brand')
       .map((m) => {

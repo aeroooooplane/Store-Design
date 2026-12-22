@@ -45,10 +45,36 @@ function input(items: LayoutItem[] = [], fixtures: Fixture[] = []): SeamInput {
 }
 
 describe('SI wall divisions', () => {
-  it('leaves ordinary SI1 walls plain and centres the steel panel between returns', () => {
-    expect(divideWall('SI1.0', 4.8, 3.2, []).cuts).toEqual([])
+  it('divides ordinary SI1 walls equally but keeps standalone steel returns', () => {
+    expect(mm(divideWall('SI1.0', 4.8, 3.2, []).cuts)).toEqual([1200, 2400, 3600])
     expect(mm(divideWall('SI1.0', 4.8, 3.2, [brand]).cuts)).toEqual([200, 1675, 3125, 4600])
     expect(divideWall('SI1.0', 1.6, 3.2, [brand]).review).toBe(true)
+  })
+  it('aligns SI1 modules even beside branding and equally divides the remaining area', () => {
+    const panels: Panel[] = [
+      { kind: 'cabinet', start: 0.8, end: 3.2, bottom: 0, top: 2.4 },
+      { kind: 'cabinet', start: 0.6, end: 4.2, bottom: 0, top: 2.4 },
+      { kind: 'display', start: 0.4, end: 2.4, bottom: 1.2, top: 2.4 },
+      { ...brand, kind: 'leica', start: 1.405, end: 3.395 },
+    ]
+    for (const panel of panels) {
+      expect(divideWall('SI1.0', 4.8, 3.2, [panel])).toEqual(si2([panel]))
+      expect(divideWall('SI1.0', 4.8, 3.2, [panel, brand])).toEqual(si2([panel]))
+    }
+  })
+  it('keeps the original SI1 grey wall and aluminium faces, excluding white gypsum on capture', () => {
+    const planner = new SeamPlanner()
+    const first = { ...input([], [base]), si: 'SI1.0' as const }
+    const faces = planner.plan(first)
+    expect(mm(faces[0]!.cuts)).toEqual([1200, 2400, 3600])
+    expect(faces.filter((f) => !f.boundary && f.cuts.length)).toHaveLength(2)
+    const painted = {
+      ...first,
+      layout: { ...first.layout, fixtures: [{ ...base, finish: 'matte_white_gypsum' as const }] },
+    }
+    const preview = planner.plan(painted)
+    expect(preview).toEqual(faces.filter((f) => f.boundary))
+    expect(planner.plan(painted, true)).toEqual(preview)
   })
   it('centres SI2 feature sheets, while regular walls get equal infill', () => {
     expect(mm(si2([brand], 4).cuts)).toEqual([800, 2000, 3200])
@@ -70,20 +96,46 @@ describe('SI wall divisions', () => {
     expect(leica[1]?.top).toBe(1.8)
     expect(leica[2]?.bottom).toBe(2.15)
   })
-  it('skips the open entrance and gypsum and updates only affected faces', () => {
-    const planner = new SeamPlanner()
-    const data = input([cabinet], [{ ...base, finish: 'matte_white_gypsum' }])
-    const before = planner.plan(data)
-    expect(before).toHaveLength(3)
-    expect(mm(before[0]!.cuts)).toEqual([1200, 3600])
-    const moved = planner.plan({
-      ...data,
-      layout: { ...data.layout, items: [{ ...cabinet, cx: 2 }] },
-    })
-    expect(mm(moved[0]!.cuts)).toEqual([800, 3200, 4000])
-    expect(moved[1]).toBe(before[1])
-    expect(moved[2]).toBe(before[2])
-  })
+  it.each(['SI1.0', 'SI2.0'] as const)(
+    '%s skips the open entrance and gypsum and updates only affected faces',
+    (si) => {
+      const planner = new SeamPlanner()
+      const data = { ...input([cabinet], [{ ...base, finish: 'matte_white_gypsum' }]), si }
+      const before = planner.plan(data)
+      expect(before).toHaveLength(3)
+      expect(mm(before[0]!.cuts)).toEqual([1200, 3600])
+      const moved = planner.plan({
+        ...data,
+        layout: { ...data.layout, items: [{ ...cabinet, cx: 2 }] },
+      })
+      expect(mm(moved[0]!.cuts)).toEqual([800, 3200, 4000])
+      expect(moved[1]).toBe(before[1])
+      expect(moved[2]).toBe(before[2])
+    },
+  )
+  it.each(['广告机', '灯箱'])(
+    'aligns SI1 %s and preserves the lower seam on material capture',
+    (name) => {
+      const panel: LayoutItem = {
+        ...cabinet,
+        name,
+        function: name === '灯箱' ? 'signage' : 'screen',
+        mount: 'embedded',
+        cx: 2,
+        cz: -0.04,
+        w: 2,
+        d: 0.08,
+        h: 1.2,
+        elevation: 1.2,
+      }
+      const planner = new SeamPlanner()
+      const data = { ...input([panel]), si: 'SI1.0' as const }
+      const preview = planner.plan(data)[0]!.cuts
+      expect(mm(preview)).toEqual([1000, 2000, 3000, 3900])
+      expect(preview[1]!.top).toBe(1.2)
+      expect(planner.plan(data, true)[0]!.cuts).toEqual(preview)
+    },
+  )
   it('recognises a flush embedded panel on a rotated partition and ignores facade branding', () => {
     const panel: LayoutItem = {
       ...cabinet,
@@ -120,7 +172,7 @@ describe('SI wall divisions', () => {
           ],
         },
       })[0]?.cuts,
-    ).toHaveLength(0)
+    ).toHaveLength(3)
   })
   it('coalesces changes, revalidates a capture and clears disabled batches', () => {
     const layer = new WallSeamLayer()
