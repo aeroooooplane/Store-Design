@@ -11,6 +11,7 @@ import {
   NodeCameraSchema,
   BackgroundImageSchema,
   NodeCreatedSchema,
+  NodeEditHistorySchema,
   NodeRenderListSchema,
   NodeSchema,
   NodeTreeSchema,
@@ -23,7 +24,7 @@ import type {
   DeliveryCreate,
   Draft,
   DraftSaved,
-  Layout,
+  DraftPut,
   LayoutGenerate,
   NodeCreateInput,
   NodeRenderList,
@@ -38,6 +39,7 @@ import { displayKeys } from '../display/queries.ts'
 export const workbenchKeys = {
   tree: (projectId: string) => ['workbench', projectId, 'tree'] as const,
   node: (nodeId: string) => ['workbench', 'node', nodeId] as const,
+  history: (nodeId: string) => ['workbench', 'node-history', nodeId] as const,
   drafts: (projectId: string) => ['workbench', projectId, 'drafts'] as const,
   assets: ['workbench', 'assets'] as const,
   cameras: (nodeId: string) => ['workbench', 'cameras', nodeId] as const,
@@ -97,7 +99,7 @@ export function useDrafts(projectId: string) {
 
 export async function putDraft(
   projectId: string,
-  body: { baseNodeId: string; layout: Layout },
+  body: DraftPut,
   revision: number | null,
 ): Promise<DraftSaved> {
   const header = revision === null ? {} : ifMatch(revision)
@@ -111,15 +113,49 @@ export async function putDraft(
   )
 }
 
-export async function deleteDraft(
-  projectId: string,
-  baseNodeId: string,
-  revision: number,
-): Promise<void> {
-  const result = await api.DELETE('/api/v1/projects/{projectId}/draft', {
-    params: { path: { projectId }, query: { baseNodeId }, header: ifMatch(revision) },
+export function useNodeEditHistory(nodeId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: workbenchKeys.history(nodeId),
+    enabled,
+    queryFn: async () =>
+      NodeEditHistorySchema.parse(
+        unwrap(await api.GET('/api/v1/nodes/{nodeId}/history', { params: { path: { nodeId } } })),
+      ).entries,
   })
-  if (result.error !== undefined) unwrap(result)
+}
+
+export function useRestoreNodeEdit(projectId: string, nodeId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      editId,
+      expectedLatestId,
+    }: {
+      editId: string
+      expectedLatestId: string
+    }) =>
+      NodeSchema.parse(
+        unwrap(
+          await api.POST('/api/v1/nodes/{nodeId}/history/{editId}/restore', {
+            params: { path: { nodeId, editId } },
+            body: { expectedLatestId },
+          }),
+        ),
+      ),
+    onSuccess: async (node) => {
+      await client.cancelQueries({ queryKey: workbenchKeys.node(nodeId) })
+      client.setQueryData(workbenchKeys.node(nodeId), node)
+      await Promise.all([
+        client.invalidateQueries({ queryKey: workbenchKeys.tree(projectId) }),
+        client.invalidateQueries({ queryKey: workbenchKeys.drafts(projectId) }),
+        client.invalidateQueries({ queryKey: workbenchKeys.cameras(nodeId) }),
+        client.invalidateQueries({ queryKey: workbenchKeys.renders(nodeId) }),
+        client.invalidateQueries({ queryKey: workbenchKeys.deliveries(nodeId) }),
+        client.invalidateQueries({ queryKey: workbenchKeys.history(nodeId) }),
+        client.invalidateQueries({ queryKey: displayKeys.node(nodeId) }),
+      ])
+    },
+  })
 }
 
 export function useCreateNode(projectId: string) {

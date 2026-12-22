@@ -560,12 +560,12 @@ describe('Workbench', () => {
     fireEvent.pointerDown(item)
     fireEvent.keyDown(screen.getByLabelText(/平面画布/), { key: 'ArrowRight', shiftKey: true })
     fireEvent.click(screen.getByRole('tab', { name: '历史' }))
-    fireEvent.keyDown(screen.getByRole('button', { name: '方案 A（有草稿）' }), { key: 'Enter' })
+    fireEvent.keyDown(screen.getByRole('button', { name: '方案 A' }), { key: 'Enter' })
     await screen.findByRole('heading', { name: '方案 A' })
     expect(server.state.drafts.get(P1)).toEqual(draft)
     expect(server.state.drafts.get(P2)?.layout.items[0]?.cx).toBe(4.1)
-    fireEvent.click(screen.getByRole('button', { name: '丢弃草稿' }))
-    await waitFor(() => expect(server.state.drafts.has(P1)).toBe(false))
+    expect(screen.getByRole('button', { name: '历史记录' })).toBeTruthy()
+    expect(server.state.drafts.has(P1)).toBe(true)
     expect(server.state.drafts.get(P2)?.layout.items[0]?.cx).toBe(4.1)
   })
 
@@ -591,9 +591,9 @@ describe('Workbench', () => {
       })
       expect(server.state.nodes.find((node) => node.id === S1)).toEqual(source)
       const copy = screen.getByRole('button', { name: '新建副本' })
-      const discard = screen.getByRole('button', { name: '丢弃草稿' })
+      const history = screen.getByRole('button', { name: '历史记录' })
       const advance = screen.getByRole('button', { name: '保存为方案' })
-      expect(copy.parentElement).toBe(discard.parentElement)
+      expect(copy.parentElement).toBe(history.parentElement)
       expect(advance.parentElement).not.toBe(copy.parentElement)
       expect(advance.parentElement?.className).toContain('single')
     },
@@ -608,7 +608,7 @@ describe('Workbench', () => {
     expect(server.state.nodes).toHaveLength(1)
   })
 
-  it('gives a copy the next plan letter and displays its source', async () => {
+  it('gives a copy the next plan letter and keeps its source in storage', async () => {
     server = fakeApi(
       [
         designNode(S1, null),
@@ -623,7 +623,7 @@ describe('Workbench', () => {
     const copy = server.state.nodes.at(-1)
     expect(copy).toMatchObject({ name: '方案 C', sourceNodeId: P1 })
     fireEvent.click(screen.getByRole('tab', { name: '历史' }))
-    expect(screen.getByText('来源：方案 A')).toBeTruthy()
+    expect(screen.queryByText('来源：方案 A')).toBeNull()
   })
 
   describe('空间 SI 切换', () => {
@@ -874,7 +874,7 @@ describe('Workbench', () => {
 
       // The original step is marked as carrying the draft; clicking it opens the edits again.
       fireEvent.click(screen.getByRole('tab', { name: '历史' }))
-      fireEvent.keyDown(screen.getByRole('button', { name: '方案 A（有草稿）' }), { key: 'Enter' })
+      fireEvent.keyDown(screen.getByRole('button', { name: '方案 A' }), { key: 'Enter' })
       await screen.findByRole('heading', { name: '方案 A' }, { timeout: 5000 })
       expect(await screen.findByRole('button', { name: '撤回' })).toBeTruthy()
     })

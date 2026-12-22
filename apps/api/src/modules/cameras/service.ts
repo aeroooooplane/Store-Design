@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { and, asc, count, eq, isNull, max, sql } from 'drizzle-orm'
 import { schema } from '@store/database'
 import type { Database } from '@store/database'
@@ -20,6 +21,7 @@ import type {
 import type { RequestContext } from '../../context/actor.ts'
 import { authorize } from '../../context/policy.ts'
 import { AppError, notFound } from '../../lib/app-error.ts'
+import { recordNodeEdit } from '../nodes/history.ts'
 import { findNode, requireActiveProject } from '../nodes/repository.ts'
 import { validateBackgroundImage } from './background.ts'
 import { resolveSpace } from '../nodes/service.ts'
@@ -127,14 +129,10 @@ export async function initializeCameras(
   regenerate = false,
 ): Promise<NodeCameraList> {
   return db.transaction(async (tx) => {
-    const [node] = await tx
-      .select()
-      .from(schema.designNodes)
-      .where(eq(schema.designNodes.id, nodeId))
-      .for('update')
-    if (!node) throw notFound('节点')
-    authorize(ctx.actor, 'camera:write', { projectId: node.projectId })
-    const project = await requireActiveProject(tx, node.projectId)
+    const reference = await findNode(tx, nodeId)
+    authorize(ctx.actor, 'camera:write', { projectId: reference.projectId })
+    const project = await requireActiveProject(tx, reference.projectId, true)
+    const node = await findNode(tx, nodeId)
     if (!CAMERA_NODE_KINDS.has(node.kind))
       throw new AppError('INVALID_STATE', '当前节点不支持视角设置')
     const existing = await tx
@@ -145,6 +143,7 @@ export async function initializeCameras(
     if (regenerate && existing.length) {
       const space = await resolveSpace(tx, node.id)
       const defaults = defaultCameras(space, project.shopType, node.layout)
+      let recorded = false
       for (const row of existing) {
         if (row.deletedAt) continue
         const camera = refreshDefaultCamera(row.camera, defaults)
@@ -156,6 +155,10 @@ export async function initializeCameras(
             camera.target.every((n, i) => n === row.camera.target[i]))
         )
           continue
+        if (!recorded) {
+          await recordNodeEdit(tx, node, 'camera')
+          recorded = true
+        }
         await tx
           .update(nodeCameras)
           .set({
@@ -182,18 +185,15 @@ export async function addCamera(
   input: CameraCreate,
 ): Promise<NodeCamera> {
   return db.transaction(async (tx) => {
-    const [node] = await tx
-      .select()
-      .from(schema.designNodes)
-      .where(eq(schema.designNodes.id, nodeId))
-      .for('update')
-    if (!node) throw notFound('节点')
-    authorize(ctx.actor, 'camera:write', { projectId: node.projectId })
-    await requireActiveProject(tx, node.projectId)
+    const reference = await findNode(tx, nodeId)
+    authorize(ctx.actor, 'camera:write', { projectId: reference.projectId })
+    await requireActiveProject(tx, reference.projectId, true)
+    const node = await findNode(tx, nodeId)
     if (!CAMERA_NODE_KINDS.has(node.kind)) {
       throw new AppError('INVALID_STATE', '当前节点不支持视角设置')
     }
     requireRoom(await activeCount(tx, nodeId))
+    await recordNodeEdit(tx, node, 'camera')
     const [{ last } = { last: null }] = await tx
       .select({ last: max(nodeCameras.sort) })
       .from(nodeCameras)
@@ -219,15 +219,11 @@ export async function updateCamera(
   roots?: StorageRoots,
 ): Promise<NodeCamera> {
   return db.transaction(async (tx) => {
-    const [row] = await tx
-      .select()
-      .from(nodeCameras)
-      .where(eq(nodeCameras.id, cameraId))
-      .for('update')
-    if (!row) throw notFound('视角')
-    const node = await findNode(tx, row.nodeId)
+    const reference = await findCamera(tx, cameraId)
+    const node = await findNode(tx, reference.nodeId)
     authorize(ctx.actor, 'camera:write', { projectId: node.projectId })
-    await requireActiveProject(tx, node.projectId)
+    await requireActiveProject(tx, node.projectId, true)
+    const row = await findCamera(tx, cameraId)
     if (row.deletedAt) throw new AppError('INVALID_STATE', '视角已删除，请先恢复')
     const { expectedBackgroundRevision, ...fields } = patch
     const changingBackground = Object.hasOwn(fields, 'background')
@@ -250,6 +246,9 @@ export async function updateCamera(
         : {}),
       source: reaimed === undefined ? row.camera.source : 'user',
     }
+    const { backgroundRevision: _before, ...before } = row.camera
+    const { backgroundRevision: _after, ...after } = camera
+    if (!isDeepStrictEqual(before, after)) await recordNodeEdit(tx, node, 'camera')
     const [updated] = await tx
       .update(nodeCameras)
       .set({ camera })
@@ -267,16 +266,14 @@ export async function setCameraDeleted(
   deleted: boolean,
 ): Promise<NodeCamera> {
   return db.transaction(async (tx) => {
-    const row = await findCamera(tx, cameraId)
-    const [node] = await tx
-      .select()
-      .from(schema.designNodes)
-      .where(eq(schema.designNodes.id, row.nodeId))
-      .for('update')
-    if (!node) throw notFound('节点')
+    const reference = await findCamera(tx, cameraId)
+    const node = await findNode(tx, reference.nodeId)
     authorize(ctx.actor, 'camera:write', { projectId: node.projectId })
-    await requireActiveProject(tx, node.projectId)
-    if (!deleted && row.deletedAt) requireRoom(await activeCount(tx, row.nodeId))
+    await requireActiveProject(tx, node.projectId, true)
+    const row = await findCamera(tx, cameraId)
+    if (deleted === (row.deletedAt !== null)) return toNodeCamera(row)
+    if (!deleted) requireRoom(await activeCount(tx, row.nodeId))
+    await recordNodeEdit(tx, node, 'camera')
     const [updated] = await tx
       .update(nodeCameras)
       .set({ deletedAt: deleted ? (row.deletedAt ?? sql`now()`) : null })

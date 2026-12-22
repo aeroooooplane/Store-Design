@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { rectangleSpace } from '@store/shared'
+import { NodeEditHistorySchema, rectangleSpace } from '@store/shared'
 import { schema } from '@store/database'
 import { eq } from 'drizzle-orm'
 import type {
@@ -37,6 +37,149 @@ const post = (projectId: string, payload: object) => postNode(t, projectId, payl
 const spaceNode = (projectId: string) => createSpace(t, projectId)
 
 describe('history nodes', () => {
+  it('keeps ten recoverable autosaves per node, including edits batched in one save', async () => {
+    const project = await newProject()
+    const root = await spaceNode(project.id)
+    const plan = (
+      await post(project.id, {
+        kind: 'plan',
+        parentId: root.id,
+        name: '方案 A',
+        layout: layout(island('a', 2, 2)),
+      })
+    ).json<NodeCreated>().node
+    const base = '/api/v1/nodes/' + plan.id
+    const list = async () =>
+      NodeEditHistorySchema.parse((await t.app.inject(base + '/history')).json()).entries
+    const url = '/api/v1/projects/' + project.id + '/draft'
+    let revision = 0
+    for (let index = 1; index <= 12; index++) {
+      const save = await t.app.inject({
+        method: 'PUT',
+        url,
+        headers: revision ? { 'if-match': `"${revision}"` } : {},
+        payload: {
+          baseNodeId: plan.id,
+          layout: layout(island('a', 2 + index / 10, 2)),
+          ...(index === 12 ? { intermediateLayouts: [layout(island('a', 3.15, 2))] } : {}),
+        },
+      })
+      expect(save.statusCode).toBe(200)
+      revision = save.json().draft.revision
+    }
+
+    const entries = await list()
+    expect(entries).toHaveLength(10)
+    expect(entries.every((entry) => entry.kind === 'layout')).toBe(true)
+    expect((await t.app.inject('/api/v1/nodes/' + root.id + '/history')).json()).toEqual({
+      entries: [],
+    })
+    const latest = entries[0]!
+    const restore = await t.app.inject({
+      method: 'POST',
+      url: base + '/history/' + latest.id + '/restore',
+      payload: { expectedLatestId: latest.id },
+    })
+    expect(restore.statusCode).toBe(200)
+    const read = await t.app.inject('/api/v1/projects/' + project.id + '/drafts')
+    expect(read.json().drafts[0]).toMatchObject({
+      baseNodeId: plan.id,
+      revision: revision + 1,
+      layout: { items: [{ cx: 3.15 }] },
+    })
+    expect((await list())[0]?.kind).toBe('restore')
+    const stale = await t.app.inject({
+      method: 'POST',
+      url: base + '/history/' + latest.id + '/restore',
+      payload: { expectedLatestId: latest.id },
+    })
+    expect(stale.statusCode).toBe(409)
+  })
+
+  it('restores space and render camera edits without changing child space', async () => {
+    const project = await newProject()
+    const root = await spaceNode(project.id)
+    const plan = (
+      await post(project.id, {
+        kind: 'plan',
+        parentId: root.id,
+        name: '方案 A',
+        layout: layout(),
+      })
+    ).json<NodeCreated>().node
+    const render = (
+      await post(project.id, {
+        kind: 'render',
+        parentId: plan.id,
+        name: '渲染',
+        siStyle: 'SI1.0',
+        layout: layout(),
+      })
+    ).json<NodeCreated>().node
+    const base = '/api/v1/nodes/' + root.id
+    const changed = { ...root.space!, height: 3.8 }
+    expect(
+      (
+        await t.app.inject({
+          method: 'PATCH',
+          url: base + '/space',
+          payload: { space: changed, previousSpace: root.space },
+        })
+      ).statusCode,
+    ).toBe(200)
+    const changedAgain = { ...changed, height: 4.1 }
+    expect(
+      (
+        await t.app.inject({
+          method: 'PATCH',
+          url: base + '/space',
+          payload: { space: changedAgain, previousSpace: changed },
+        })
+      ).statusCode,
+    ).toBe(200)
+    const {
+      entries: [spaceEdit],
+    } = (await t.app.inject(base + '/history')).json()
+    const restored = await t.app.inject({
+      method: 'POST',
+      url: base + '/history/' + spaceEdit.id + '/restore',
+      payload: { expectedLatestId: spaceEdit.id },
+    })
+    expect(restored.json().space.height).toBe(3.8)
+    expect((await t.app.inject('/api/v1/nodes/' + plan.id)).json().space.height).toBe(
+      root.space!.height,
+    )
+
+    const renderPath = '/api/v1/nodes/' + render.id
+    const {
+      cameras: [view],
+    } = (await t.app.inject(renderPath + '/cameras')).json()
+    expect(
+      (
+        await t.app.inject({
+          method: 'PATCH',
+          url: '/api/v1/cameras/' + view.id,
+          payload: { name: '修改后的视角' },
+        })
+      ).statusCode,
+    ).toBe(200)
+    const {
+      entries: [viewEdit],
+    } = (await t.app.inject(renderPath + '/history')).json()
+    expect(viewEdit.kind).toBe('camera')
+    expect(
+      (
+        await t.app.inject({
+          method: 'POST',
+          url: renderPath + '/history/' + viewEdit.id + '/restore',
+          payload: { expectedLatestId: viewEdit.id },
+        })
+      ).statusCode,
+    ).toBe(200)
+    const original = (await t.app.inject(renderPath + '/cameras')).json().cameras[0]
+    expect(original).toMatchObject({ id: view.id, camera: { name: view.camera.name } })
+  })
+
   it('保留旧空间的原始 SI，切换后的兄弟空间使用独立 SI', async () => {
     const project = await newProject()
     const root = await spaceNode(project.id)

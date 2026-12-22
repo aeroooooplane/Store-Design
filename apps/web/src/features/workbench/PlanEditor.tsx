@@ -296,7 +296,7 @@ export function PlanEditor({
     return () => window.cancelIdleCallback(id)
   }, [])
 
-  const { saveState, saveError, hasUnsaved, flush, discard, reloadDraft } = useDraftAutosave({
+  const { saveState, saveError, hasUnsaved, flush, reloadDraft } = useDraftAutosave({
     projectId,
     baseNode,
     draft,
@@ -588,9 +588,9 @@ export function PlanEditor({
 
           {saveState === 'conflict' && (
             <div className="error" role="alert">
-              草稿已在其他窗口被修改，本窗口已停止自动保存。
+              当前节点已在其他窗口修改，本窗口已停止自动保存。
               <button type="button" onClick={() => void reloadDraft()}>
-                载入最新草稿（放弃本窗口未保存的修改）
+                载入最新保存的内容（放弃本窗口未保存的修改）
               </button>
             </div>
           )}
@@ -868,11 +868,6 @@ export function PlanEditor({
                   onClick: copyNode,
                   disabled: busy || create.isPending,
                 },
-                {
-                  label: '丢弃草稿',
-                  onClick: () => void discard(),
-                  disabled: saveState === 'idle' && !state.dirty,
-                },
               ]}
               second={
                 stage === 'plan' || stage === 'space'
@@ -913,7 +908,7 @@ export function PlanEditor({
               rotationPreview={fixturePreview?.turning ? fixturePreview.rotation : undefined}
               problem={
                 saveState === 'conflict'
-                  ? '草稿已在其他窗口修改，墙面编辑尚未保存。'
+                  ? '当前节点已在其他窗口修改，墙面编辑尚未保存。'
                   : saveState === 'error'
                     ? '墙面编辑保存失败，修改仍保留在当前窗口。'
                     : fixtureProblem?.id === selectedFixture.id
@@ -927,7 +922,9 @@ export function PlanEditor({
                     ? () => void flush()
                     : undefined
               }
-              problemAction={saveState === 'conflict' ? '载入最新草稿并放弃本地修改' : '重试保存'}
+              problemAction={
+                saveState === 'conflict' ? '载入最新保存的内容并放弃本地修改' : '重试保存'
+              }
               onPatch={patchFixture}
               onRotate={(rotation) =>
                 dispatch({ type: 'turnFixture', id: selectedFixture.id, rotation })

@@ -1,6 +1,8 @@
 import { eq } from 'drizzle-orm'
 import { schema } from '@store/database'
 import type { Database } from '@store/database'
+import { MAX_NODES_PER_PROJECT } from '@store/shared'
+import type { Space } from '@store/shared'
 import { AppError, notFound } from '../../lib/app-error.ts'
 
 /**
@@ -15,6 +17,16 @@ export async function findNode(db: Database, nodeId: string): Promise<NodeRow> {
   const [row] = await db.select().from(designNodes).where(eq(designNodes.id, nodeId))
   if (!row) throw notFound('节点')
   return row
+}
+
+/** A saved node can use its own space or inherit the nearest saved space. */
+export async function effectiveSpace(db: Database, node: NodeRow): Promise<Space | null> {
+  let row = node
+  for (let depth = 0; depth <= MAX_NODES_PER_PROJECT; depth++) {
+    if (row.space || !row.parentId) return row.space
+    row = await findNode(db, row.parentId)
+  }
+  return null
 }
 
 /** Projects in the recycle bin are read-only. */

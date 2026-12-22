@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { schema } from '@store/database'
 import type { Database } from '@store/database'
@@ -6,6 +7,7 @@ import type { Draft, DraftPut, DraftSaved } from '@store/shared'
 import type { RequestContext } from '../../context/actor.ts'
 import { authorize } from '../../context/policy.ts'
 import { AppError, notFound } from '../../lib/app-error.ts'
+import { recordNodeEdit } from '../nodes/history.ts'
 import { checkLayout, requireActiveProject, resolveSpace } from '../nodes/service.ts'
 
 const { designNodes, projectDrafts } = schema
@@ -85,38 +87,54 @@ export async function saveDraft(
   input: DraftPut,
 ): Promise<DraftSaved> {
   authorize(ctx.actor, 'draft:write', { projectId })
-  await requireActiveProject(db, projectId)
-  const [base] = await db.select().from(designNodes).where(eq(designNodes.id, input.baseNodeId))
-  if (!base || base.projectId !== projectId) throw notFound('草稿所基于的节点')
-  if (!DRAFT_BASE_KINDS.has(base.kind))
-    throw new AppError('INVALID_STATE', '渲染节点不能作为编辑起点')
-  const space = await resolveSpace(db, base.id)
-  const layout = resolveFacadeMounts(input.layout, space)
-  const issues = await checkLayout(db, space, layout, 'draft')
+  return db.transaction(async (tx) => {
+    await requireActiveProject(tx, projectId, true)
+    const [base] = await tx.select().from(designNodes).where(eq(designNodes.id, input.baseNodeId))
+    if (!base || base.projectId !== projectId) throw notFound('草稿所基于的节点')
+    if (!DRAFT_BASE_KINDS.has(base.kind))
+      throw new AppError('INVALID_STATE', '渲染节点不能作为编辑起点')
+    const space = await resolveSpace(tx, base.id)
+    const layout = resolveFacadeMounts(input.layout, space)
+    const issues = await checkLayout(tx, space, layout, 'draft')
 
-  const { baseNodeId } = input
-  let row: DraftRow | undefined
-  if (expectedRevision === null) {
-    ;[row] = await db
-      .insert(projectDrafts)
-      .values({ projectId, baseNodeId, layout })
-      .onConflictDoNothing({ target: [projectDrafts.projectId, projectDrafts.baseNodeId] })
-      .returning()
-    if (!row) {
-      const existing = await currentDraft(db, projectId, baseNodeId)
-      throw new AppError('REVISION_REQUIRED', '已有草稿，请带上 If-Match 版本号保存', {
-        currentRevision: existing?.revision ?? null,
-      })
+    const { baseNodeId } = input
+    const prior = await currentDraft(tx, projectId, baseNodeId)
+    let row: DraftRow | undefined
+    if (expectedRevision === null) {
+      ;[row] = await tx
+        .insert(projectDrafts)
+        .values({ projectId, baseNodeId, layout })
+        .onConflictDoNothing({ target: [projectDrafts.projectId, projectDrafts.baseNodeId] })
+        .returning()
+      if (!row) {
+        const existing = prior
+        throw new AppError('REVISION_REQUIRED', '已有草稿，请带上 If-Match 版本号保存', {
+          currentRevision: existing?.revision ?? null,
+        })
+      }
+    } else {
+      ;[row] = await tx
+        .update(projectDrafts)
+        .set({ layout, revision: sql`${projectDrafts.revision} + 1`, updatedAt: sql`now()` })
+        .where(and(draftKey(projectId, baseNodeId), eq(projectDrafts.revision, expectedRevision)))
+        .returning()
+      if (!row) throw conflict(prior)
     }
-  } else {
-    ;[row] = await db
-      .update(projectDrafts)
-      .set({ layout, revision: sql`${projectDrafts.revision} + 1`, updatedAt: sql`now()` })
-      .where(and(draftKey(projectId, baseNodeId), eq(projectDrafts.revision, expectedRevision)))
-      .returning()
-    if (!row) throw conflict(await currentDraft(db, projectId, baseNodeId))
-  }
-  return { draft: toDraft(row), issues }
+    const before = prior?.layout ?? base.layout
+    let previous = before && resolveFacadeMounts(before, space)
+    const intermediate = []
+    for (const checkpoint of input.intermediateLayouts ?? []) {
+      const projected = resolveFacadeMounts(checkpoint, space)
+      if (isDeepStrictEqual(previous, projected)) continue
+      await checkLayout(tx, space, projected, 'draft')
+      intermediate.push(projected)
+      previous = projected
+    }
+    if (intermediate.length || !isDeepStrictEqual(previous, layout)) {
+      await recordNodeEdit(tx, base, 'layout', intermediate, prior?.layout ?? null)
+    }
+    return { draft: toDraft(row), issues }
+  })
 }
 
 export async function discardDraft(

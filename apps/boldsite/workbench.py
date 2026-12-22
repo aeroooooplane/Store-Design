@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Body, Header, Request
 from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, ConfigDict
 
 from contract import ApiError, ResourceId, current_revision, invalid, missing, project_row
 from storage import timestamp
@@ -12,6 +13,12 @@ router = APIRouter(prefix="/workbench/v1")
 REVISION_HEADER = Annotated[str | None, Header()]
 SUMMARY = ("id", "parentId", "kind", "name", "strategy", "siStyle", "origin", "importedFrom", "createdAt")
 MAX_NODES = 500
+HISTORY_LIMIT = 10
+
+
+class EditRestore(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expectedLatestId: ResourceId
 
 
 def node_row(db, node_id):
@@ -54,6 +61,104 @@ def projected_layout(rules, layout, space):
     if space and layout and any(item.get("facadeMount") for item in layout["items"]):
         return rules.run("facade-mounts", {"layout": layout, "space": space})["layout"]
     return layout
+
+
+def record_edit(db, node, kind, intermediate=(), previous_draft=None):
+    node_id, now = node["id"], timestamp()
+    draft = previous_draft if kind == "layout" else db.execute(
+        "SELECT layout FROM workbench_drafts WHERE baseNodeId = ?", (node_id,),
+    ).fetchone()
+    cameras = db.execute(
+        "SELECT id,camera FROM stage_cameras WHERE nodeId = ? AND deletedAt IS NULL ORDER BY sort",
+        (node_id,),
+    ).fetchall()
+    snapshot = {
+        "name": node["name"],
+        "space": resolve_space(db, node, required=False),
+        "layout": json.loads(node["layout"]) if node["layout"] else None,
+        "workingLayout": json.loads(draft["layout"]) if draft else None,
+        "cameras": {row["id"]: json.loads(row["camera"]) for row in cameras},
+    }
+    for item in [snapshot, *({**snapshot, "workingLayout": layout} for layout in intermediate)]:
+        db.execute(
+            "INSERT INTO workbench_node_history (id,nodeId,kind,snapshot,savedAt) VALUES (?,?,?,?,?)",
+            (str(uuid4()), node_id, kind, json.dumps(item, ensure_ascii=False), now),
+        )
+    db.execute("""
+        DELETE FROM workbench_node_history WHERE nodeId = ? AND seq IN (
+            SELECT seq FROM workbench_node_history WHERE nodeId = ? ORDER BY seq DESC LIMIT -1 OFFSET ?
+        )
+    """, (node_id, node_id, HISTORY_LIMIT))
+
+
+@router.get("/nodes/{nodeId}/history")
+def node_history(request: Request, nodeId: ResourceId):
+    with request.app.state.db.connect() as db:
+        node_row(db, nodeId)
+        rows = db.execute("""
+            SELECT id,kind,savedAt FROM workbench_node_history WHERE nodeId = ?
+                ORDER BY seq DESC LIMIT ?
+        """, (nodeId, HISTORY_LIMIT)).fetchall()
+        return {"entries": [dict(row) for row in rows]}
+
+
+@router.post("/nodes/{nodeId}/history/{editId}/restore")
+def restore_history(request: Request, nodeId: ResourceId, editId: ResourceId, payload: EditRestore):
+    with request.app.state.db.connect(write=True) as db:
+        node = node_row(db, nodeId)
+        project_row(db, node["projectId"], active=True)
+        latest = db.execute(
+            "SELECT id FROM workbench_node_history WHERE nodeId = ? ORDER BY seq DESC LIMIT 1", (nodeId,),
+        ).fetchone()
+        if not latest or latest["id"] != payload.expectedLatestId:
+            raise ApiError(409, "REVISION_CONFLICT", "已有更新的修改记录，请重新选择要恢复的一步")
+        row = db.execute(
+            "SELECT snapshot FROM workbench_node_history WHERE nodeId = ? AND id = ?", (nodeId, editId),
+        ).fetchone()
+        if row is None:
+            raise missing("修改记录")
+        record_edit(db, node, "restore")
+        snapshot = json.loads(row["snapshot"])
+        prior = resolve_space(db, node, required=False)
+        space, layout = snapshot["space"], snapshot["layout"]
+        space_changed = prior != space
+        if space_changed and prior is not None:
+            db.execute("UPDATE workbench_nodes SET space = ? WHERE parentId = ? AND space IS NULL",
+                       (json.dumps(prior, ensure_ascii=False), nodeId))
+        db.execute("UPDATE workbench_nodes SET name = ?, space = ?, layout = ? WHERE id = ?", (
+            snapshot["name"],
+            json.dumps(space, ensure_ascii=False) if space_changed else node["space"],
+            json.dumps(layout, ensure_ascii=False) if layout is not None else None,
+            nodeId,
+        ))
+        now = timestamp()
+        if snapshot["workingLayout"] or db.execute(
+            "SELECT 1 FROM workbench_drafts WHERE baseNodeId = ?", (nodeId,),
+        ).fetchone():
+            working = snapshot["workingLayout"] or layout or {"schemaVersion": 3, "items": [], "planning": None}
+            db.execute("""
+                INSERT INTO workbench_drafts (projectId,baseNodeId,layout,revision,updatedAt) VALUES (?,?,?,1,?)
+                ON CONFLICT(projectId,baseNodeId) DO UPDATE SET layout=excluded.layout,
+                    revision=workbench_drafts.revision+1, updatedAt=excluded.updatedAt
+            """, (node["projectId"], nodeId, json.dumps(working, ensure_ascii=False), now))
+        cameras = db.execute("SELECT * FROM stage_cameras WHERE nodeId = ?", (nodeId,)).fetchall()
+        for row in cameras:
+            saved = snapshot["cameras"].get(row["id"])
+            if saved is None:
+                if row["deletedAt"] is None:
+                    db.execute("UPDATE stage_cameras SET deletedAt = ? WHERE id = ?", (now, row["id"]))
+                continue
+            current = json.loads(row["camera"])
+            revision = current.pop("backgroundRevision", 0)
+            saved.pop("backgroundRevision", None)
+            if row["deletedAt"] or space_changed or saved != current:
+                saved["backgroundRevision"] = revision + 1
+                db.execute("UPDATE stage_cameras SET deletedAt = NULL, camera = ? WHERE id = ?",
+                           (json.dumps(saved, ensure_ascii=False), row["id"]))
+        db.execute("UPDATE projects SET updatedAt = ? WHERE id = ?", (now, node["projectId"]))
+        detail = node_detail(node_row(db, nodeId), db)
+        detail["layout"] = projected_layout(request.app.state.rules, detail["layout"], detail["space"])
+        return detail
 
 
 @router.get("/write-token")
@@ -160,6 +265,9 @@ def rename(request: Request, nodeId: ResourceId, payload: Annotated[dict, Body()
     with request.app.state.db.connect(write=True) as db:
         row = node_row(db, nodeId)
         project_row(db, row["projectId"], active=True)
+        if row["name"] == name:
+            return node_detail(row, db)
+        record_edit(db, row, "name")
         changed = db.execute("UPDATE workbench_nodes SET name = ? WHERE id = ? RETURNING *", (name, nodeId)).fetchone()
         return node_detail(changed, db)
 
@@ -176,6 +284,8 @@ def update_node_space(request: Request, nodeId: ResourceId, payload: Annotated[d
             return {"node": node_detail(row, db), "issues": checked["issues"]}
         if prior != checked["expected"]:
             raise ApiError(409, "REVISION_CONFLICT", "空间已在其他窗口修改，请重新打开后再编辑")
+
+        record_edit(db, row, "space")
 
         def moved_layout(raw):
             if raw is None:
@@ -294,6 +404,17 @@ def save_draft(request: Request, projectId: ResourceId, payload: Annotated[dict,
         space = resolve_space(db, base)
         layout = projected_layout(rules, layout, space)
         issues = rules.run("layout", {"space": space, "layout": layout})["issues"]
+        raw_previous = prior["layout"] if prior else base["layout"]
+        previous = projected_layout(rules, json.loads(raw_previous), space) if raw_previous else None
+        intermediate = []
+        for checkpoint in draft.get("intermediateLayouts", []):
+            checkpoint = projected_layout(rules, checkpoint, space)
+            if checkpoint != previous:
+                rules.run("layout", {"space": space, "layout": checkpoint})
+                intermediate.append(checkpoint)
+                previous = checkpoint
+        if intermediate or previous != layout:
+            record_edit(db, base, "layout", intermediate, prior)
         row = db.execute("""
             INSERT INTO workbench_drafts (projectId, baseNodeId, layout, revision, updatedAt)
             VALUES (?, ?, ?, ?, ?)

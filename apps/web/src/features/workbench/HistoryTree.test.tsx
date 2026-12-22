@@ -16,7 +16,12 @@ const P1 = '33333333-3333-4333-8333-333333333333'
 const createdAt = '2026-10-10T03:00:00.000Z'
 const nodes = [
   makeNodeSummary(S1, null, { name: '一层空间', createdAt }),
-  makeNodeSummary(P1, S1, { name: '方案 · 按面积推荐', strategy: 'area', createdAt }),
+  makeNodeSummary(P1, S1, {
+    name: '方案 · 按面积推荐',
+    strategy: 'area',
+    createdAt,
+    siStyle: 'SI2.0',
+  }),
 ]
 let calls: RecordedCall[] = []
 
@@ -41,7 +46,7 @@ function renderTree(onSelect = vi.fn(), selectedId: string | null = P1) {
       projectName="南京德基"
       nodes={nodes}
       selectedId={selectedId}
-      draftBaseIds={new Set([P1])}
+      projectSi="SI1.0"
       onSelect={onSelect}
       onNewSpace={vi.fn()}
       newSpaceDisabled={false}
@@ -67,7 +72,7 @@ describe('HistoryTree', () => {
     fireEvent.pointerDown(space, { button: 0, clientX: 10, clientY: 10 })
     fireEvent.pointerUp(space, { clientX: 10, clientY: 10 })
     expect(onSelect).toHaveBeenLastCalledWith(S1)
-    fireEvent.keyDown(screen.getByRole('button', { name: '方案 · 按面积推荐（有草稿）' }), {
+    fireEvent.keyDown(screen.getByRole('button', { name: '方案 · 按面积推荐' }), {
       key: 'Enter',
     })
     expect(onSelect).toHaveBeenLastCalledWith(P1)
@@ -77,7 +82,7 @@ describe('HistoryTree', () => {
   it('drags a node without opening it, remembers where, and resets', () => {
     localStorage.clear()
     const onSelect = renderTree()
-    const plan = screen.getByRole('button', { name: '方案 · 按面积推荐（有草稿）' })
+    const plan = screen.getByRole('button', { name: '方案 · 按面积推荐' })
     const before = plan.querySelector('.tree-node')?.getAttribute('cx')
     fireEvent.pointerDown(plan, { button: 0, clientX: 100, clientY: 100 })
     fireEvent.pointerMove(plan, { clientX: 160, clientY: 120 })
@@ -105,7 +110,7 @@ describe('HistoryTree', () => {
           projectName="南京德基"
           nodes={branchNodes}
           selectedId={selectedId}
-          draftBaseIds={new Set([P1])}
+          projectSi="SI1.0"
           onSelect={select}
           onNewSpace={vi.fn()}
           newSpaceDisabled={false}
@@ -121,10 +126,12 @@ describe('HistoryTree', () => {
       frame: screen.getByRole('group', { name: '历史树图' }).getAttribute('viewBox'),
     })
     const before = snapshot()
-    const plan = screen.getByRole('button', { name: '方案 · 按面积推荐（有草稿）' })
+    const plan = screen.getByRole('button', { name: '方案 · 按面积推荐' })
     fireEvent.pointerEnter(plan)
-    expect(screen.getByRole('tooltip').textContent).toContain('方案 · 按面积推荐')
-    expect(screen.getByRole('tooltip').textContent).toContain('有草稿')
+    expect(Array.from(screen.getByRole('tooltip').children, (line) => line.textContent)).toEqual([
+      '方案 · 按面积推荐',
+      'SI2.0',
+    ])
     expect(snapshot()).toEqual(before)
     expect(document.querySelector('[data-node-id="child"]')?.classList.contains('unrelated')).toBe(
       false,
@@ -154,7 +161,7 @@ describe('HistoryTree', () => {
             projectName="南京德基"
             nodes={nodes}
             selectedId={selectedId}
-            draftBaseIds={new Set()}
+            projectSi="SI1.0"
             onSelect={select}
             onNewSpace={vi.fn()}
             newSpaceDisabled={false}
@@ -183,7 +190,7 @@ describe('HistoryTree', () => {
 
   it('keeps other nodes and the viewport fixed while dragging beyond the old bounds, and restores saved offsets on remount', () => {
     const select = renderTree()
-    const plan = screen.getByRole('button', { name: '方案 · 按面积推荐（有草稿）' })
+    const plan = screen.getByRole('button', { name: '方案 · 按面积推荐' })
     const svg = screen.getByRole('group', { name: '历史树图' })
     const frame = svg.getAttribute('viewBox')
     const root = document.querySelector('.tree-root .tree-node')!
@@ -222,7 +229,7 @@ describe('HistoryTree', () => {
               projectName="项目"
               nodes={list}
               selectedId={S1}
-              draftBaseIds={new Set()}
+              projectSi="SI1.0"
               onSelect={vi.fn()}
               onNewSpace={vi.fn()}
               newSpaceDisabled={false}
@@ -285,7 +292,7 @@ describe('HistoryTree', () => {
             projectName="项目"
             nodes={list}
             selectedId={selectedId}
-            draftBaseIds={new Set()}
+            projectSi="SI1.0"
             onSelect={select}
             onNewSpace={vi.fn()}
             newSpaceDisabled={false}
