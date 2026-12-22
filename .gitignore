@@ -34,6 +34,8 @@ tools/training/runtime/
 
 # Scratch space: nothing under tmp/ is committed. Earlier tracked scripts are in tag archive/pre-cleanup-20261013.
 /tmp/
+# Locally transcoded advertising clips (tools/library/build-screen-loops.mjs)
+/apps/web/public/screen-loops/
 
 # Local derived evidence and asset payloads (sources/scripts remain tracked)
 /output/web-qa/

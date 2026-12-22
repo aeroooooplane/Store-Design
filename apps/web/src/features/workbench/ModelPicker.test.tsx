@@ -77,18 +77,15 @@ it('allows the current Leica wall combinations under SI1.0 signage', () => {
   ).toEqual([{ ...leica, name: '徕卡墙组合 1200' }])
 })
 
-it('广告机列表仅提供默认75寸入口，其他尺寸由详情卡选择', () => {
+it('列表只显示广告机，添加时仍使用默认 75 寸型号', () => {
   const screens = [
     asset('asset-11479197', '75寸横屏广告机', '信息化物料', { function: 'screen' }),
     asset('asset-2595839', '75寸竖屏广告机', '信息化物料', { function: 'screen' }),
     asset('asset-2597250', '55寸竖屏广告机', '信息化物料', { function: 'screen' }),
     asset('asset-3021147', '65寸横屏广告机', '信息化物料', { function: 'screen' }),
   ]
-  expect(
-    pickableSections(screens, 'SI1.0').flatMap((section) =>
-      section.assets.map((item) => item.name),
-    ),
-  ).toEqual(['75寸广告机'])
+  const entries = pickableSections(screens, 'SI1.0').flatMap((section) => section.assets)
+  expect(entries.map(({ id, name }) => [id, name])).toEqual([['asset-11479197', '广告机']])
 })
 
 afterEach(cleanup)
