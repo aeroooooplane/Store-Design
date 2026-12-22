@@ -158,7 +158,10 @@ export function RenderStage({
   const editing = (selected && backgroundEditor.editing[selected.id]) || emptyEditing()
   const layout = node.layout ?? EMPTY_LAYOUT
   // Same numbering as the PDF legend (the server runs deliveryLegend too).
-  const numbers = useMemo(() => deliveryLegend(layout.items, assets).numbers, [layout, assets])
+  const numbers = useMemo(
+    () => deliveryLegend(layout.items, assets, project.market).numbers,
+    [layout, assets, project.market],
+  )
   const deliverable = all.length > 0 && missing.length === 0 && stale.length === 0
 
   useEffect(() => {
@@ -476,6 +479,7 @@ export function RenderStage({
           {/* The delivery plan, drawn off screen at a fixed width and exported as an image. */}
           <div className="delivery-plan" aria-hidden="true">
             <PlanView
+              market={project.market}
               svgRef={planRef}
               space={space}
               shopType={space.shopType ?? project.shopType}
@@ -486,6 +490,7 @@ export function RenderStage({
               title={`${node.name} 交付平面`}
             />
             <PlanView
+              market={project.market}
               svgRef={displayPlanRef}
               space={space}
               shopType={space.shopType ?? project.shopType}
@@ -558,6 +563,7 @@ export function RenderStage({
               planMain={planMain}
               swap={() => setPlanLarge((v) => !v)}
               plan={{
+                market: project.market,
                 space,
                 shopType: space.shopType ?? project.shopType,
                 layout,

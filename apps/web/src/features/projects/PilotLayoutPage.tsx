@@ -131,7 +131,7 @@ function PilotLayout({ project }: { project: Project }) {
     () => planLayout({ space, shopType: project.shopType, strategy, catalog }),
     [space, project.shopType, strategy, catalog],
   )
-  const legend = deliveryLegend(candidate.layout.items, assets)
+  const legend = deliveryLegend(candidate.layout.items, assets, project.market)
   const flagged = new Set(candidate.issues.flatMap((issue) => issue.itemIds ?? []))
   const filename = safeFileName(project.name + ' 试排 ' + PLAN_STRATEGY_LABELS[strategy])
 
@@ -394,6 +394,7 @@ function PilotLayout({ project }: { project: Project }) {
       {view === '3d' && (
         <div aria-hidden="true" style={{ position: 'fixed', top: 0, left: -10000, width: 960 }}>
           <PlanView
+            market={project.market}
             svgRef={plan}
             title="交付平面图"
             space={space}
@@ -409,12 +410,14 @@ function PilotLayout({ project }: { project: Project }) {
       <section className="pilot-layout-drawing" aria-label="方案图">
         {view === 'plan' ? (
           <PlanView
+            market={project.market}
             svgRef={plan}
             title="试排平面图"
             space={space}
             shopType={project.shopType}
             layout={candidate.layout}
             issues={candidate.issues}
+            assets={assets}
             numbers={legend.numbers}
           />
         ) : (

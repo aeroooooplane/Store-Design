@@ -5,7 +5,7 @@ import {
   MODEL_BOUNDARY_MARGIN_M,
   WALL_THICKNESS_M,
   wallContours,
-  advertisingScreenName,
+  modelDisplayName,
   isWallArt,
   wallArtSize,
   isCustomLogo,
@@ -40,6 +40,7 @@ import type {
   Issue,
   Layout,
   LayoutItem,
+  Market,
   Point,
   ShopType,
   SiStyle,
@@ -91,6 +92,15 @@ function hardscapeTarget(plan: PlanHardscape, kind: HardscapeKind, label: string
   }
 }
 
+function planItemName(
+  item: LayoutItem,
+  assets: PlanViewProps['assets'],
+  market: Market | undefined,
+) {
+  const asset = item.assetId ? assets?.get(item.assetId) : undefined
+  return modelDisplayName(item.assetId, asset?.name ?? item.name, market)
+}
+
 export interface PlanViewProps {
   space: Space
   /** Island shops have no perimeter walls; other walls have outline-only bands. */
@@ -99,6 +109,7 @@ export interface PlanViewProps {
   issues?: Issue[] | undefined
   /** Catalogue entries: plan symbols, names and front directions. */
   assets?: ReadonlyMap<string, Asset> | undefined
+  market?: Market | undefined
   selectedId?: string | null | undefined
   onItemPointerDown?:
     ((item: LayoutItem, event: ReactPointerEvent<SVGGElement>) => void) | undefined
@@ -441,6 +452,7 @@ export function PlanView({
   layout: inputLayout,
   issues = [],
   assets,
+  market,
   selectedId,
   onItemPointerDown,
   onRotateHandlePointerDown,
@@ -578,12 +590,14 @@ export function PlanView({
       .map((item) => ({
         center: [item.cx, item.cz + (numbers ? 0 : fontSize * 0.3)],
         axis: [1, 0],
-        halfW: numbers ? fontSize * 0.65 : Math.max(item.name.length, 7) * fontSize * 0.25,
+        halfW: numbers
+          ? fontSize * 0.65
+          : Math.max(planItemName(item, assets, market).length, 7) * fontSize * 0.25,
         halfH: numbers ? fontSize * 0.65 : fontSize * 0.9,
       }))
     const marks = spacingMarks(space, spacingItems(layout.items, assets))
     return placeSpacingLabels(marks, fontSize * 0.8, blocked)
-  }, [spacing, compact, layout, assets, space, numbers, fontSize])
+  }, [spacing, compact, layout, assets, space, numbers, fontSize, market])
 
   return (
     <svg
@@ -786,11 +800,7 @@ export function PlanView({
             flagged.has(item.id) ? 'has-issue' : '',
             item.id === selectedId ? 'selected' : '',
           ]
-          // The catalogue name (模型选用表) wins over the name saved with older layouts.
-          const name =
-            advertisingScreenName(item.assetId) ??
-            (asset?.name ?? item.name).split(' · ')[0] ??
-            item.name
+          const name = planItemName(item, assets, market)
           // Boxes are drawn at the nearest quarter turn and turned by the rest; plan symbols
           // already turn by the whole rotation.
           const tilt = itemTilt(item)
@@ -1229,9 +1239,7 @@ export function PlanView({
             role="tooltip"
           >
             <ItemFunctionIcon fn={hover.item.function} name={hover.item.name} size={14} />
-            <b>
-              {(assetOf(hover.item)?.name ?? hover.item.name).split(' · ')[0] ?? hover.item.name}
-            </b>
+            <b>{planItemName(hover.item, assets, market)}</b>
             <small>
               {mToMm(hover.item.w)} × {mToMm(hover.item.d)} × {mToMm(hover.item.h)} mm
             </small>

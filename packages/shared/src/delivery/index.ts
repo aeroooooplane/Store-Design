@@ -1,7 +1,8 @@
 import { ITEM_FUNCTIONS, SHOP_TYPE_LABELS } from '../enums.ts'
 import { isWallArt, wallArtSize } from '../catalog/wall-art.ts'
 import { isCustomLogo, DEFAULT_LOGO_TEXT } from '../catalog/custom-logo.ts'
-import type { ShopType } from '../enums.ts'
+import { modelDisplayName } from '../catalog/model-options.ts'
+import type { Market, ShopType } from '../enums.ts'
 import type { Asset } from '../schemas/asset.ts'
 import type { LayoutItem } from '../schemas/layout.ts'
 
@@ -41,6 +42,8 @@ export interface LegendEntry {
   /** Catalogue model, or null for a box placed without one. */
   assetId: string | null
   name: string
+  /** 自定义内容独立于模型名称，供制作时核对。 */
+  logoText?: string
   /** Model size in metres (as built, not as rotated in the plan). */
   size: { w: number; d: number; h: number }
   count: number
@@ -63,8 +66,12 @@ const mm = (m: number) => Math.round(m * 1000)
 export function deliveryLegend(
   items: readonly LayoutItem[],
   assets: ReadonlyMap<string, Pick<Asset, 'name' | 'footprint'>>,
+  market: Market = 'domestic',
 ): DeliveryLegend {
-  const groups = new Map<string, { entry: Omit<LegendEntry, 'no'>; fn: number; ids: string[] }>()
+  const groups = new Map<
+    string,
+    { entry: Omit<LegendEntry, 'no'>; fn: number; sortName: string; ids: string[] }
+  >()
   for (const item of items) {
     const asset = item.assetId ? assets.get(item.assetId) : undefined
     const custom = isCustomLogo(item)
@@ -72,15 +79,18 @@ export function deliveryLegend(
     const key = asset
       ? `asset:${item.assetId}:${item.placeholder ? 'box' : 'model'}${artSize ? `:${mm(artSize.w)}x${mm(artSize.h)}` : ''}${custom ? `:${item.logoText ?? DEFAULT_LOGO_TEXT}:${mm(artSize!.d)}` : ''}`
       : // A box without a model, long side first: turned a quarter it is still the same box.
-        `box:${item.name}:${mm(Math.max(item.w, item.d))}x${mm(Math.min(item.w, item.d))}x${mm(item.h)}`
+        `box:${item.assetId ?? ''}:${item.name}:${mm(Math.max(item.w, item.d))}x${mm(Math.min(item.w, item.d))}x${mm(item.h)}`
     let group = groups.get(key)
     if (!group) {
+      const original = (asset?.name ?? item.name).trim()
+      const logoText = custom ? (item.logoText ?? DEFAULT_LOGO_TEXT) : undefined
       group = {
+        // 保留既有编号次序，切换市场或更改别名不重排图纸。
+        sortName: custom ? `自定义LOGO：${logoText}` : original,
         entry: {
           assetId: asset ? (item.assetId ?? null) : null,
-          name: custom
-            ? `自定义LOGO：${item.logoText ?? DEFAULT_LOGO_TEXT}`
-            : (asset?.name ?? item.name).trim(),
+          name: modelDisplayName(item.assetId, original, market),
+          ...(logoText ? { logoText } : {}),
           size:
             artSize ??
             (asset
@@ -99,7 +109,7 @@ export function deliveryLegend(
   }
   const ordered = [...groups.entries()].sort(
     ([ka, a], [kb, b]) =>
-      a.fn - b.fn || a.entry.name.localeCompare(b.entry.name, 'zh') || ka.localeCompare(kb),
+      a.fn - b.fn || a.sortName.localeCompare(b.sortName, 'zh') || ka.localeCompare(kb),
   )
   const numbers: Record<string, number> = {}
   const entries = ordered.map(([, group], index) => {

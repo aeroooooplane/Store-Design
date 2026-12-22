@@ -1,4 +1,27 @@
-/** 仅控制“添加模型”的展示。按编号排，目录里的原名称、用途和已保存的引用不变。 */
+import type { Market } from '../enums.ts'
+import { advertisingScreenName, LEGACY_PORTRAIT_SCREENS } from './advertising-screen.ts'
+
+/** 用户确认的标识顺序，同一型号按项目市场显示对应字标。 */
+export const SIGNAGE_OPTIONS: Record<string, Record<Market, string>> = {
+  'asset-90000111': { domestic: '徕卡墙组合 1200', overseas: '徕卡墙组合 1200' },
+  'asset-90000112': { domestic: '徕卡墙组合 1990', overseas: '徕卡墙组合 1990' },
+  'asset-90000113': { domestic: '徕卡墙组合 3000', overseas: '徕卡墙组合 3000' },
+  'asset-20533337': { domestic: '影石 Insta360', overseas: 'Insta360' },
+  'asset-33868330': {
+    domestic: '影石 Insta360 始于敢想',
+    overseas: 'Insta360 Think Bold',
+  },
+  'asset-11483499': { domestic: '影翎 ANTIGRAVITY', overseas: 'ANTIGRAVITY' },
+  'asset-90000004': { domestic: '自定义LOGO', overseas: '自定义LOGO' },
+}
+
+const SEATING_NAMES: Record<string, string> = {
+  'asset-90000002': '培训坐凳',
+  'asset-569180': '培训坐凳组合',
+  'asset-90000005': '字母凳',
+  'asset-15903874': '字母凳组合',
+}
+
 export const FLIGHT_STAND = 'asset-16510684'
 
 type Option = readonly [id: string, name?: string]
@@ -51,7 +74,7 @@ const options: Option[] = [
   ['asset-90000611', '1.8米边桌储物柜（无托盘）'],
 
   // 屏幕
-  ['asset-11479197', '广告机'], // 默认 75 寸，尺寸在详情卡切换
+  ['asset-11479197'], // 默认 75 寸，尺寸在详情卡切换
   ['asset-2587726'], // 电子水牌
 
   // 其他
@@ -67,8 +90,16 @@ const options: Option[] = [
 
 const byId = new Map(options.map(([id, name], order) => [id, { name, order }]))
 
-export function pickerName(id: string) {
-  return byId.get(id)?.name
+/** 添加模型、平面图和交付图例统一按编号取名，保留未配置别名的目录原名。 */
+export function modelDisplayName(
+  id: string | null | undefined,
+  fallback: string,
+  market: Market = 'domestic',
+): string {
+  if (!id) return fallback
+  // 广告机在列表中只有一个入口，尺寸和方向由实例决定。
+  if (advertisingScreenName(id) || LEGACY_PORTRAIT_SCREENS.has(id)) return '广告机'
+  return SIGNAGE_OPTIONS[id]?.[market] ?? SEATING_NAMES[id] ?? byId.get(id)?.name ?? fallback
 }
 
 export function pickerOrder(id: string) {

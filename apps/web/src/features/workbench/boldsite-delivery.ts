@@ -148,7 +148,7 @@ export async function archiveDelivery(
   const plan = decodeImage(input.png)
   const layout = scene.node.layout
   if (!layout) throw new Error('缺少渲染方案')
-  const legend = deliveryLegend(layout.items, input.assets).entries
+  const legend = deliveryLegend(layout.items, input.assets, scene.project.market).entries
   const views = await Promise.all(
     scene.cameras
       .filter((c) => !c.deletedAt)

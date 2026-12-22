@@ -32,10 +32,12 @@ describe('自定义 LOGO', () => {
     const rotated = { ...a, id: 'turned', rotation: 90, ...customLogoSize('门店', 1, 90) }
     const legend = deliveryLegend([a, { ...b, id: 'b' }, rotated], new Map([[asset.id, asset]]))
     expect(legend.entries).toHaveLength(2)
-    expect(legend.entries.find((e) => e.name === '自定义LOGO：门店')?.count).toBe(2)
-    expect(legend.entries.find((e) => e.name === '自定义LOGO：门店')?.size).toEqual(
-      customLogoSize('门店'),
-    )
+    expect(
+      legend.entries.find((e) => e.name === '自定义LOGO' && e.logoText === '门店')?.count,
+    ).toBe(2)
+    expect(
+      legend.entries.find((e) => e.name === '自定义LOGO' && e.logoText === '门店')?.size,
+    ).toEqual(customLogoSize('门店'))
   })
   it('支持常用中英文，拒绝空白、未收录字符和超长文字', () => {
     expect(CustomLogoTextSchema.parse('  门店 Insta360  ')).toBe('门店 Insta360')

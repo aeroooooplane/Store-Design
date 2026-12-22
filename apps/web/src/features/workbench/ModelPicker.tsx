@@ -2,15 +2,19 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import {
   advertisingScreenName,
   canSelectCatalogAsset,
+  FLIGHT_STAND,
+  modelDisplayName,
+  pickerOrder,
+  SI2_CABINET_IDS,
+  SIGNAGE_OPTIONS,
   LEGACY_PORTRAIT_SCREENS,
   mToMm,
   isCustomLogo,
 } from '@store/shared'
 import type { Asset, ItemFunction, Market, SiStyle } from '@store/shared'
 import { ItemFunctionIcon } from '../../components/StoreIcons.tsx'
-import { FLIGHT_STAND, pickerName, pickerOrder, SI2_CABINET_IDS } from './picker-order.ts'
-import { SIGNAGE_OPTIONS, SIGNAGE_ORDER, SIGNAGE_THUMBNAILS } from './signage-options.ts'
-import { SEATING_NAMES, SEATING_THUMBNAILS, seatingOrder } from './seating-options.ts'
+import { SIGNAGE_THUMBNAILS } from './signage-options.ts'
+import { SEATING_THUMBNAILS, seatingOrder } from './seating-options.ts'
 import x6Thumbnail from './other-thumbnails/asset-90000606.webp?url'
 import mm93Thumbnail from './other-thumbnails/asset-90000607.webp?url'
 import customLogoThumbnail from './signage-thumbnails/custom-logo.svg?url'
@@ -18,6 +22,8 @@ import './model-picker-placement.css'
 import './model-thumbnails.css'
 import { modelThumbnail } from './model-thumbnail.ts'
 import { ModelThumbnail } from './ModelThumbnail.tsx'
+
+const SIGNAGE_ORDER = Object.keys(SIGNAGE_OPTIONS)
 
 const OTHER_THUMBNAILS: Record<string, string> = {
   'asset-90000606': x6Thumbnail,
@@ -119,12 +125,8 @@ export function pickableSections(
             (a.function === 'signage' && a.standardName.startsWith('徕卡墙'))),
       )
       .map((asset) => {
-        const name =
-          SIGNAGE_OPTIONS[asset.id]?.[market] ??
-          SEATING_NAMES[asset.id] ??
-          pickerName(asset.id) ??
-          advertisingScreenName(asset.id)
-        return name ? { ...asset, name } : asset
+        const name = modelDisplayName(asset.id, asset.name, market)
+        return name === asset.name ? asset : { ...asset, name }
       })
       .sort((a, b) => {
         if (key === 'signage') return SIGNAGE_ORDER.indexOf(a.id) - SIGNAGE_ORDER.indexOf(b.id)

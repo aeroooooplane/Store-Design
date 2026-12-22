@@ -804,6 +804,7 @@ export function PlanEditor({
                 }
                 shopType={shopType}
                 layout={state.layout}
+                market={market}
                 issues={issues}
                 assets={assetMap}
                 selectedId={state.selectedId}
