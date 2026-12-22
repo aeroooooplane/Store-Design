@@ -6,6 +6,7 @@ import type {
   DesignNode,
   LayoutCandidate,
   LayoutCandidates,
+  Market,
   ShopType,
   SiStyle,
 } from '@store/shared'
@@ -128,6 +129,7 @@ export type PlanGeneration = ReturnType<typeof usePlanGeneration>
 
 interface CandidateGalleryProps {
   generation: PlanGeneration
+  market?: Market
   shopType: ShopType
   siStyle: SiStyle
   assets: ReadonlyMap<string, Asset>
@@ -137,6 +139,7 @@ interface CandidateGalleryProps {
 /** The plans just generated, side by side, each with a button to open it. */
 export function CandidateGallery({
   generation,
+  market,
   shopType,
   siStyle,
   assets,
@@ -177,6 +180,7 @@ export function CandidateGallery({
                   layout={candidate.layout}
                   issues={candidate.issues}
                   assets={assets}
+                  market={market}
                   compact
                   title={`${label}方案平面`}
                 />

@@ -167,7 +167,7 @@ export async function createDelivery(
   const space = await resolveSpace(db, node.id)
   const shopType = space.shopType ?? project.shopType
   const catalog = await catalogAssets(db)
-  const legend = deliveryLegend(layout.items, catalog)
+  const legend = deliveryLegend(layout.items, catalog, project.market)
   const now = new Date()
   const date = localDate(now)
   const area = polygonArea(space.boundary)

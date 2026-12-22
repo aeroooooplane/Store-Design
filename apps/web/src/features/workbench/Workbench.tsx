@@ -791,6 +791,7 @@ function SpaceStage({
     >
       <CandidateGallery
         generation={generation}
+        market={project.market}
         shopType={spaceNode.space.shopType ?? project.shopType}
         siStyle={siStyle}
         assets={assets}
@@ -873,6 +874,7 @@ function StagePreview({
               onBackgroundPointerDown={hardscape?.deselect}
               shopType={space.shopType ?? project.shopType}
               layout={node.layout}
+              market={project.market}
               assets={assets}
               title={`${node.name} 平面`}
             />

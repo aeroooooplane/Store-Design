@@ -89,3 +89,40 @@ describe('deliveryLegend', () => {
     expect(legend.entries.map((e) => [e.name, e.count])).toEqual([['待定道具', 4]])
   })
 })
+
+it('广告机切换尺寸或沿用旧竖屏时名称一致，编号、规格与数量仍按原型号区分', () => {
+  const screens = [
+    'asset-3021147',
+    'asset-11479197',
+    'asset-11525433',
+    'asset-2500908',
+    'asset-2595839',
+    'asset-2597250',
+  ]
+  const assets = new Map(
+    screens.map((id, i) => [
+      id,
+      { name: '旧屏' + (6 - i), footprint: { w: 1 + i, d: 0.08, h: 1 } },
+    ]),
+  )
+  const items = screens.map((assetId, i) => item('s' + i, { assetId, function: 'screen' }))
+  const legend = deliveryLegend([...items, { ...items[0]!, id: 'copy' }], assets)
+  expect(legend.entries.map((e) => [e.name, e.size.w, e.count])).toEqual(
+    [6, 5, 4, 3, 2, 1].map((w) => ['广告机', w, w === 1 ? 2 : 1]),
+  )
+  expect(legend.numbers.copy).toBe(legend.numbers.s0)
+})
+
+it('市场切换与目录缺项不改变编号，未绑定的占位仍使用自己的名称', () => {
+  const items = [
+    item('brand', { assetId: 'asset-11483499' }),
+    item('logo', { assetId: 'asset-33868330' }),
+    item('box', { name: '待确认', placeholder: true }),
+  ]
+  const local = deliveryLegend(items, new Map())
+  const abroad = deliveryLegend(items, new Map(), 'overseas')
+  expect(abroad.numbers).toEqual(local.numbers)
+  expect(abroad.entries.map((e) => e.name)).toEqual(
+    expect.arrayContaining(['ANTIGRAVITY', 'Insta360 Think Bold', '待确认']),
+  )
+})

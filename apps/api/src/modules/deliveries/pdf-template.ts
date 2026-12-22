@@ -160,12 +160,17 @@ function legendBlock(
       .font('regular')
       .fontSize(rowH > 16 ? 9.5 : 8.5)
       .fillColor(COLOR.ink)
-    doc.text(`${entry.name}${entry.placeholder ? '（占位）' : ''}`, x + rowH + 2, row + 1, {
-      width: width - rowH - 2 - SIZE_W - COUNT_W,
-      height: rowH,
-      ellipsis: true,
-      lineBreak: false,
-    })
+    doc.text(
+      `${entry.name}${entry.logoText ? '：' + entry.logoText : ''}${entry.placeholder ? '（占位）' : ''}`,
+      x + rowH + 2,
+      row + 1,
+      {
+        width: width - rowH - 2 - SIZE_W - COUNT_W,
+        height: rowH,
+        ellipsis: true,
+        lineBreak: false,
+      },
+    )
     doc.fillColor(COLOR.muted)
     doc.text(size, x + width - SIZE_W - COUNT_W, row + 1, {
       width: SIZE_W,
