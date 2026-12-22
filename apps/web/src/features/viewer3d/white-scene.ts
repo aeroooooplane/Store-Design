@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { WallSeamLayer } from './wall-seam-layer.ts'
+import type { SeamInput } from './wall-seam-plan.ts'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
   defaultCameras,
@@ -169,6 +171,11 @@ export class WhiteScene {
   private liveBackground: { background: RenderBackground; photo: HTMLImageElement } | null = null
   private pendingPhoto: { url: string; photo: Promise<HTMLImageElement> } | null = null
   private backgroundRevision = 0
+  private readonly seams = new WallSeamLayer()
+  setWallSeams(input: SeamInput | undefined, report: (message: string) => void) {
+    this.seams.set(input, report)
+    this.requestRender()
+  }
   private hideBoundaryWalls = false
   private readonly room = new THREE.Group()
   private readonly facade = new THREE.Group()
@@ -281,6 +288,7 @@ export class WhiteScene {
     this.scene.add(
       this.sun,
       this.sun.target,
+      this.seams.group,
       this.room,
       this.facade,
       this.ceiling,
@@ -426,6 +434,7 @@ export class WhiteScene {
 
   private applyLook(look: Look) {
     this.look = look
+    this.seams.group.visible = look === 'material'
     this.paintRoom()
     for (const placed of this.items.values()) {
       if (look === 'material') this.loadFinish(placed)
@@ -825,6 +834,7 @@ export class WhiteScene {
         if (look !== this.look) this.applyLook(look)
         await this.environmentReady
         await this.whenLoaded()
+        if (look === 'material') this.seams.flush(true)
         return await this.shoot(views, width, height, backgrounds)
       } finally {
         this.captureLook = null
@@ -922,6 +932,7 @@ export class WhiteScene {
           (options.hideFloor &&
             ['floor', 'edging'].includes(object.userData['surface'] as string))),
     )
+    if (options.hideWalls && this.seams.boundary.visible) hiddenSurfaces.push(this.seams.boundary)
     const hiddenCasters = hiddenSurfaces.some((surface) => surface.castShadow)
     try {
       for (const surface of hiddenSurfaces) surface.visible = false
@@ -961,6 +972,7 @@ export class WhiteScene {
   }
 
   private renderLive() {
+    this.seams.flush()
     this.onLiveFrame?.(this.currentView(), this.camera.aspect)
     const output = this.compositionCanvas
     if (!output || !this.liveBackground) {
@@ -1027,6 +1039,7 @@ export class WhiteScene {
     this.room.children.forEach(disposeGeometry)
     this.facade.children.forEach(disposeTree)
     this.disposeCeiling()
+    this.seams.dispose()
     this.roomWhite.dispose()
     this.roomLooks.forEach(disposeRoomMaterials)
     // Finished materials are clones; their textures belong to the shared model cache.
