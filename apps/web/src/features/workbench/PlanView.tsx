@@ -5,6 +5,8 @@ import {
   MODEL_BOUNDARY_MARGIN_M,
   WALL_THICKNESS_M,
   wallContours,
+  advertisingScreenName,
+  LEGACY_PORTRAIT_SCREENS,
   modelDisplayName,
   isWallArt,
   wallArtSize,
@@ -363,31 +365,53 @@ function mountedAnchor(
   return { at, angle: face.along === 'x' ? 0 : -90 }
 }
 
-/**
- * A piece built into the wall (内嵌): a solid outline inside the wall with its front, on the
- * wall face, drawn bold.
- */
-function embeddedBlock(item: LayoutItem, space: Space, layout?: Layout | null) {
-  const x = item.cx - item.w / 2
-  const y = item.cz - item.d / 2
-  const face = embeddedWall(item, space, layout?.fixtures, layout?.items)
-  const front: [Point, Point] | null = face
-    ? face.along === 'x'
-      ? [
-          [x, item.cz + (face.inward[1] * item.d) / 2],
-          [x + item.w, item.cz + (face.inward[1] * item.d) / 2],
-        ]
-      : [
-          [item.cx + (face.inward[0] * item.w) / 2, y],
-          [item.cx + (face.inward[0] * item.w) / 2, y + item.d],
-        ]
-    : null
-  return (
+// SI2.0 手册 p.143、杭州城北万象城 PL-03/04：200 mm 是含设备的留位总深，
+// 不是额外增加的深度。只扩展平面符号，屏幕正面、吸附、三维和实际尺寸不变。
+const SCREEN_RECESS = 0.2
+const SCREEN_FACE_BAND = 0.07
+
+function embeddedSymbol(
+  item: LayoutItem,
+  asset: Asset | undefined,
+  space: Space,
+  layout?: Layout | null,
+) {
+  const wall = embeddedWall(item, space, layout?.fixtures, layout?.items)
+  const screen =
+    item.function === 'screen' &&
+    (advertisingScreenName(item.assetId) ||
+      LEGACY_PORTRAIT_SCREENS.has(item.assetId ?? '') ||
+      (asset?.name ?? item.name).includes('广告机'))
+  // 斜墙与拖动预览可能没有正交宿主。外层已经绕原中心旋转余角，这里只取最接近的直角方向。
+  const modelFront = asset?.front && asset.front !== 'any' ? asset.front : '+Z'
+  const facing = facingAfter(modelFront, item.rotation - itemTilt(item))
+  const normal = screen && (!wall || itemTilt(item)) ? facing : wall?.inward
+  const [nx, nz] = normal ?? [0, 0]
+  const depth = nx ? item.w : item.d
+  const extra = screen ? Math.max(0, SCREEN_RECESS - depth) : 0
+  const frame = {
+    x: item.cx - item.w / 2 - (nx > 0 ? extra : 0),
+    y: item.cz - item.d / 2 - (nz > 0 ? extra : 0),
+    width: item.w + Math.abs(nx) * extra,
+    height: item.d + Math.abs(nz) * extra,
+  }
+  const edge = (inset: number) => {
+    const x = item.cx + nx * (item.w / 2 - inset)
+    const z = item.cz + nz * (item.d / 2 - inset)
+    return nx
+      ? { x1: x, y1: frame.y, x2: x, y2: frame.y + frame.height }
+      : { x1: frame.x, y1: z, x2: frame.x + frame.width, y2: z }
+  }
+  const drawing = (
     <g className="plan-embedded">
-      <rect x={x} y={y} width={item.w} height={item.d} />
-      {front && <line x1={front[0][0]} y1={front[0][1]} x2={front[1][0]} y2={front[1][1]} />}
+      <rect {...frame} />
+      {screen && (
+        <line {...edge(Math.min(SCREEN_FACE_BAND, depth))} style={{ strokeWidth: '0.7px' }} />
+      )}
+      {normal && <line {...edge(0)} />}
     </g>
   )
+  return { frame, drawing }
 }
 
 function symbolFor(item: LayoutItem, asset: Asset | undefined, symbol: PlanSymbol | undefined) {
@@ -787,12 +811,10 @@ export function PlanView({
           const asset = assetOf(item)
           const mounted = itemMount(item) !== 'floor'
           const symbol = asset?.planSymbol ? symbols.get(asset.planSymbol.url) : undefined
+          const embedded =
+            itemMount(item) === 'embedded' ? embeddedSymbol(item, asset, space, layout) : null
           const drawing =
-            itemMount(item) === 'embedded'
-              ? embeddedBlock(item, space, layout)
-              : mounted
-                ? mountedBlock(item)
-                : symbolFor(item, asset, symbol)
+            embedded?.drawing ?? (mounted ? mountedBlock(item) : symbolFor(item, asset, symbol))
           const anchor = mounted ? mountedAnchor(item, space, layout) : null
           const classes = [
             'plan-item',
@@ -830,10 +852,12 @@ export function PlanView({
               {!drawing && <g transform={turn}>{frontMarker(item, asset)}</g>}
               <rect
                 className="plan-item-frame"
-                x={item.cx - item.w / 2}
-                y={item.cz - item.d / 2}
-                width={item.w}
-                height={item.d}
+                {...(embedded?.frame ?? {
+                  x: item.cx - item.w / 2,
+                  y: item.cz - item.d / 2,
+                  width: item.w,
+                  height: item.d,
+                })}
                 transform={turn}
               />
               {item.facadeMount && onItemPointerDown && (
