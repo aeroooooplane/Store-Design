@@ -128,6 +128,12 @@ class Database:
 
 
             statements = (
+                """CREATE TABLE IF NOT EXISTS workbench_node_history (
+                    seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE,
+                    nodeId TEXT NOT NULL REFERENCES workbench_nodes(id),
+                    kind TEXT NOT NULL, snapshot TEXT NOT NULL, savedAt TEXT NOT NULL)""",
+                """CREATE INDEX IF NOT EXISTS workbench_node_history_node
+                   ON workbench_node_history(nodeId, seq)""",
                 """CREATE TABLE IF NOT EXISTS stage_cameras (
                     id TEXT PRIMARY KEY, nodeId TEXT NOT NULL REFERENCES workbench_nodes(id),
                     camera TEXT NOT NULL, sort INTEGER NOT NULL, deletedAt TEXT,

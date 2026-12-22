@@ -4217,6 +4217,567 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/nodes/{nodeId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 当前节点最近十步修改 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    nodeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            entries: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "layout" | "space" | "name" | "camera" | "restore";
+                                /** Format: date-time */
+                                savedAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nodes/{nodeId}/history/{editId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 恢复当前节点至所选修改之前 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    nodeId: string;
+                    editId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        expectedLatestId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            parentId: string | null;
+                            /** @enum {string} */
+                            kind: "space" | "plan" | "edit" | "white" | "render";
+                            name: string;
+                            strategy: ("max" | "area" | "min" | "case") | null;
+                            siStyle: ("SI1.0" | "SI2.0") | null;
+                            /** @enum {string} */
+                            origin: "user" | "generator" | "agent" | "import" | "recognition";
+                            importedFrom: string | null;
+                            /** Format: uuid */
+                            sourceNodeId?: string;
+                            hidden: boolean;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: uuid */
+                            projectId: string;
+                            space: {
+                                /** @enum {number} */
+                                schemaVersion: 1;
+                                /** @enum {string} */
+                                shopType?: "side_hall" | "island" | "zone";
+                                demand?: {
+                                    /** @enum {number} */
+                                    schemaVersion: 1;
+                                    sourceStoreId?: string;
+                                    entities: {
+                                        id: string;
+                                        label: string;
+                                        roles: ("island_table" | "unboxing_table" | "cashier" | "accessory_cabinet" | "side_cabinet" | "display_stand" | "screen" | "signage" | "seating" | "storage" | "other")[];
+                                        quantity: number;
+                                        /** @default {} */
+                                        dimensions: {
+                                            length?: number;
+                                            width?: number;
+                                            depth?: number;
+                                            height?: number;
+                                            attachedSeats?: number;
+                                        };
+                                        /** @default null */
+                                        placeholderFootprint: {
+                                            w: number;
+                                            d: number;
+                                            h: number;
+                                        } | null;
+                                        origin?: string;
+                                        sourceAnnotationHash?: string;
+                                    }[];
+                                };
+                                boundary: [
+                                    number,
+                                    number
+                                ][];
+                                height: number;
+                                /** @default [] */
+                                entrances: {
+                                    a: [
+                                        number,
+                                        number
+                                    ];
+                                    b: [
+                                        number,
+                                        number
+                                    ];
+                                    /** @enum {string} */
+                                    kind: "main" | "side";
+                                }[];
+                                /** @default [] */
+                                openEdges: {
+                                    a: [
+                                        number,
+                                        number
+                                    ];
+                                    b: [
+                                        number,
+                                        number
+                                    ];
+                                }[];
+                                facade?: {
+                                    /** @enum {string} */
+                                    kind: "corner";
+                                    faces: [
+                                        {
+                                            a: [
+                                                number,
+                                                number
+                                            ];
+                                            b: [
+                                                number,
+                                                number
+                                            ];
+                                            openingWidth: number;
+                                            clearHeight: number;
+                                            fasciaHeight: number;
+                                            thickness?: number;
+                                            screenWidth?: number;
+                                            screenInset: number;
+                                            logoHeight?: number;
+                                            si1?: {
+                                                /** @enum {string} */
+                                                grade?: "S" | "A1" | "A2" | "B";
+                                                /** @enum {string} */
+                                                preset?: "steel" | "led";
+                                            };
+                                            si2?: {
+                                                /** @enum {string} */
+                                                grade?: "S" | "A" | "B" | "C";
+                                                /** @enum {string} */
+                                                preset?: "aluminium" | "led" | "led_strip";
+                                            };
+                                            logo: boolean;
+                                            openingOffset?: number;
+                                        },
+                                        {
+                                            a: [
+                                                number,
+                                                number
+                                            ];
+                                            b: [
+                                                number,
+                                                number
+                                            ];
+                                            openingWidth: number;
+                                            clearHeight: number;
+                                            fasciaHeight: number;
+                                            thickness?: number;
+                                            screenWidth?: number;
+                                            screenInset: number;
+                                            logoHeight?: number;
+                                            si1?: {
+                                                /** @enum {string} */
+                                                grade?: "S" | "A1" | "A2" | "B";
+                                                /** @enum {string} */
+                                                preset?: "steel" | "led";
+                                            };
+                                            si2?: {
+                                                /** @enum {string} */
+                                                grade?: "S" | "A" | "B" | "C";
+                                                /** @enum {string} */
+                                                preset?: "aluminium" | "led" | "led_strip";
+                                            };
+                                            logo: boolean;
+                                            openingOffset?: number;
+                                        }
+                                    ];
+                                } | {
+                                    a: [
+                                        number,
+                                        number
+                                    ];
+                                    b: [
+                                        number,
+                                        number
+                                    ];
+                                    fasciaHeight: number;
+                                    thickness?: number;
+                                    screenInset: number;
+                                    logoHeight?: number;
+                                    si1?: {
+                                        /** @enum {string} */
+                                        grade?: "S" | "A1" | "A2" | "B";
+                                        /** @enum {string} */
+                                        preset?: "steel" | "led";
+                                    };
+                                    si2?: {
+                                        /** @enum {string} */
+                                        grade?: "S" | "A" | "B" | "C";
+                                        /** @enum {string} */
+                                        preset?: "aluminium" | "led" | "led_strip";
+                                    };
+                                    /** @enum {string} */
+                                    kind: "double";
+                                    /** @enum {string} */
+                                    joint: "continuous" | "display" | "break";
+                                    fireBreak?: boolean;
+                                    /** @enum {string} */
+                                    primary?: "auto" | "a" | "b";
+                                    openings: [
+                                        {
+                                            offset: number;
+                                            width: number;
+                                            clearHeight: number;
+                                            screenWidth?: number;
+                                        },
+                                        {
+                                            offset: number;
+                                            width: number;
+                                            clearHeight: number;
+                                            screenWidth?: number;
+                                        }
+                                    ];
+                                    /** @enum {string} */
+                                    si1Logos?: "auto" | "single" | "double";
+                                    /** @enum {string} */
+                                    si2Logos?: "auto" | "single" | "double";
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "island_hanging";
+                                    a: [
+                                        number,
+                                        number
+                                    ];
+                                    b: [
+                                        number,
+                                        number
+                                    ];
+                                    top: number;
+                                    beamHeight: number;
+                                    thickness?: number;
+                                    postWidth?: number;
+                                    /** @enum {string} */
+                                    face: "outward" | "inward";
+                                    si1LogoHeight?: number;
+                                    si1Drop?: number;
+                                    si2LogoHeight?: number;
+                                    corridorRestricted?: boolean;
+                                    tiltInward?: boolean;
+                                } | {
+                                    a: [
+                                        number,
+                                        number
+                                    ];
+                                    b: [
+                                        number,
+                                        number
+                                    ];
+                                    openingWidth: number;
+                                    clearHeight: number;
+                                    fasciaHeight: number;
+                                    thickness?: number;
+                                    screenWidth?: number;
+                                    screenInset: number;
+                                    logoHeight?: number;
+                                    si1?: {
+                                        /** @enum {string} */
+                                        grade?: "S" | "A1" | "A2" | "B";
+                                        /** @enum {string} */
+                                        preset?: "steel" | "led";
+                                    };
+                                    si2?: {
+                                        /** @enum {string} */
+                                        grade?: "S" | "A" | "B" | "C";
+                                        /** @enum {string} */
+                                        preset?: "aluminium" | "led" | "led_strip";
+                                    };
+                                };
+                                /** @enum {string} */
+                                ceiling?: "film" | "linear" | "frame" | "none";
+                                ceilingLayout?: {
+                                    /** @enum {string} */
+                                    direction?: "parallel" | "perpendicular";
+                                    angle?: number;
+                                    filmPanelCount?: number;
+                                };
+                                /** @default [] */
+                                obstacles: {
+                                    /** @enum {string} */
+                                    kind: "column" | "shaft" | "stair" | "fixed" | "other";
+                                    polygon: [
+                                        number,
+                                        number
+                                    ][];
+                                    /** @default null */
+                                    height: number | null;
+                                    /** @default null */
+                                    label: string | null;
+                                    addedLater?: boolean;
+                                }[];
+                                /** @default null */
+                                calibration: {
+                                    /** @enum {string} */
+                                    method: "manual" | "dimension" | "item_label" | "area" | "llm";
+                                    reference: string;
+                                    verified: boolean;
+                                } | null;
+                            } | null;
+                            layout: {
+                                /** @enum {number} */
+                                schemaVersion: 3;
+                                items: {
+                                    id: string;
+                                    assetId: string | null;
+                                    /** @enum {string} */
+                                    function: "island_table" | "unboxing_table" | "cashier" | "accessory_cabinet" | "side_cabinet" | "display_stand" | "screen" | "signage" | "seating" | "storage" | "other";
+                                    name: string;
+                                    cx: number;
+                                    cz: number;
+                                    rotation: number;
+                                    w: number;
+                                    d: number;
+                                    h: number;
+                                    /** @default false */
+                                    placeholder: boolean;
+                                    /** @default false */
+                                    locked: boolean;
+                                    /** @enum {string} */
+                                    mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                    facadeMount?: {
+                                        point: [
+                                            number,
+                                            number
+                                        ];
+                                        outward: [
+                                            number,
+                                            number
+                                        ];
+                                        /** @enum {string} */
+                                        depthAxis: "x" | "z";
+                                        recess: number;
+                                    };
+                                    elevation?: number;
+                                    scale?: number;
+                                    logoText?: string;
+                                    artwork?: {
+                                        /** Format: uuid */
+                                        fileId: string;
+                                        width: number;
+                                        height: number;
+                                        name: string;
+                                        /**
+                                         * @default contain
+                                         * @enum {string}
+                                         */
+                                        fit: "contain" | "cover";
+                                    } | null;
+                                    /** @enum {string} */
+                                    lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                    lightboxRatioLocked?: boolean;
+                                }[];
+                                /** @default null */
+                                planning: {
+                                    demand?: {
+                                        id: string;
+                                        label: string;
+                                        required: number;
+                                        placed: number;
+                                        placeholders: number;
+                                        reason: string | null;
+                                    }[];
+                                    /** @enum {string} */
+                                    strategy: "max" | "area" | "min" | "case";
+                                    requested: number;
+                                    placed: number;
+                                    /** @default [] */
+                                    relaxations: {
+                                        rule: string;
+                                        target: number;
+                                        actual: number;
+                                    }[];
+                                    /** @default null */
+                                    note: string | null;
+                                } | null;
+                                fixtures?: {
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "hollow_partition";
+                                    cx: number;
+                                    cz: number;
+                                    w: number;
+                                    d: number;
+                                    h: number;
+                                    rotation?: number;
+                                    /** @enum {string} */
+                                    finish?: "si_aluminum" | "matte_white_gypsum";
+                                    outline?: [
+                                        number,
+                                        number
+                                    ][];
+                                }[];
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nodes/{nodeId}/hide": {
         parameters: {
             query?: never;
@@ -5647,6 +6208,100 @@ export interface paths {
                                 ][];
                             }[];
                         };
+                        intermediateLayouts?: {
+                            /** @enum {number} */
+                            schemaVersion: 3;
+                            items: {
+                                id: string;
+                                assetId: string | null;
+                                /** @enum {string} */
+                                function: "island_table" | "unboxing_table" | "cashier" | "accessory_cabinet" | "side_cabinet" | "display_stand" | "screen" | "signage" | "seating" | "storage" | "other";
+                                name: string;
+                                cx: number;
+                                cz: number;
+                                rotation: number;
+                                w: number;
+                                d: number;
+                                h: number;
+                                /** @default false */
+                                placeholder?: boolean;
+                                /** @default false */
+                                locked?: boolean;
+                                /** @enum {string} */
+                                mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                facadeMount?: {
+                                    point: [
+                                        number,
+                                        number
+                                    ];
+                                    outward: [
+                                        number,
+                                        number
+                                    ];
+                                    /** @enum {string} */
+                                    depthAxis: "x" | "z";
+                                    recess: number;
+                                };
+                                elevation?: number;
+                                scale?: number;
+                                logoText?: string;
+                                artwork?: {
+                                    /** Format: uuid */
+                                    fileId: string;
+                                    width: number;
+                                    height: number;
+                                    name: string;
+                                    /**
+                                     * @default contain
+                                     * @enum {string}
+                                     */
+                                    fit?: "contain" | "cover";
+                                } | null;
+                                /** @enum {string} */
+                                lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                lightboxRatioLocked?: boolean;
+                            }[];
+                            /** @default null */
+                            planning?: {
+                                demand?: {
+                                    id: string;
+                                    label: string;
+                                    required: number;
+                                    placed: number;
+                                    placeholders: number;
+                                    reason: string | null;
+                                }[];
+                                /** @enum {string} */
+                                strategy: "max" | "area" | "min" | "case";
+                                requested: number;
+                                placed: number;
+                                /** @default [] */
+                                relaxations?: {
+                                    rule: string;
+                                    target: number;
+                                    actual: number;
+                                }[];
+                                /** @default null */
+                                note?: string | null;
+                            } | null;
+                            fixtures?: {
+                                id: string;
+                                /** @enum {string} */
+                                kind: "hollow_partition";
+                                cx: number;
+                                cz: number;
+                                w: number;
+                                d: number;
+                                h: number;
+                                rotation?: number;
+                                /** @enum {string} */
+                                finish?: "si_aluminum" | "matte_white_gypsum";
+                                outline?: [
+                                    number,
+                                    number
+                                ][];
+                            }[];
+                        }[];
                     };
                 };
             };

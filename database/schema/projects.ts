@@ -13,7 +13,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core'
-import type { Camera, Layout, Space } from '@store/shared'
+import type { Camera, Layout, NodeEditHistoryKind, Space } from '@store/shared'
 import {
   market,
   nodeKind,
@@ -117,6 +117,30 @@ export const projectDrafts = pgTable(
       foreignColumns: [designNodes.projectId, designNodes.id],
     }),
   ],
+)
+
+export interface NodeEditSnapshot {
+  name: string
+  space: Space | null
+  layout: Layout | null
+  workingLayout: Layout | null
+  cameras: { id: string; camera: Camera }[]
+}
+
+/** Prior snapshots of the current node, kept independently from its descendants. */
+export const nodeEditHistory = pgTable(
+  'node_edit_history',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    nodeId: uuid('node_id')
+      .notNull()
+      .references(() => designNodes.id),
+    seq: bigint('seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+    kind: text('kind').$type<NodeEditHistoryKind>().notNull(),
+    snapshot: jsonb('snapshot').$type<NodeEditSnapshot>().notNull(),
+    ...timestamps,
+  },
+  (t) => [index('node_edit_history_node_idx').on(t.nodeId, t.seq)],
 )
 
 export const nodeCameras = pgTable(

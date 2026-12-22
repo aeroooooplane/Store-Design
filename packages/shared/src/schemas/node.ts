@@ -103,7 +103,33 @@ export const DraftSchema = z.object({
 })
 export type Draft = z.infer<typeof DraftSchema>
 
-export const DraftPutSchema = z.strictObject({ baseNodeId: z.uuid(), layout: LayoutSchema })
+export const NODE_EDIT_HISTORY_LIMIT = 10
+
+export const NodeEditHistoryKindSchema = z.enum(['layout', 'space', 'name', 'camera', 'restore'])
+export type NodeEditHistoryKind = z.infer<typeof NodeEditHistoryKindSchema>
+
+export const NodeEditHistorySchema = z.object({
+  entries: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        kind: NodeEditHistoryKindSchema,
+        savedAt: z.iso.datetime({ offset: true }),
+      }),
+    )
+    .max(NODE_EDIT_HISTORY_LIMIT),
+})
+
+export const NodeEditRestoreSchema = z.strictObject({ expectedLatestId: z.uuid() })
+
+export const DraftPutSchema = z.strictObject({
+  baseNodeId: z.uuid(),
+  layout: LayoutSchema,
+  intermediateLayouts: z
+    .array(LayoutSchema)
+    .max(NODE_EDIT_HISTORY_LIMIT - 1)
+    .optional(),
+})
 export type DraftPut = z.output<typeof DraftPutSchema>
 
 export const DraftSavedSchema = z.object({ draft: DraftSchema, issues: z.array(IssueSchema) })

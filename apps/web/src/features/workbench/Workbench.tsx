@@ -40,6 +40,7 @@ import { CeilingPreviewContext } from './ceiling-preview.ts'
 import { HardscapeEditProvider, useHardscapeEdit, usePlanHardscape } from './hardscape-edit.tsx'
 import type { HardscapeHandle } from './hardscape-edit.tsx'
 import { StagePanel } from './StagePanel.tsx'
+import { NodeEditHistoryContext } from './NodeEditHistory.tsx'
 import { flattenTree } from './tree.ts'
 import { LeftTabContext, WorkbenchInfoContext, WorkbenchLayout } from './WorkbenchLayout.tsx'
 import type { LeftTab } from './WorkbenchLayout.tsx'
@@ -95,6 +96,7 @@ export function Workbench({ project }: { project: Project }) {
   const [siNotice, setSiNotice] = useState<string | null>(null)
   const hardscapeController = useRef<HardscapeHandle>(null)
   const navigation = useRef(0)
+  const [restoration, setRestoration] = useState(0)
   const [shownCeilings, setShownCeilings] = useState<ReadonlySet<string>>(() => new Set())
   // The left tab, kept while moving between steps; null means the stage decides.
   const [leftTab, setLeftTab] = useState<LeftTab | null>(null)
@@ -250,7 +252,7 @@ export function Workbench({ project }: { project: Project }) {
       projectName={project.name}
       nodes={nodes}
       selectedId={selectedId}
-      draftBaseIds={new Set(drafts.data.map((draft) => draft.baseNodeId))}
+      projectSi={project.siStyle}
       onSelect={select}
       onNewSpace={() => void openNewSpace()}
       newSpaceDisabled={creatingSpace}
@@ -282,29 +284,40 @@ export function Workbench({ project }: { project: Project }) {
       }
     />
   ) : selectedId ? (
-    <NodePanel
-      key={selectedId}
-      left={left}
-      project={project}
-      nodeId={selectedId}
-      nodes={nodes}
-      draft={drafts.data.find((draft) => draft.baseNodeId === selectedId) ?? null}
-      registerSave={registerSave}
-      assets={assets.data}
-      panel={activePanel}
-      setPanel={(kind) => setPanel({ nodeId: selectedId, kind })}
-      onSelect={select}
-      onEditSpace={() => void openEditSpace()}
-      editSpaceDisabled={changingSpace}
-      onSpaceCopied={openPlacement}
-      onSpaceSiSwitched={(id, manual) => {
-        const remembered = selectedId ? viewMemory.current.get(selectedId) : undefined
-        if (remembered && !viewMemory.current.has(id)) viewMemory.current.set(id, remembered)
-        if (manual) openPlacement(id)
-        else select(id)
+    <NodeEditHistoryContext.Provider
+      value={{
+        projectId: project.id,
+        nodeId: selectedId,
+        flush: async () =>
+          (await hardscapeController.current?.waitForSave()) !== false &&
+          (await saveCurrentNode.current?.()) !== false,
+        onRestored: () => setRestoration((count) => count + 1),
       }}
-      registerSiSwitch={registerSiSwitch}
-    />
+    >
+      <NodePanel
+        key={`${selectedId}:${restoration}`}
+        left={left}
+        project={project}
+        nodeId={selectedId}
+        nodes={nodes}
+        draft={drafts.data.find((draft) => draft.baseNodeId === selectedId) ?? null}
+        registerSave={registerSave}
+        assets={assets.data}
+        panel={activePanel}
+        setPanel={(kind) => setPanel({ nodeId: selectedId, kind })}
+        onSelect={select}
+        onEditSpace={() => void openEditSpace()}
+        editSpaceDisabled={changingSpace}
+        onSpaceCopied={openPlacement}
+        onSpaceSiSwitched={(id, manual) => {
+          const remembered = selectedId ? viewMemory.current.get(selectedId) : undefined
+          if (remembered && !viewMemory.current.has(id)) viewMemory.current.set(id, remembered)
+          if (manual) openPlacement(id)
+          else select(id)
+        }}
+        registerSiSwitch={registerSiSwitch}
+      />
+    </NodeEditHistoryContext.Provider>
   ) : null
   return (
     <AgentSelectionProvider>
@@ -390,7 +403,7 @@ export function Workbench({ project }: { project: Project }) {
                         activePanel !== 'manual' &&
                         !drafts.data.some((draft) => draft.baseNodeId === selectedId))
                     }
-                    key={selectedId}
+                    key={`${selectedId}:${restoration}`}
                     project={project}
                     nodeId={selectedId}
                     space={cardSpaceData}

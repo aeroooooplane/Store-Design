@@ -14,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 
 from contract import ApiError, ResourceId, invalid, missing, project_row
 from storage import timestamp
-from workbench import node_row, resolve_space
+from workbench import node_row, record_edit, resolve_space
 
 router = APIRouter(prefix="/workbench/v1")
 MAX_IMAGE = 16 * 1024 * 1024
@@ -58,13 +58,16 @@ def default_views(db, node, rules, rows=None):
     return rules.run("default-cameras", payload)["cameras"]
 
 
-def regenerate_views(db, node, rules):
+def regenerate_views(db, node, rules, history=False):
     rows = [r for r in camera_rows(db, node["id"]) if json.loads(r["camera"]).get("source") == "auto"]
     if not rows:
         return
     for row, updated in zip(rows, default_views(db, node, rules, rows), strict=True):
         previous = json.loads(row["camera"])
         if previous != updated:
+            if history:
+                record_edit(db, node, "camera")
+                history = False
             updated["backgroundRevision"] = previous.get("backgroundRevision", 0) + 1
             db.execute("UPDATE stage_cameras SET camera=? WHERE id=?",
                        (json.dumps(updated, ensure_ascii=False), row["id"]))
@@ -109,7 +112,7 @@ def init_cameras(request: Request, nodeId: ResourceId, regenerate: Literal["true
         node = mutable_node(db, nodeId)
         parent = node_row(db, node["parentId"]) if node["parentId"] and node["kind"] != "space" else None
         if regenerate and camera_rows(db, nodeId, True):
-            regenerate_views(db, node, request.app.state.rules)
+            regenerate_views(db, node, request.app.state.rules, history=True)
         else:
             initialize_views(db, node, request.app.state.rules, parent)
         return {"nodeId": nodeId, "cameras": [camera_json(r) for r in camera_rows(db, nodeId, True)]}
@@ -124,8 +127,9 @@ def require_camera_room(db, node_id):
 def add_camera(request: Request, nodeId: ResourceId, body: Annotated[dict, Body()]):
     camera = request.app.state.rules.run("camera-create", body)
     with request.app.state.db.connect(write=True) as db:
-        mutable_node(db, nodeId)
+        node = mutable_node(db, nodeId)
         require_camera_room(db, nodeId)
+        record_edit(db, node, "camera")
         existing = camera_rows(db, nodeId, True)
         return save_camera(db, nodeId, {**camera, "source": "user"}, existing[-1]["sort"] + 1 if existing else 0)
 
@@ -155,6 +159,8 @@ def update_camera(request: Request, cameraId: ResourceId, body: Annotated[dict, 
                     or any(image[key] != file[column] for key, column in (("fileId","id"),("width","width"),("height","height")))):
                     raise invalid("背景图片与当前项目或图片记录不一致")
                 background["image"] = background_image(file)
+        if any(camera.get(key) != value for key, value in patch.items()) or (reaimed and camera["source"] != "user"):
+            record_edit(db, node, "camera")
         camera.update(patch)
         if "background" in patch or reaimed:
             camera["backgroundRevision"] = previous + 1
@@ -167,10 +173,13 @@ def update_camera(request: Request, cameraId: ResourceId, body: Annotated[dict, 
 def camera_visibility(request, camera_id, deleted):
     with request.app.state.db.connect(write=True) as db:
         row = find_camera(db, camera_id)
-        mutable_node(db, row["nodeId"])
+        node = mutable_node(db, row["nodeId"])
+        if deleted == (row["deletedAt"] is not None):
+            return camera_json(row)
         if not deleted and row["deletedAt"]:
             require_camera_room(db, row["nodeId"])
-        at = (row["deletedAt"] or timestamp()) if deleted else None
+        record_edit(db, node, "camera")
+        at = timestamp() if deleted else None
         return camera_json(db.execute("UPDATE stage_cameras SET deletedAt=? WHERE id=? RETURNING *",
             (at,camera_id)).fetchone())
 

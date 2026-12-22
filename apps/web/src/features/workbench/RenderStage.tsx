@@ -40,6 +40,7 @@ import { RenderDisplay } from './RenderDisplay.tsx'
 import { PlanView } from './PlanView.tsx'
 import { DeliveryList } from './DeliveryList.tsx'
 import { StagePanel } from './StagePanel.tsx'
+import { NodeEditHistoryButton } from './NodeEditHistory.tsx'
 import {
   BackgroundCanvas,
   BackgroundTools,
@@ -349,6 +350,7 @@ export function RenderStage({
   const mainImage = selected && show === 'image' ? imageOf(selected.id, 'material') : undefined
   const busy = progress !== null || cameraBusy
   const delivering = exporting || createDelivery.isPending
+  const historyRestoreBlocked = busy || delivering || backgroundEditor.uploading.size > 0
   function selectTab(tab: LeftTab) {
     setLeftTab(tab)
     setShow('3d')
@@ -620,14 +622,19 @@ export function RenderStage({
       }
       right={
         show === 'display' ? (
-          <DisplayPanel
-            project={project}
-            node={node}
-            space={space}
-            exportPlan={exportDisplayPlan}
-            selectedId={displaySelected}
-            onSelect={setDisplaySelected}
-          />
+          <>
+            <div className="wb-card">
+              <NodeEditHistoryButton restoreBlocked={historyRestoreBlocked} />
+            </div>
+            <DisplayPanel
+              project={project}
+              node={node}
+              space={space}
+              exportPlan={exportDisplayPlan}
+              selectedId={displaySelected}
+              onSelect={setDisplaySelected}
+            />
+          </>
         ) : (
           <>
             {facadeInView && hardscape?.card && (
@@ -641,6 +648,7 @@ export function RenderStage({
             <div className="wb-card render-controls">
               <StagePanel
                 title="渲染阶段"
+                historyRestoreBlocked={historyRestoreBlocked}
                 status={
                   progress ? (
                     <span className="tag render-status" role="status">

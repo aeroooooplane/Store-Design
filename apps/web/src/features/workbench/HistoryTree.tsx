@@ -20,10 +20,10 @@ import {
   Plus,
   RotateCcw,
 } from 'lucide-react'
-import { NODE_KIND_LABELS, stageOf } from '@store/shared'
-import type { NodeSummary } from '@store/shared'
+import { NODE_KIND_LABELS, nodeSiStyle, stageOf } from '@store/shared'
+import type { NodeSummary, SiStyle } from '@store/shared'
 import { ErrorMessage } from '../../components/ErrorMessage.tsx'
-import { useNodeVisibility, useRenameNode } from './api.ts'
+import { useNode, useNodeVisibility, useRenameNode } from './api.ts'
 import { ROOT_ID, TREE_STYLE, applyOffsets, layoutRadial, layoutTree } from './tree-layout.ts'
 import type { PlacedTree, TreeOffsets } from './tree-layout.ts'
 
@@ -84,7 +84,7 @@ interface HistoryTreeProps {
   projectName: string
   nodes: NodeSummary[]
   selectedId: string | null
-  draftBaseIds: ReadonlySet<string>
+  projectSi: SiStyle
   onSelect: (nodeId: string) => void
   onNewSpace: () => void
   newSpaceDisabled: boolean
@@ -94,12 +94,6 @@ interface HistoryTreeProps {
 export function nodeLabel(node: NodeSummary): string {
   const kind = NODE_KIND_LABELS[node.kind]
   return node.name.startsWith(kind) ? node.name : `${kind} · ${node.name}`
-}
-
-function originLabel(node: NodeSummary | null | undefined): string | null {
-  if (node?.origin === 'recognition') return '图纸识别'
-  if (node?.origin === 'user' && node.kind === 'space' && !node.parentId) return '手动录入'
-  return null
 }
 
 /** Dragged positions are remembered per project in this browser (用户 2026-10-10). */
@@ -139,7 +133,7 @@ export function HistoryTree({
   projectName,
   nodes,
   selectedId,
-  draftBaseIds,
+  projectSi,
   onSelect,
   onNewSpace,
   newSpaceDisabled,
@@ -229,11 +223,11 @@ export function HistoryTree({
     descendants.push(...nodes.filter((n) => n.parentId === id).map((n) => n.id))
   }
   const hovered = layout.boxes.find((box) => box.id === tooltip?.id)
-  const selectedSource = nodes.find((n) => n.id === selected?.sourceNodeId)
-  const selectedOrigin = selectedSource ? nodeLabel(selectedSource) : originLabel(selected)
-  const hoveredSource = nodes.find(
-    (n) => n.id === (hovered?.node?.sourceNodeId ?? hovered?.node?.parentId),
-  )
+  const hoveredNode = hovered?.node
+  const hoveredDetail = useNode(hoveredNode && !hoveredNode.siStyle ? hoveredNode.id : null)
+  const hoveredSi =
+    hoveredNode?.siStyle ??
+    (hoveredDetail.data ? nodeSiStyle(hoveredDetail.data, projectSi) : projectSi)
   const pathLabel = [projectName, ...ancestors.map(nodeLabel)].join(' › ')
 
   function showTooltip(id: string, target: SVGGElement) {
@@ -439,7 +433,7 @@ export function HistoryTree({
               {layout.boxes.map((box) => {
                 const current = box.id === selectedId
                 const nodeId = box.id === ROOT_ID ? null : (box.node?.id ?? null)
-                const label = `${box.fullLabel}${draftBaseIds.has(box.id) ? '（有草稿）' : ''}${box.hiddenBranch ? '（已隐藏）' : ''}`
+                const label = `${box.fullLabel}${box.hiddenBranch ? '（已隐藏）' : ''}`
                 return (
                   <g
                     key={box.id}
@@ -480,9 +474,6 @@ export function HistoryTree({
                     <circle className="tree-hit" cx={box.x} cy={box.y} r={16} />
                     <circle className="tree-selection" cx={box.x} cy={box.y} r={11} />
                     <circle className="tree-node" cx={box.x} cy={box.y} r={nodeId ? 5 : 7} />
-                    {draftBaseIds.has(box.id) && (
-                      <circle className="tree-draft" cx={box.x + 7} cy={box.y - 7} r={3} />
-                    )}
                   </g>
                 )
               })}
@@ -492,7 +483,6 @@ export function HistoryTree({
             <p className="history-path" title={pathLabel}>
               {selected ? pathLabel : projectName}
             </p>
-            {selectedOrigin && <p>来源：{selectedOrigin}</p>}
             <p>悬浮看名称 · 点击看关联 · 拖动排位置</p>
           </div>
           {tooltip &&
@@ -503,14 +493,8 @@ export function HistoryTree({
                 className="history-tooltip"
                 style={{ left: tooltip.x, top: tooltip.y }}
               >
-                <strong>{hovered.fullLabel}</strong>
-                <span>
-                  {hovered.id === ROOT_ID
-                    ? '项目起点'
-                    : `来源：${hoveredSource ? nodeLabel(hoveredSource) : (originLabel(hovered.node) ?? projectName)}`}
-                </span>
-                {draftBaseIds.has(hovered.id) && <span>有草稿</span>}
-                {hovered.hiddenBranch && <span>已隐藏</span>}
+                <strong>{hoveredNode?.name ?? projectName}</strong>
+                {hoveredNode && <span>{hoveredSi}</span>}
               </div>,
               document.body,
             )}

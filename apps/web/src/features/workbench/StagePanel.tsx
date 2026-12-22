@@ -1,15 +1,7 @@
 import type { ComponentType, ReactNode } from 'react'
-import {
-  Copy,
-  ImageDown,
-  LayoutGrid,
-  Move,
-  PencilRuler,
-  RefreshCw,
-  RotateCcw,
-  Save,
-} from 'lucide-react'
+import { Copy, ImageDown, LayoutGrid, Move, PencilRuler, RefreshCw, Save } from 'lucide-react'
 import { PlanIcon, RenderIcon, SpaceIcon } from '../../components/StoreIcons.tsx'
+import { NodeEditHistoryButton } from './NodeEditHistory.tsx'
 
 type Icon = ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>
 
@@ -29,7 +21,6 @@ const ACTION_ICONS: Record<string, Icon> = {
   '正在生成…': LayoutGrid,
   保存为方案: Save,
   新建副本: Copy,
-  丢弃草稿: RotateCcw,
   修改墙体: PencilRuler,
   开始渲染: RenderIcon,
   重新渲染: RefreshCw,
@@ -53,6 +44,7 @@ interface StagePanelProps {
   second?: StageAction | undefined
   status?: ReactNode
   hint?: ReactNode
+  historyRestoreBlocked?: boolean
 }
 
 function ActionButton({ action }: { action: StageAction }) {
@@ -73,8 +65,16 @@ function ActionButton({ action }: { action: StageAction }) {
   )
 }
 
-/** The current stage and what can be done in it (copy, discard, go to the next stage). */
-export function StagePanel({ title, first, extra, second, status, hint }: StagePanelProps) {
+/** The current stage and what can be done in it (copy, view history, go to the next stage). */
+export function StagePanel({
+  title,
+  first,
+  extra,
+  second,
+  status,
+  hint,
+  historyRestoreBlocked = false,
+}: StagePanelProps) {
   const StageIcon = STAGE_ICONS.find(([start]) => title.startsWith(start))?.[1]
   return (
     <section className="stage-panel" aria-label={title}>
@@ -85,11 +85,17 @@ export function StagePanel({ title, first, extra, second, status, hint }: StageP
         </h3>
         {status}
       </div>
-      <div className={first.length === 1 ? 'stage-row single' : 'stage-row'}>
+      <div className="stage-row">
         {first.map((action) => (
           <ActionButton key={action.label} action={action} />
         ))}
+        {first.length === 1 && <NodeEditHistoryButton restoreBlocked={historyRestoreBlocked} />}
       </div>
+      {first.length === 2 && (
+        <div className="stage-row single">
+          <NodeEditHistoryButton restoreBlocked={historyRestoreBlocked} />
+        </div>
+      )}
       {extra && (
         <div className="stage-row single">
           <ActionButton action={extra} />

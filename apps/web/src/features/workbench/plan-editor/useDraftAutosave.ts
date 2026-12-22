@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Dispatch } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { NODE_EDIT_HISTORY_LIMIT } from '@store/shared'
 import type { DesignNode, Draft, Layout } from '@store/shared'
 import { ApiRequestError } from '../../../api/client.ts'
-import { deleteDraft, putDraft, workbenchKeys } from '../api.ts'
+import { putDraft, workbenchKeys } from '../api.ts'
 import type { EditorAction, EditorState } from '../editor-state.ts'
 import { EMPTY_LAYOUT } from './empty-layout.ts'
 
@@ -36,7 +37,6 @@ export function useDraftAutosave({
   const saving = useRef<Promise<boolean> | null>(null)
   const failed = useRef<Layout | null>(null)
   const conflicted = useRef(false)
-  const discarding = useRef(false)
   const [saveState, setSaveState] = useState<SaveState>(draft ? 'saved' : 'idle')
   const [saveError, setSaveError] = useState<unknown>(null)
 
@@ -50,11 +50,28 @@ export function useDraftAutosave({
   const flush = useCallback(async (): Promise<boolean> => {
     const key = workbenchKeys.drafts(projectId)
     while (hasUnsaved()) {
-      if (conflicted.current || discarding.current) return false
+      if (conflicted.current) return false
       if (!saving.current) {
-        const { layout } = latest.current
+        const { layout, past } = latest.current
+        const savedIndex = past.lastIndexOf(savedLayout.current)
+        const recent =
+          savedIndex < 0 ? [] : past.slice(savedIndex + 1).slice(1 - NODE_EDIT_HISTORY_LIMIT)
+        // Keep room for the final layout within Fastify's request size limit.
+        const intermediateLayouts = recent.filter(
+          (_, index) =>
+            new TextEncoder().encode(JSON.stringify([layout, ...recent.slice(index)])).length <
+            900_000,
+        )
         setSaveState('saving')
-        saving.current = putDraft(projectId, { baseNodeId: nodeId, layout }, revision.current)
+        saving.current = putDraft(
+          projectId,
+          {
+            baseNodeId: nodeId,
+            layout,
+            ...(intermediateLayouts.length ? { intermediateLayouts } : {}),
+          },
+          revision.current,
+        )
           .then(async ({ draft: saved }) => {
             revision.current = saved.revision
             failed.current = null
@@ -126,29 +143,6 @@ export function useDraftAutosave({
     setSaveState(newRevision === null ? 'idle' : 'saved')
   }
 
-  async function discard() {
-    if (discarding.current || !window.confirm('丢弃后草稿中的修改无法恢复，确定丢弃吗？')) return
-    discarding.current = true
-    const key = workbenchKeys.drafts(projectId)
-    try {
-      await saving.current
-      if (revision.current !== null) {
-        await deleteDraft(projectId, nodeId, revision.current)
-        await client.cancelQueries({ queryKey: key })
-        client.setQueryData<Draft[]>(key, (drafts = []) =>
-          drafts.filter((entry) => entry.baseNodeId !== nodeId),
-        )
-      }
-      load(baseNode.layout ?? EMPTY_LAYOUT, null)
-    } catch (error) {
-      conflicted.current = error instanceof ApiRequestError && error.status === 409
-      setSaveState(conflicted.current ? 'conflict' : 'error')
-      setSaveError(error)
-    } finally {
-      discarding.current = false
-    }
-  }
-
   async function reloadDraft() {
     const key = workbenchKeys.drafts(projectId)
     try {
@@ -162,5 +156,5 @@ export function useDraftAutosave({
     }
   }
 
-  return { saveState, saveError, hasUnsaved, flush, discard, reloadDraft }
+  return { saveState, saveError, hasUnsaved, flush, reloadDraft }
 }

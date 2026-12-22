@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
-import { and, asc, count, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, isNull, sql } from 'drizzle-orm'
 import { schema } from '@store/database'
 import type { Database } from '@store/database'
 import {
@@ -35,13 +35,14 @@ import { authorize } from '../../context/policy.ts'
 import { AppError, notFound } from '../../lib/app-error.ts'
 import { catalogAssets } from '../assets/service.ts'
 import { initialCameras, insertCameras } from '../cameras/service.ts'
-import { findNode, requireActiveProject } from './repository.ts'
+import { recordNodeEdit, restoreNodeCameras } from './history.ts'
+import { effectiveSpace, findNode, requireActiveProject } from './repository.ts'
 import type { NodeRow } from './repository.ts'
 
 // Other modules import the guard from here.
 export { requireActiveProject }
 
-const { designNodes, nodeCameras, projectDrafts, projects } = schema
+const { designNodes, nodeCameras, nodeEditHistory, projectDrafts, projects } = schema
 
 /** Recognition uses origin_ref for a recognition run. Other nodes use it for their source. */
 export function sourceNodeId(row: Pick<NodeRow, 'origin' | 'originRef'>): string | null {
@@ -72,16 +73,6 @@ export function toNode(row: NodeRow): DesignNode {
     space: row.space ?? null,
     layout: row.layout ?? null,
   }
-}
-
-/** A saved node can use its own space or inherit one from the nearest ancestor. */
-async function effectiveSpace(db: Database, node: NodeRow): Promise<Space | null> {
-  let row = node
-  for (let depth = 0; depth <= MAX_NODES_PER_PROJECT; depth++) {
-    if (row.space || !row.parentId) return row.space
-    row = await findNode(db, row.parentId)
-  }
-  return null
 }
 
 export async function resolveSpace(db: Database, nodeId: string): Promise<Space> {
@@ -348,6 +339,8 @@ export async function updateNodeSpace(
       throw new AppError('REVISION_CONFLICT', '空间已在其他窗口修改，请重新打开后再编辑')
     }
 
+    await recordNodeEdit(tx, row, 'space')
+
     // Old direct children keep the geometry they already used. Their descendants inherit it.
     await tx
       .update(designNodes)
@@ -403,6 +396,76 @@ export async function updateNodeSpace(
   })
 }
 
+export async function restoreNodeEdit(
+  db: Database,
+  ctx: RequestContext,
+  nodeId: string,
+  editId: string,
+  expectedLatestId: string,
+): Promise<DesignNode> {
+  const reference = await findNode(db, nodeId)
+  authorize(ctx.actor, 'node:update', { projectId: reference.projectId })
+  return db.transaction(async (tx) => {
+    await requireActiveProject(tx, reference.projectId, true)
+    const current = await findNode(tx, nodeId)
+    const [latest] = await tx
+      .select({ id: nodeEditHistory.id })
+      .from(nodeEditHistory)
+      .where(eq(nodeEditHistory.nodeId, nodeId))
+      .orderBy(desc(nodeEditHistory.seq))
+      .limit(1)
+    if (latest?.id !== expectedLatestId) {
+      throw new AppError('REVISION_CONFLICT', '已有更新的修改记录，请重新选择要恢复的一步')
+    }
+    const [entry] = await tx
+      .select()
+      .from(nodeEditHistory)
+      .where(and(eq(nodeEditHistory.nodeId, nodeId), eq(nodeEditHistory.id, editId)))
+    if (!entry) throw notFound('修改记录')
+
+    await recordNodeEdit(tx, current, 'restore')
+    const { name, space, layout, workingLayout, cameras } = entry.snapshot
+    const previous = await effectiveSpace(tx, current)
+    const spaceChanged = !isDeepStrictEqual(space, previous)
+    if (spaceChanged && previous) {
+      await tx
+        .update(designNodes)
+        .set({ space: previous })
+        .where(and(eq(designNodes.parentId, nodeId), isNull(designNodes.space)))
+    }
+    await tx
+      .update(designNodes)
+      .set({ name, space: spaceChanged ? space : current.space, layout })
+      .where(eq(designNodes.id, nodeId))
+    const [existingDraft] = await tx
+      .select({ revision: projectDrafts.revision })
+      .from(projectDrafts)
+      .where(eq(projectDrafts.baseNodeId, nodeId))
+    if (existingDraft || workingLayout) {
+      const saved: Layout = workingLayout ??
+        layout ?? { schemaVersion: 3, items: [], planning: null }
+      await tx
+        .insert(projectDrafts)
+        .values({ projectId: current.projectId, baseNodeId: nodeId, layout: saved })
+        .onConflictDoUpdate({
+          target: [projectDrafts.projectId, projectDrafts.baseNodeId],
+          set: {
+            layout: saved,
+            revision: sql`${projectDrafts.revision} + 1`,
+            updatedAt: sql`now()`,
+          },
+        })
+    }
+
+    await restoreNodeCameras(tx, nodeId, cameras, spaceChanged)
+    await tx
+      .update(projects)
+      .set({ updatedAt: sql`now()` })
+      .where(eq(projects.id, current.projectId))
+    return getNode(tx, ctx, nodeId)
+  })
+}
+
 export async function renameNode(
   db: Database,
   ctx: RequestContext,
@@ -411,14 +474,19 @@ export async function renameNode(
 ): Promise<DesignNode> {
   const row = await findNode(db, nodeId)
   authorize(ctx.actor, 'node:update', { projectId: row.projectId })
-  await requireActiveProject(db, row.projectId)
-  const [updated] = await db
-    .update(designNodes)
-    .set({ name })
-    .where(eq(designNodes.id, nodeId))
-    .returning()
-  if (!updated) throw notFound('节点')
-  return toNode(updated)
+  return db.transaction(async (tx) => {
+    await requireActiveProject(tx, row.projectId, true)
+    const current = await findNode(tx, nodeId)
+    if (current.name === name) return toNode(current)
+    await recordNodeEdit(tx, current, 'name')
+    const [updated] = await tx
+      .update(designNodes)
+      .set({ name })
+      .where(eq(designNodes.id, nodeId))
+      .returning()
+    if (!updated) throw notFound('节点')
+    return toNode(updated)
+  })
 }
 
 /** Hidden nodes stay in the history and can be restored; nothing is deleted. */

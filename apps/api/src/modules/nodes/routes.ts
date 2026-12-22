@@ -5,11 +5,14 @@ import {
   ApiErrorSchema,
   NodeCreateSchema,
   NodeCreatedSchema,
+  NodeEditHistorySchema,
+  NodeEditRestoreSchema,
   NodeRenameSchema,
   NodeSchema,
   NodeSpaceUpdateSchema,
   NodeTreeSchema,
 } from '@store/shared'
+import { listNodeEdits } from './history.ts'
 import * as service from './service.ts'
 
 const ProjectParams = z.object({ projectId: z.uuid() })
@@ -99,6 +102,41 @@ export const nodeRoutes: FastifyPluginAsyncZod<{ db: Database }> = async (app, {
       },
     },
     (request) => service.updateNodeSpace(db, request.ctx, request.params.nodeId, request.body),
+  )
+
+  app.get(
+    '/nodes/:nodeId/history',
+    {
+      schema: {
+        tags: ['nodes'],
+        summary: '当前节点最近十步修改',
+        params: NodeParams,
+        response: { 200: NodeEditHistorySchema, ...errors },
+      },
+    },
+    (request) => listNodeEdits(db, request.ctx, request.params.nodeId),
+  )
+
+  app.post(
+    '/nodes/:nodeId/history/:editId/restore',
+    {
+      config: writeLimit,
+      schema: {
+        tags: ['nodes'],
+        summary: '恢复当前节点至所选修改之前',
+        params: NodeParams.extend({ editId: z.uuid() }),
+        body: NodeEditRestoreSchema,
+        response: { 200: NodeSchema, ...errors },
+      },
+    },
+    (request) =>
+      service.restoreNodeEdit(
+        db,
+        request.ctx,
+        request.params.nodeId,
+        request.params.editId,
+        request.body.expectedLatestId,
+      ),
   )
 
   for (const [action, hidden] of [
