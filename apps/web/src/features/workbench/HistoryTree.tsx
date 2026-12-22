@@ -20,8 +20,8 @@ import {
   Plus,
   RotateCcw,
 } from 'lucide-react'
-import { NODE_KIND_LABELS, nodeSiStyle, stageOf } from '@store/shared'
-import type { NodeSummary, SiStyle } from '@store/shared'
+import { NODE_KIND_LABELS, SHOP_TYPE_LABELS, nodeSiStyle, stageOf } from '@store/shared'
+import type { NodeSummary, ShopType, SiStyle } from '@store/shared'
 import { ErrorMessage } from '../../components/ErrorMessage.tsx'
 import { useNode, useNodeVisibility, useRenameNode } from './api.ts'
 import { ROOT_ID, TREE_STYLE, applyOffsets, layoutRadial, layoutTree } from './tree-layout.ts'
@@ -85,6 +85,7 @@ interface HistoryTreeProps {
   nodes: NodeSummary[]
   selectedId: string | null
   projectSi: SiStyle
+  projectShopType: ShopType
   onSelect: (nodeId: string) => void
   onNewSpace: () => void
   newSpaceDisabled: boolean
@@ -134,6 +135,7 @@ export function HistoryTree({
   nodes,
   selectedId,
   projectSi,
+  projectShopType,
   onSelect,
   onNewSpace,
   newSpaceDisabled,
@@ -224,10 +226,11 @@ export function HistoryTree({
   }
   const hovered = layout.boxes.find((box) => box.id === tooltip?.id)
   const hoveredNode = hovered?.node
-  const hoveredDetail = useNode(hoveredNode && !hoveredNode.siStyle ? hoveredNode.id : null)
+  const hoveredDetail = useNode(hoveredNode?.id ?? null)
   const hoveredSi =
     hoveredNode?.siStyle ??
     (hoveredDetail.data ? nodeSiStyle(hoveredDetail.data, projectSi) : projectSi)
+  const hoveredShopType = hoveredDetail.data?.space?.shopType ?? projectShopType
   const pathLabel = [projectName, ...ancestors.map(nodeLabel)].join(' › ')
 
   function showTooltip(id: string, target: SVGGElement) {
@@ -494,7 +497,11 @@ export function HistoryTree({
                 style={{ left: tooltip.x, top: tooltip.y }}
               >
                 <strong>{hoveredNode?.name ?? projectName}</strong>
-                {hoveredNode && <span>{hoveredSi}</span>}
+                {hoveredNode && (
+                  <span>
+                    {hoveredSi} · {SHOP_TYPE_LABELS[hoveredShopType]}
+                  </span>
+                )}
               </div>,
               document.body,
             )}

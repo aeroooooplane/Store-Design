@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { QueryClient } from '@tanstack/react-query'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { rectangleSpace } from '@store/shared'
 import type { NodeSummary } from '@store/shared'
 import { makeNodeSummary } from '../../test-utils/factories.ts'
 import { json, stubFetch } from '../../test-utils/fake-api.ts'
@@ -47,6 +48,7 @@ function renderTree(onSelect = vi.fn(), selectedId: string | null = P1) {
       nodes={nodes}
       selectedId={selectedId}
       projectSi="SI1.0"
+      projectShopType="side_hall"
       onSelect={onSelect}
       onNewSpace={vi.fn()}
       newSpaceDisabled={false}
@@ -96,6 +98,26 @@ describe('HistoryTree', () => {
     expect(plan.querySelector('.tree-node')?.getAttribute('cx')).toBe(before)
   })
 
+  it('shows the hovered node’s own shop type when it differs from the project', async () => {
+    stubFetch(() =>
+      json(200, {
+        ...nodes[1],
+        projectId: PID,
+        space: { ...rectangleSpace(8, 6, 3), shopType: 'island' },
+        layout: null,
+      }),
+    )
+    renderTree()
+    fireEvent.pointerEnter(screen.getByRole('button', { name: '方案 · 按面积推荐' }))
+
+    await waitFor(() => {
+      expect(Array.from(screen.getByRole('tooltip').children, (line) => line.textContent)).toEqual([
+        '方案 · 按面积推荐',
+        'SI2.0 · 中岛店',
+      ])
+    })
+  })
+
   it('shows accessible hover names and highlights a branch without moving any node or the viewport', () => {
     const branchNodes = [
       ...nodes,
@@ -111,6 +133,7 @@ describe('HistoryTree', () => {
           nodes={branchNodes}
           selectedId={selectedId}
           projectSi="SI1.0"
+          projectShopType="side_hall"
           onSelect={select}
           onNewSpace={vi.fn()}
           newSpaceDisabled={false}
@@ -130,7 +153,7 @@ describe('HistoryTree', () => {
     fireEvent.pointerEnter(plan)
     expect(Array.from(screen.getByRole('tooltip').children, (line) => line.textContent)).toEqual([
       '方案 · 按面积推荐',
-      'SI2.0',
+      'SI2.0 · 边厅店',
     ])
     expect(snapshot()).toEqual(before)
     expect(document.querySelector('[data-node-id="child"]')?.classList.contains('unrelated')).toBe(
@@ -162,6 +185,7 @@ describe('HistoryTree', () => {
             nodes={nodes}
             selectedId={selectedId}
             projectSi="SI1.0"
+            projectShopType="side_hall"
             onSelect={select}
             onNewSpace={vi.fn()}
             newSpaceDisabled={false}
@@ -230,6 +254,7 @@ describe('HistoryTree', () => {
               nodes={list}
               selectedId={S1}
               projectSi="SI1.0"
+              projectShopType="side_hall"
               onSelect={vi.fn()}
               onNewSpace={vi.fn()}
               newSpaceDisabled={false}
@@ -293,6 +318,7 @@ describe('HistoryTree', () => {
             nodes={list}
             selectedId={selectedId}
             projectSi="SI1.0"
+            projectShopType="side_hall"
             onSelect={select}
             onNewSpace={vi.fn()}
             newSpaceDisabled={false}
