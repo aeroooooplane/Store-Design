@@ -109,6 +109,7 @@ export function pickableSections(
           (!advertisingScreenName(a.id) || a.id === 'asset-11479197') &&
           a.id !== 'asset-28034994' &&
           a.id !== 'asset-33819654' &&
+          a.id !== 'asset-3356837' &&
           PLACEABLE_CATEGORIES.has(a.category) &&
           match(a) &&
           (si !== 'SI2.0' || a.function !== 'accessory_cabinet' || SI2_CABINET_IDS.has(a.id)) &&

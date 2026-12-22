@@ -311,7 +311,7 @@ it.each([
   ['SI2.0', 'domestic'],
   ['SI2.0', 'overseas'],
 ] as [SiStyle, Market][])(
-  '坐凳在%s/%s按单凳、组合、沙发命名排序，保留尺寸和原目录',
+  '坐凳在%s/%s保留单凳与组合的顺序和尺寸，列表和搜索均隐藏双人沙发且原目录不变',
   (si, market) => {
     const source = [
       wallArtAsset(),
@@ -342,18 +342,21 @@ it.each([
       }),
     ]
     const before = structuredClone(source)
+    render(<ModelPicker assets={source} siStyle={si} market={market} onPick={vi.fn()} />)
+    for (const value of ['沙发', '3356837']) {
+      fireEvent.change(screen.getByLabelText('搜索模型'), { target: { value } })
+      expect(screen.queryByRole('button', { name: /^添加 / })).toBeNull()
+    }
     const seats = pickableSections(source, si, market).find((s) => s.key === 'seating')!.assets
     expect(seats.map((a) => [a.id, a.name])).toEqual(
       si === 'SI1.0'
         ? [
             ['asset-90000002', '培训坐凳'],
             ['asset-569180', '培训坐凳组合'],
-            ['asset-3356837', '双人沙发'],
           ]
         : [
             ['asset-90000005', '字母凳'],
             ['asset-15903874', '字母凳组合'],
-            ['asset-3356837', '双人沙发'],
           ],
     )
     expect(seats.map((a) => a.footprint)).toEqual(
