@@ -31,7 +31,7 @@ class PilotContractTests(unittest.IsolatedAsyncioTestCase):
             body = json.dumps(payload).encode()
         scope = {
             "type": "http",
-            "asgi": {"version": "3.0"},
+            "asgi": {"version": "3.0", "spec_version": "2.4"},
             "method": method,
             "scheme": "http",
             "root_path": root,
@@ -101,6 +101,29 @@ class PilotContractTests(unittest.IsolatedAsyncioTestCase):
             self.response_keys(health, "get", 200, value)
         status, headers, _ = await self.request("GET", PREFIX + "?sample=1")
         self.assertEqual((status, headers["location"]), (307, PREFIX + "/?sample=1"))
+
+    async def test_screen_loops_prefix_range_and_allowlist(self):
+        root = Path(self.directory)
+        (root / "screen-loops").mkdir()
+        sample = b"synthetic-video-fixture"
+        for direction in ("landscape", "portrait"):
+            (root / "screen-loops" / (direction + ".mp4")).write_bytes(sample)
+        (root / "private.txt").write_text("private", encoding="utf-8")
+        with patch("app.ROOT", root):
+            for direction in ("landscape", "portrait"):
+                road = "/screen-loops/" + direction + ".mp4"
+                for prefix in ("", PREFIX):
+                    status, headers, body = await self.request("GET", prefix + road)
+                    self.assertEqual((status, headers["content-type"], body), (200, "video/mp4", sample))
+                status, headers, body = await self.request("GET", PREFIX + road, headers={"range": "bytes=0-3"})
+                self.assertEqual((status, body), (206, sample[:4]))
+                self.assertEqual(headers["content-range"], f"bytes 0-3/{len(sample)}")
+            for road in ("/screen-loops/private.mp4", "/screen-loops/private.txt", "/private.txt"):
+                status, _, _ = await self.request("GET", PREFIX + road)
+                self.assertEqual(status, 404)
+            (root / "screen-loops/portrait.mp4").unlink()
+            status, _, _ = await self.request("GET", PREFIX + "/screen-loops/portrait.mp4")
+            self.assertEqual(status, 404)
 
     async def test_project_search_revisions_and_recycle_bin(self):
         road, project = await self.create()

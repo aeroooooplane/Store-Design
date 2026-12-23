@@ -121,6 +121,15 @@ def index():
     return FileResponse(ROOT / "index.html", headers={"cache-control": "no-cache"})
 
 
+@app.get("/screen-loops/{direction}.mp4")
+def screen_loop(direction: str):
+    if direction not in {"landscape", "portrait"}:
+        raise missing("文件")
+    file = ROOT / "screen-loops" / (direction + ".mp4")
+    if not file.is_file():
+        raise missing("文件")
+    return FileResponse(file, media_type="video/mp4")
+
 @app.get("/{name}")
 def root_asset(name: str):
     if name not in ROOT_ASSETS or not (ROOT / name).is_file():
