@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { schema } from '@store/database'
 import type { Project } from '@store/shared'
-import { createProject } from './fixtures.ts'
+import { createProject, createSpace } from './fixtures.ts'
 import { createTestApp } from './helpers.ts'
 import type { TestApp } from './helpers.ts'
 
@@ -216,4 +216,38 @@ describe('recycle bin', () => {
     expect(events.map((e) => e.action).sort()).toEqual(['create', 'delete', 'restore'])
     expect(events.every((e) => e.actorKind === 'visitor' && e.requestId)).toBe(true)
   })
+})
+
+it('加入历史项目只复制，保留原版本，删除和恢复不改变归属', async () => {
+  const p = await create({ name: '验收副本772' })
+  const space = await createSpace(t, p.id)
+  const path = '/api/v1/projects/' + p.id
+  const original = (await t.app.inject({ url: path })).json<Project>()
+  const count = async (status: string) =>
+    (await t.app.inject({ url: '/api/v1/projects?q=772&status=' + status })).json<{
+      total: number
+    }>().total
+  expect((await write('POST', path + '/history-copy', 99)).statusCode).toBe(409)
+  const r = await write('POST', path + '/history-copy', original.revision)
+  expect(r.statusCode, r.body).toBe(201)
+  const copy = r.json<Project>()
+  expect(copy.isHistorical).toBe(true)
+  expect(copy.id).not.toBe(p.id)
+  expect((await t.app.inject({ url: path })).json()).toEqual(original)
+  const [node] = await t.database.db
+    .select()
+    .from(schema.designNodes)
+    .where(eq(schema.designNodes.projectId, copy.id))
+  expect(node?.id).not.toBe(space.id)
+  expect(node?.name).toBe(space.name)
+  expect(await count('active')).toBe(1)
+  expect(await count('history')).toBe(1)
+  const cp = '/api/v1/projects/' + copy.id
+  expect((await write('POST', cp + '/history-copy', 1)).statusCode).toBe(409)
+  await write('DELETE', cp, 1)
+  expect(await count('history')).toBe(0)
+  expect(await count('deleted')).toBe(1)
+  await write('POST', cp + '/restore', 2)
+  expect(await count('history')).toBe(1)
+  expect((await t.app.inject({ url: path })).json()).toEqual(original)
 })

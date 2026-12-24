@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import {
   bigint,
+  boolean,
   check,
   foreignKey,
   index,
@@ -34,6 +35,7 @@ export const projects = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     name: text('name').notNull(),
+    isHistorical: boolean('is_historical').notNull().default(false),
     shopType: shopType('shop_type').notNull(),
     storeType: storeType('store_type'),
     market: market('market').notNull().default('domestic'),

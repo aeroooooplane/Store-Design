@@ -18,7 +18,9 @@ export async function listProjects(
   query: ProjectListQuery,
 ): Promise<{ rows: ProjectRow[]; total: number }> {
   const filters: SQL[] = []
-  if (query.status === 'active') filters.push(isNull(projects.deletedAt))
+  if (query.status === 'active' || query.status === 'history') {
+    filters.push(isNull(projects.deletedAt), eq(projects.isHistorical, query.status === 'history'))
+  }
   if (query.status === 'deleted') filters.push(isNotNull(projects.deletedAt))
   if (query.q) filters.push(ilike(projects.name, likePattern(query.q)))
   const where = filters.length ? and(...filters) : undefined

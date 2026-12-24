@@ -5,7 +5,7 @@ import { apiHref } from '../../api/deployment.ts'
 
 export interface ProjectListParams {
   q: string
-  status: 'active' | 'deleted'
+  status: 'active' | 'deleted' | 'history'
   page: number
 }
 
@@ -33,7 +33,8 @@ export function useProjectList(params: ProjectListParams) {
           },
         }),
       ),
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, query) =>
+      query?.queryKey[2]?.status === params.status ? keepPreviousData(previous) : undefined,
   })
 }
 
@@ -115,3 +116,16 @@ export function useImportProject() {
 
 export const projectExportUrl = (projectId: string) =>
   apiHref(`/api/v1/projects/${projectId}/export`)
+
+export function useCopyToHistory() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (project: Project) =>
+      unwrap(
+        await api.POST('/api/v1/projects/{projectId}/history-copy', {
+          params: { path: { projectId: project.id }, header: ifMatch(project.revision) },
+        }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['projects', 'list'] }),
+  })
+}

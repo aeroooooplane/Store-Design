@@ -2,11 +2,11 @@ import { DirectoryDrawer } from '../directory/DirectoryDrawer.tsx'
 import { DirectoryMenu } from '../directory/DirectoryMenu.tsx'
 import '../directory/directory-workspace.css'
 import { useDeferredValue, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { MARKET_LABELS, STORE_TYPE_LABELS } from '@store/shared'
-import { isProjectPilot } from '../../api/deployment.ts'
+import { isBoldSite, isProjectPilot } from '../../api/deployment.ts'
 import { ErrorMessage } from '../../components/ErrorMessage.tsx'
-import { ArchiveRestore, Trash2, Upload } from 'lucide-react'
+import { ArchiveRestore, History, ArrowLeft, Trash2, Upload } from 'lucide-react'
 import { formatDateTime } from '../../lib/format.ts'
 import { CreateProjectForm } from './CreateProjectForm.tsx'
 import {
@@ -15,6 +15,7 @@ import {
   useImportProject,
   useProjectList,
   useSetProjectDeleted,
+  useCopyToHistory,
 } from './queries.ts'
 import type { ProjectListParams } from './queries.ts'
 
@@ -24,7 +25,15 @@ const STATUS_TABS: { value: ProjectListParams['status']; label: string }[] = [
 ]
 
 export function ProjectListPage() {
-  const [status, setStatus] = useState<ProjectListParams['status']>('active')
+  const [params] = useSearchParams()
+  const historyMode = !isBoldSite && params.get('view') === 'history'
+  return <Directory key={String(historyMode)} historyMode={historyMode} />
+}
+function Directory({ historyMode }: { historyMode: boolean }) {
+  const copy = useCopyToHistory()
+  const [status, setStatus] = useState<ProjectListParams['status']>(
+    historyMode ? 'history' : 'active',
+  )
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -38,6 +47,43 @@ export function ProjectListPage() {
   const navigate = useNavigate()
   const imported = importProject.data
 
+  const importButton = !isProjectPilot && (
+    <span className="toolbar-end">
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        aria-label="选择项目文件"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          if (file)
+            importProject.mutate(file, {
+              onSuccess: () => {
+                setDrawerOpen(false)
+                setPage(1)
+                setSearch('')
+                setStatus('active')
+              },
+            })
+          e.target.value = ''
+        }}
+      />
+      <button
+        type="button"
+        className="with-icon directory-import"
+        aria-label={importProject.isPending ? '正在导入项目' : '导入项目'}
+        title="导入本系统导出的项目文件，或旧版工作台的备份"
+        disabled={creating || importProject.isPending}
+        onClick={() => fileInput.current?.click()}
+      >
+        <Upload size={16} aria-hidden="true" />
+        <span className="directory-import-label">
+          {importProject.isPending ? '正在导入…' : '导入项目'}
+        </span>
+      </button>
+    </span>
+  )
   const total = list.data?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
@@ -45,60 +91,52 @@ export function ProjectListPage() {
     <main className="page directory-page">
       <section className="directory-workspace">
         <header className="page-header">
-          <h1>项目</h1>
+          <h1>{historyMode ? '历史项目' : '项目'}</h1>
           <div className="directory-heading-actions">
-            {' '}
-            {!isProjectPilot && (
-              <span className="toolbar-end">
-                <input
-                  ref={fileInput}
-                  type="file"
-                  accept=".json,application/json"
-                  hidden
-                  aria-label="选择项目文件"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    if (file) importProject.mutate(file)
-                    e.target.value = ''
-                  }}
-                />
-                <button
-                  type="button"
-                  className="with-icon directory-import"
-                  aria-label={importProject.isPending ? '正在导入项目' : '导入项目'}
-                  title="导入本系统导出的项目文件，或旧版工作台的备份"
-                  disabled={importProject.isPending}
-                  onClick={() => fileInput.current?.click()}
-                >
-                  <Upload size={16} aria-hidden="true" />
-                  <span className="directory-import-label">
-                    {importProject.isPending ? '正在导入…' : '导入项目'}
-                  </span>
-                </button>
-              </span>
+            {isBoldSite ? (
+              importButton
+            ) : (
+              <button
+                type="button"
+                className="with-icon directory-import"
+                aria-label={historyMode ? '返回项目' : '历史项目'}
+                title={historyMode ? '返回项目' : '历史项目'}
+                onClick={() => void navigate(historyMode ? '/' : '/?view=history')}
+              >
+                {historyMode ? <ArrowLeft size={16} /> : <History size={16} />}
+                <span className="directory-import-label">
+                  {historyMode ? '返回项目' : '历史项目'}
+                </span>
+              </button>
             )}
-            <button type="button" className="primary" onClick={() => setDrawerOpen(true)}>
-              新建项目
-            </button>
+            {!historyMode && (
+              <button type="button" className="primary" onClick={() => setDrawerOpen(true)}>
+                新建项目
+              </button>
+            )}
           </div>
         </header>
         <div className="toolbar">
-          <div className="tabs" role="group" aria-label="项目状态">
-            {STATUS_TABS.map((tab) => (
-              <button
-                key={tab.value}
-                type="button"
-                aria-pressed={status === tab.value}
-                onClick={() => {
-                  setDeleteId(null)
-                  setStatus(tab.value)
-                  setPage(1)
-                }}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          {historyMode ? (
+            <span>复刻案例和项目副本可独立编辑。</span>
+          ) : (
+            <div className="tabs" role="group" aria-label="项目状态">
+              {STATUS_TABS.map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  aria-pressed={status === tab.value}
+                  onClick={() => {
+                    setDeleteId(null)
+                    setStatus(tab.value)
+                    setPage(1)
+                  }}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
           <input
             type="search"
             aria-label="按名称搜索"
@@ -112,8 +150,26 @@ export function ProjectListPage() {
           />
         </div>
 
-        <ErrorMessage error={list.error ?? setDeleted.error ?? importProject.error} />
+        <ErrorMessage
+          error={
+            list.error ??
+            setDeleted.error ??
+            copy.error ??
+            (drawerOpen ? null : importProject.error)
+          }
+        />
 
+        {copy.isPending && (
+          <p className="notice" role="status">
+            正在复制项目…
+          </p>
+        )}
+        {copy.data && (
+          <p className="notice" role="status">
+            已将「{copy.data.name}」复制到历史项目，原项目保留。
+            <Link to={'/projects/' + copy.data.id}>打开副本</Link>
+          </p>
+        )}
         {imported && (
           <div className="notice" role="status">
             已导入为新项目「{imported.project.name}」（{imported.nodesImported} 个节点
@@ -137,7 +193,9 @@ export function ProjectListPage() {
               ? '没有匹配的名称。'
               : status === 'active'
                 ? '还没有项目，点击右上角新建。'
-                : '回收站是空的。'}
+                : historyMode
+                  ? '还没有历史项目。在项目列表的「更多操作」中选择「加入历史项目」。'
+                  : '回收站是空的。'}
           </p>
         ) : list.data ? (
           <div className="project-table-scroll" role="region" aria-label="项目列表" tabIndex={0}>
@@ -195,6 +253,20 @@ export function ProjectListPage() {
                                 导出
                               </a>
                             )}
+                            {!isBoldSite && !historyMode && deleteId !== project.id && (
+                              <button
+                                type="button"
+                                title="复制当前设计和草稿，原项目保留"
+                                disabled={copy.isPending || setDeleted.isPending}
+                                onClick={(e) => {
+                                  const menu = e.currentTarget.closest('details')
+                                  if (menu) menu.open = false
+                                  copy.mutate(project)
+                                }}
+                              >
+                                加入历史项目
+                              </button>
+                            )}
                             {deleteId === project.id ? (
                               <>
                                 <button
@@ -241,7 +313,7 @@ export function ProjectListPage() {
                             onClick={() => setDeleted.mutate({ project, deleted: false })}
                           >
                             <ArchiveRestore size={16} aria-hidden="true" />
-                            恢复
+                            {project.isHistorical ? '恢复至历史项目' : '恢复'}
                           </button>
                         )}
                       </DirectoryMenu>
@@ -255,7 +327,7 @@ export function ProjectListPage() {
       </section>
       <footer className="directory-footer">
         <span>
-          共 {total} 个{status === 'active' ? '项目' : '已删除项目'}
+          共 {total} 个{historyMode ? '历史项目' : status === 'active' ? '项目' : '已删除项目'}
         </span>
         {pages > 1 ? (
           <nav className="pager" aria-label="分页">
@@ -286,8 +358,23 @@ export function ProjectListPage() {
         ) : null}
       </footer>
       {drawerOpen && (
-        <DirectoryDrawer title="新建项目" busy={creating} onClose={() => setDrawerOpen(false)}>
-          <CreateProjectForm onCreated={() => setDrawerOpen(false)} onBusyChange={setCreating} />
+        <DirectoryDrawer
+          title="新建项目"
+          busy={creating || importProject.isPending}
+          onClose={() => setDrawerOpen(false)}
+        >
+          <fieldset
+            style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+            disabled={importProject.isPending}
+          >
+            <CreateProjectForm onCreated={() => setDrawerOpen(false)} onBusyChange={setCreating} />
+          </fieldset>
+          {!isBoldSite && (
+            <>
+              <ErrorMessage error={importProject.error} />
+              {importButton}
+            </>
+          )}
         </DirectoryDrawer>
       )}
     </main>

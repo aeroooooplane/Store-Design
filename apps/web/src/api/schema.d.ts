@@ -58,7 +58,7 @@ export interface paths {
             parameters: {
                 query?: {
                     q?: string;
-                    status?: "active" | "deleted" | "all";
+                    status?: "active" | "deleted" | "all" | "history";
                     page?: number;
                     pageSize?: number;
                 };
@@ -79,6 +79,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 name: string;
+                                isHistorical?: boolean;
                                 /** @enum {string} */
                                 shopType: "side_hall" | "island" | "zone";
                                 storeType: ("exclusive" | "camera_retailer" | "zone") | null;
@@ -161,6 +162,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             name: string;
+                            isHistorical?: boolean;
                             /** @enum {string} */
                             shopType: "side_hall" | "island" | "zone";
                             storeType: ("exclusive" | "camera_retailer" | "zone") | null;
@@ -230,6 +232,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             name: string;
+                            isHistorical?: boolean;
                             /** @enum {string} */
                             shopType: "side_hall" | "island" | "zone";
                             storeType: ("exclusive" | "camera_retailer" | "zone") | null;
@@ -307,6 +310,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             name: string;
+                            isHistorical?: boolean;
                             /** @enum {string} */
                             shopType: "side_hall" | "island" | "zone";
                             storeType: ("exclusive" | "camera_retailer" | "zone") | null;
@@ -430,6 +434,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             name: string;
+                            isHistorical?: boolean;
                             /** @enum {string} */
                             shopType: "side_hall" | "island" | "zone";
                             storeType: ("exclusive" | "camera_retailer" | "zone") | null;
@@ -514,6 +519,129 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/projects/{projectId}/history-copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 将当前项目另存为独立历史项目 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description 当前版本号，例如 "3" */
+                    "if-match"?: string;
+                };
+                path: {
+                    projectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            isHistorical?: boolean;
+                            /** @enum {string} */
+                            shopType: "side_hall" | "island" | "zone";
+                            storeType: ("exclusive" | "camera_retailer" | "zone") | null;
+                            /** @enum {string} */
+                            market: "domestic" | "overseas";
+                            /** @enum {string} */
+                            siStyle: "SI1.0" | "SI2.0";
+                            revision: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            deletedAt: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{projectId}/restore": {
         parameters: {
             query?: never;
@@ -548,6 +676,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             name: string;
+                            isHistorical?: boolean;
                             /** @enum {string} */
                             shopType: "side_hall" | "island" | "zone";
                             storeType: ("exclusive" | "camera_retailer" | "zone") | null;
@@ -659,6 +788,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        isHistorical?: boolean;
                         name?: string;
                         data: unknown;
                     };
@@ -676,6 +806,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 name: string;
+                                isHistorical?: boolean;
                                 /** @enum {string} */
                                 shopType: "side_hall" | "island" | "zone";
                                 storeType: ("exclusive" | "camera_retailer" | "zone") | null;

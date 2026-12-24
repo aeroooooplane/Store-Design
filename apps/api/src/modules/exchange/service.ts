@@ -21,7 +21,7 @@ const { designNodes, projectDrafts, projects } = schema
 export async function importProject(
   db: Database,
   ctx: RequestContext,
-  input: { name?: string | undefined; data: unknown },
+  input: { isHistorical?: boolean | undefined; name?: string | undefined; data: unknown },
 ): Promise<ProjectImported> {
   authorize(ctx.actor, 'project:import')
   const assets = await catalogAssets(db)
@@ -38,6 +38,7 @@ export async function importProject(
       .insert(projects)
       .values({
         name: planned.name,
+        isHistorical: input.isHistorical ?? false,
         shopType: planned.shopType,
         storeType: planned.storeType,
         market: planned.market,
