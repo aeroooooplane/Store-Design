@@ -49,7 +49,7 @@ def current_revision(header):
 
 
 def with_revision(project, status=200):
-    return JSONResponse(dict(project), status_code=status, headers={"ETag": f'"{project["revision"]}"'})
+    return JSONResponse(dict(project, isHistorical=False), status_code=status, headers={"ETag": f'"{project["revision"]}"'})
 
 
 def project_row(db, project_id, *, active=False):

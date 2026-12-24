@@ -67,7 +67,7 @@ def list_projects(
             "SELECT * " + query + " ORDER BY updatedAt DESC, id DESC LIMIT ? OFFSET ?",
             (q.casefold(), pageSize, (page - 1) * pageSize),
         )
-        items = [dict(row) for row in rows]
+        items = [dict(row, isHistorical=False) for row in rows]
     return {"items": items, "total": total, "page": page, "pageSize": pageSize}
 
 

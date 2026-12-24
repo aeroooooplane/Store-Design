@@ -5,6 +5,7 @@ import { NameSchema } from './common.ts'
 export const ProjectSchema = z.object({
   id: z.uuid(),
   name: z.string(),
+  isHistorical: z.boolean().optional(),
   shopType: ShopTypeSchema,
   storeType: StoreTypeSchema.nullable(),
   market: MarketSchema,
@@ -39,7 +40,7 @@ export const ProjectUpdateSchema = z
   })
 export type ProjectUpdate = z.output<typeof ProjectUpdateSchema>
 
-export const PROJECT_STATUSES = ['active', 'deleted', 'all'] as const
+export const PROJECT_STATUSES = ['active', 'deleted', 'all', 'history'] as const
 
 export const ProjectListQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),

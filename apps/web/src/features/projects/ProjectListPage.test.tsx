@@ -17,7 +17,11 @@ function fakeApi(initial: Project[]) {
   const { calls, fetchMock } = stubFetch(({ request, url, body, ifMatch }) => {
     if (request.method === 'GET' && url.pathname === '/api/v1/projects') {
       const deleted = url.searchParams.get('status') === 'deleted'
-      const items = projects.filter((p) => (p.deletedAt !== null) === deleted)
+      const items = projects.filter(
+        (p) =>
+          (p.deletedAt !== null) === deleted &&
+          (deleted || !!p.isHistorical === (url.searchParams.get('status') === 'history')),
+      )
       return json(200, { items, total: items.length, page: 1, pageSize: 20 })
     }
     if (request.method === 'POST' && url.pathname === '/api/v1/projects') {
@@ -39,6 +43,13 @@ function fakeApi(initial: Project[]) {
         format: 'legacy',
         warnings: ['道具「旧款柜」与当前模型不符，已改为占位'],
       })
+    }
+    if (request.method === 'POST' && url.pathname.endsWith('/history-copy')) {
+      const source = projects.find((p) => url.pathname.endsWith('/' + p.id + '/history-copy'))!
+      expect(ifMatch).toBe('"1"')
+      const copy = { ...source, id: 'copy', isHistorical: true }
+      projects.push(copy)
+      return json(201, copy)
     }
     const target = projects.find((p) => url.pathname === '/api/v1/projects/' + p.id)
     if (target && request.method === 'GET') return json(200, target)
@@ -102,6 +113,22 @@ beforeAll(() => {
   }
 })
 describe('ProjectListPage', () => {
+  it('加入历史项目只复制，原项目和副本分别打开', async () => {
+    renderPage()
+    const row = (await screen.findByText('南京德基')).closest('tr')!
+    fireEvent.click(within(row).getByLabelText('更多操作'))
+    fireEvent.click(within(row).getByText('加入历史项目'))
+    expect((await screen.findByText('打开副本')).getAttribute('href')).toBe('/projects/copy')
+    expect(screen.getByText('南京德基')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '历史项目' }))
+    const old = (await screen.findByText('南京德基')).closest('tr')!
+    expect(screen.queryByText('澳门威尼斯人')).toBeNull()
+    fireEvent.click(within(old).getByLabelText('更多操作'))
+    expect(within(old).queryByText('加入历史项目')).toBeNull()
+    expect(within(old).getByText('打开').getAttribute('href')).toBe('/projects/copy')
+    fireEvent.click(screen.getByRole('button', { name: '返回项目' }))
+    expect(await screen.findByText('南京德基')).toBeTruthy()
+  })
   it('lists projects with Chinese labels', async () => {
     renderPage()
     const row = (await screen.findByText('澳门威尼斯人')).closest('tr')
@@ -227,6 +254,7 @@ describe('ProjectListPage', () => {
     const file = new File([JSON.stringify({ schemaVersion: 2, projects: [] })], 'backup.json', {
       type: 'application/json',
     })
+    fireEvent.click(screen.getByRole('button', { name: '新建项目' }))
     fireEvent.change(screen.getByLabelText('选择项目文件'), { target: { files: [file] } })
 
     expect(await screen.findByText(/已导入为新项目「旧版备份项目」/)).toBeTruthy()
@@ -243,6 +271,7 @@ describe('ProjectListPage', () => {
     renderPage()
     await screen.findByText('南京德基')
     const file = new File(['不是 JSON'], 'x.json', { type: 'application/json' })
+    fireEvent.click(screen.getByRole('button', { name: '新建项目' }))
     fireEvent.change(screen.getByLabelText('选择项目文件'), { target: { files: [file] } })
 
     expect(await screen.findByText('这不是有效的项目文件（不是 JSON）')).toBeTruthy()

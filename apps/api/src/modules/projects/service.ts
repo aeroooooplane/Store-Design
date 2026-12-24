@@ -1,3 +1,4 @@
+import { copyDesign } from './history-copy.ts'
 import type { Database } from '@store/database'
 import type {
   Project,
@@ -22,6 +23,7 @@ export function toProject(row: ProjectRow): Project {
     market: row.market,
     siStyle: row.siStyle,
     revision: row.revision,
+    isHistorical: row.isHistorical,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     deletedAt: row.deletedAt?.toISOString() ?? null,
@@ -123,4 +125,31 @@ export async function restoreProject(
   })
   if (!row) throw await explainRejectedWrite(db, id, expectedRevision, true)
   return toProject(row)
+}
+
+export async function historyCopy(
+  db: Database,
+  ctx: RequestContext,
+  id: string,
+  revision: number,
+): Promise<Project> {
+  authorize(ctx.actor, 'project:export', { projectId: id })
+  authorize(ctx.actor, 'project:create')
+  return db.transaction(
+    async (tx) => {
+      const source = await repository.findProject(tx, id)
+      if (!source || source.deletedAt || source.revision !== revision)
+        throw await explainRejectedWrite(tx, id, revision, false)
+      if (source.isHistorical) throw new AppError('INVALID_STATE', '该项目已在历史项目中')
+      const copy = await copyDesign(tx, source)
+      await recordAudit(tx, ctx, {
+        entity: 'project',
+        entityId: copy.id,
+        action: 'create',
+        detail: { sourceProjectId: id, isHistorical: true },
+      })
+      return toProject(copy)
+    },
+    { isolationLevel: 'repeatable read' },
+  )
 }

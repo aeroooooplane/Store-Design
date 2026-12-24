@@ -55,6 +55,7 @@ export const ProjectExportSchema = z.object({
 export type ProjectExport = z.infer<typeof ProjectExportSchema>
 
 export const ProjectImportSchema = z.strictObject({
+  isHistorical: z.boolean().optional(),
   /** Overrides the project name stored in the file. */
   name: NameSchema.optional(),
   /** A file from GET /projects/:id/export, or a legacy workbench backup (schemaVersion 1/2). */

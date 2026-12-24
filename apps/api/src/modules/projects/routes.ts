@@ -74,6 +74,28 @@ export const projectRoutes: FastifyPluginAsyncZod<{ db: Database }> = async (app
     },
   )
 
+  app.post(
+    '/projects/:projectId/history-copy',
+    {
+      config: writeLimit,
+      schema: {
+        tags: ['projects'],
+        summary: '将当前项目另存为独立历史项目',
+        params: ParamsSchema,
+        headers: IfMatchHeadersSchema,
+        response: { 201: ProjectSchema, ...errors },
+      },
+    },
+    async (request, reply) => {
+      const project = await service.historyCopy(
+        db,
+        request.ctx,
+        request.params.projectId,
+        requireRevision(request.headers['if-match']),
+      )
+      return reply.code(201).header('etag', etag(project.revision)).send(project)
+    },
+  )
   app.patch(
     '/projects/:projectId',
     {
