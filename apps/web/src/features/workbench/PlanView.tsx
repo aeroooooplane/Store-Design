@@ -1,6 +1,12 @@
 import { useId, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { ComponentProps, KeyboardEvent, PointerEvent as ReactPointerEvent, Ref } from 'react'
+import type {
+  ComponentProps,
+  KeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+  ReactNode,
+  Ref,
+} from 'react'
 import {
   MODEL_BOUNDARY_MARGIN_M,
   WALL_THICKNESS_M,
@@ -148,6 +154,7 @@ export interface PlanViewProps {
   /** The exact partition footprint that will be applied when the pointer is released. */
   fixturePreview?:
     (FixtureDragPreview & { fixtureId?: string; turning?: boolean }) | null | undefined
+  reviewUnderlay?: ReactNode
   svgRef?: Ref<SVGSVGElement> | undefined
   /** Compact thumbnails hide labels and dimensions. */
   compact?: boolean | undefined
@@ -491,6 +498,7 @@ export function PlanView({
   onFixtureResize,
   onFixtureRotate,
   fixturePreview,
+  reviewUnderlay,
   svgRef,
   compact = false,
   numbers,
@@ -658,6 +666,7 @@ export function PlanView({
         points={points(space.boundary)}
         onPointerDown={() => onBackgroundPointerDown?.()}
       />
+      {reviewUnderlay}
       {walls.map((wall, i) => (
         <polygon
           key={`wf${i}`}

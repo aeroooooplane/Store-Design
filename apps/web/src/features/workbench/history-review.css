@@ -1,0 +1,99 @@
+.plan-editor:has(.review-tools) .node-heading,
+.review-tools,
+.review-tools label,
+.review-panel header,
+.review-panel footer,
+.paper-fields {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.review-tools,
+.review-panel {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--text, #212827);
+  accent-color: #007568;
+}
+.review-tools input[type='range'] {
+  width: 100px;
+  padding: 0;
+}
+.review-tools input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+}
+.review-tools button,
+.review-panel button {
+  padding: 5px 10px;
+  border: 1px solid #a6c6c1;
+  background: #f3faf8;
+  color: #075e54;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.review-panel {
+  position: fixed;
+  right: 12px;
+  top: 80px;
+  max-height: calc(100vh - 110px);
+  width: min(330px, 90vw);
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid #d6e2df;
+  border-radius: 14px;
+  box-shadow: 0 5px 26px #183b351a;
+  background: white;
+  color: #212827;
+  z-index: 50;
+}
+.review-panel img,
+.review-panel select,
+.review-panel textarea,
+.paper-fields input {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 8px 0;
+  border: 1px solid #d6e2df;
+  border-radius: 6px;
+  background: white;
+  color: #212827;
+}
+.review-panel img {
+  object-fit: contain;
+  max-height: 22vh;
+  cursor: zoom-in;
+}
+.review-panel textarea {
+  min-height: 65px;
+  padding: 8px;
+}
+.paper-fields label {
+  flex: 1;
+  min-width: 70px;
+}
+.review-panel summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+.review-panel p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f0f7f6;
+  padding: 8px;
+}
+.review-panel footer button:last-child {
+  background: #006d65;
+  color: white;
+}
+.review-panel [role='status'] {
+  margin: 8px 0;
+  color: #05675b;
+}
+.plan-editor svg.plan:has(> .history-paper) :is(.plan-item, .plan-fixture-shape, .plan-obstacle) {
+  mix-blend-mode: multiply;
+}

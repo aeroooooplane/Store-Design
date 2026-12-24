@@ -661,6 +661,7 @@ function NodePanel({
 
   const editor = (
     <PlanEditor
+      historical={project.isHistorical}
       left={left}
       projectId={project.id}
       baseNode={current}
