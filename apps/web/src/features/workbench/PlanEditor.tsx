@@ -1,3 +1,5 @@
+import { useHistoryReview } from './HistoryReview.tsx'
+import { isBoldSite } from '../../api/deployment.ts'
 import {
   Suspense,
   lazy,
@@ -91,6 +93,7 @@ const STAGE_TITLES: Record<Stage, string> = {
 }
 
 interface PlanEditorProps {
+  historical?: boolean
   projectId: string
   baseNode: DesignNode
   space: Space
@@ -122,6 +125,7 @@ interface PlanEditorProps {
  * Edits one layout in plan or 3D. Changes are automatically saved on the current node.
  */
 export function PlanEditor({
+  historical = false,
   projectId,
   baseNode,
   space,
@@ -167,7 +171,7 @@ export function PlanEditor({
   const memory = useViewMemory(spaceAncestor(nodes, baseNode.id))
   const remembered = useRef(memory.get())
   const [view, setView] = useState<'plan' | '3d'>(
-    () => remembered.current.view[stage] ?? (stage === 'plan' ? '3d' : 'plan'),
+    () => remembered.current.view[stage] ?? (stage === 'plan' && !historical ? '3d' : 'plan'),
   )
   // 显示间距: on by default; the choice carries over from step to step (10-16).
   const [showSpacing, setShowSpacing] = useSpacingPreference()
@@ -303,6 +307,15 @@ export function PlanEditor({
     state,
     dispatch,
   })
+  const review = useHistoryReview(
+    historical && canEditModels && !isBoldSite,
+    projectId,
+    baseNode.id,
+    baseNode.layout ?? EMPTY_LAYOUT,
+    state.layout,
+    flush,
+    view === 'plan',
+  )
   const waitForFacade = hardscape?.waitForFacade
   const flushOnLeave = useCallback(
     async () => (await waitForFacade?.()) !== false && (await flush()),
@@ -570,7 +583,11 @@ export function PlanEditor({
       }
       center={
         <section className="plan-editor wb-card" aria-label="平面编辑">
-          <h2 className="node-heading">{baseNode.name}</h2>
+          <h2 className="node-heading">
+            {baseNode.name}
+            {review.controls}
+          </h2>
+          {review.panel}
           <EditorToolbar
             view={view}
             onSwitchView={switchView}
@@ -783,6 +800,7 @@ export function PlanEditor({
               }
             >
               <PlanView
+                reviewUnderlay={review.underlay}
                 svgRef={svgRef}
                 space={hardscape?.preview ?? space}
                 outlineEditing={

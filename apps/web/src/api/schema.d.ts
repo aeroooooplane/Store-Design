@@ -46,6 +46,172 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{projectId}/nodes/{nodeId}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: string;
+                    nodeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: string;
+                    nodeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        previous: string | null;
+                        /** @enum {string} */
+                        action: "align" | "confirm" | "revise";
+                        note: string;
+                        paper: {
+                            /** Format: uuid */
+                            uploadId: string;
+                            x: number;
+                            z: number;
+                            width: number;
+                        } | null;
+                        layout: {
+                            /** @enum {number} */
+                            schemaVersion: 3;
+                            items: {
+                                id: string;
+                                assetId: string | null;
+                                /** @enum {string} */
+                                function: "island_table" | "unboxing_table" | "cashier" | "accessory_cabinet" | "side_cabinet" | "display_stand" | "screen" | "signage" | "seating" | "storage" | "other";
+                                name: string;
+                                cx: number;
+                                cz: number;
+                                rotation: number;
+                                w: number;
+                                d: number;
+                                h: number;
+                                /** @default false */
+                                placeholder?: boolean;
+                                /** @default false */
+                                locked?: boolean;
+                                /** @enum {string} */
+                                mount?: "floor" | "wall" | "ceiling" | "embedded";
+                                facadeMount?: {
+                                    point: [
+                                        number,
+                                        number
+                                    ];
+                                    outward: [
+                                        number,
+                                        number
+                                    ];
+                                    /** @enum {string} */
+                                    depthAxis: "x" | "z";
+                                    recess: number;
+                                };
+                                elevation?: number;
+                                scale?: number;
+                                logoText?: string;
+                                artwork?: {
+                                    /** Format: uuid */
+                                    fileId: string;
+                                    width: number;
+                                    height: number;
+                                    name: string;
+                                    /**
+                                     * @default contain
+                                     * @enum {string}
+                                     */
+                                    fit?: "contain" | "cover";
+                                } | null;
+                                /** @enum {string} */
+                                lightboxProduct?: "luna" | "ap3" | "x6" | "ag" | "go-ultra";
+                                lightboxRatioLocked?: boolean;
+                            }[];
+                            /** @default null */
+                            planning?: {
+                                demand?: {
+                                    id: string;
+                                    label: string;
+                                    required: number;
+                                    placed: number;
+                                    placeholders: number;
+                                    reason: string | null;
+                                }[];
+                                /** @enum {string} */
+                                strategy: "max" | "area" | "min" | "case";
+                                requested: number;
+                                placed: number;
+                                /** @default [] */
+                                relaxations?: {
+                                    rule: string;
+                                    target: number;
+                                    actual: number;
+                                }[];
+                                /** @default null */
+                                note?: string | null;
+                            } | null;
+                            fixtures?: {
+                                id: string;
+                                /** @enum {string} */
+                                kind: "hollow_partition";
+                                cx: number;
+                                cz: number;
+                                w: number;
+                                d: number;
+                                h: number;
+                                rotation?: number;
+                                /** @enum {string} */
+                                finish?: "si_aluminum" | "matte_white_gypsum";
+                                outline?: [
+                                    number,
+                                    number
+                                ][];
+                            }[];
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects": {
         parameters: {
             query?: never;

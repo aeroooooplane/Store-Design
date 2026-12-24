@@ -1,3 +1,4 @@
+import { reviewRoutes } from './history-review.ts'
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 import type { Database } from '@store/database'
@@ -28,6 +29,7 @@ const errors = {
 const writeLimit = { rateLimit: { max: 60, timeWindow: '1 minute' } }
 
 export const projectRoutes: FastifyPluginAsyncZod<{ db: Database }> = async (app, { db }) => {
+  await reviewRoutes(app, { db })
   app.get(
     '/projects',
     {
