@@ -69,7 +69,7 @@ import {
 import { ItemFunctionIcon } from '../../components/StoreIcons.tsx'
 import type { RadiusMark, TextBox } from './plan-drawing.ts'
 import { placeSpacingLabels, spacingItems, spacingMarks } from './plan-spacing.ts'
-import { renderShapes, usePlanSymbols } from './plan-symbols.ts'
+import { planSymbolUrl, renderShapes, usePlanSymbols } from './plan-symbols.ts'
 import type { PlanSymbol } from './plan-symbols.ts'
 import { ceilingModel } from '../viewer3d/ceiling-geometry.ts'
 import { WallBaseOutlineLayer } from './wall-base-polygon/WallBaseOutlineLayer.tsx'
@@ -601,7 +601,7 @@ export function PlanView({
   const [hover, setHover] = useState<{ item: LayoutItem; x: number; y: number } | null>(null)
   const assetOf = (item: LayoutItem) => (item.assetId ? assets?.get(item.assetId) : undefined)
   const symbolUrls = (layout?.items ?? []).flatMap((item) => {
-    const url = assetOf(item)?.planSymbol?.url
+    const url = planSymbolUrl(assetOf(item))
     return url && !item.placeholder ? [url] : []
   })
   const symbols = usePlanSymbols(symbolUrls)
@@ -809,7 +809,8 @@ export function PlanView({
         .map((item) => {
           const asset = assetOf(item)
           const mounted = itemMount(item) !== 'floor'
-          const symbol = asset?.planSymbol ? symbols.get(asset.planSymbol.url) : undefined
+          const url = planSymbolUrl(asset)
+          const symbol = url ? symbols.get(url) : undefined
           const embedded =
             itemMount(item) === 'embedded' ? embeddedSymbol(item, asset, space, layout) : null
           const drawing =

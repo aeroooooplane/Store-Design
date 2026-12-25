@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1836mm" height="1036mm" viewBox="-18 -18 1836 1036">
+  <title>SI1.0 1.8 米普通中岛桌</title>
+  <desc>台面 1800 × 1000 mm。两排托盘各 370 × 220 mm，距左 115 mm，净距 80 mm。端托盘距右 115 mm。</desc>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="0" width="1800" height="1000" rx="50" stroke-width="2" />
+    <rect x="115" y="120" width="370" height="220" rx="20" stroke-width="1.2" />
+    <rect x="135" y="155" width="84" height="150" rx="0" stroke-width="1.2" />
+    <rect x="255" y="156" width="210" height="148" rx="20" stroke-width="1.2" />
+    <circle cx="360" cy="230" r="12" stroke-width="1.2" />
+    <circle cx="360" cy="318" r="4" stroke-width="1.2" />
+    <rect x="565" y="120" width="370" height="220" rx="20" stroke-width="1.2" />
+    <rect x="585" y="155" width="84" height="150" rx="0" stroke-width="1.2" />
+    <rect x="705" y="156" width="210" height="148" rx="20" stroke-width="1.2" />
+    <circle cx="810" cy="230" r="12" stroke-width="1.2" />
+    <circle cx="810" cy="318" r="4" stroke-width="1.2" />
+    <rect x="1015" y="120" width="370" height="220" rx="20" stroke-width="1.2" />
+    <rect x="1035" y="155" width="84" height="150" rx="0" stroke-width="1.2" />
+    <rect x="1155" y="156" width="210" height="148" rx="20" stroke-width="1.2" />
+    <circle cx="1260" cy="230" r="12" stroke-width="1.2" />
+    <circle cx="1260" cy="318" r="4" stroke-width="1.2" />
+    <rect x="115" y="660" width="370" height="220" rx="20" stroke-width="1.2" />
+    <rect x="118" y="664" width="242" height="212" rx="15" stroke-width="1.2" />
+    <rect x="382" y="696" width="84" height="150" rx="0" stroke-width="1.2" />
+    <circle cx="245" cy="682" r="4" stroke-width="1.2" />
+    <rect x="565" y="660" width="370" height="220" rx="20" stroke-width="1.2" />
+    <rect x="589" y="692" width="210" height="148" rx="20" stroke-width="1.2" />
+    <circle cx="694" cy="766" r="12" stroke-width="1.2" />
+    <circle cx="694" cy="682" r="4" stroke-width="1.2" />
+    <rect x="832" y="696" width="84" height="150" rx="0" stroke-width="1.2" />
+    <line x1="832" y1="717" x2="916" y2="717" stroke-width="1.2" />
+    <rect x="1015" y="660" width="370" height="220" rx="20" stroke-width="1.2" />
+    <rect x="1040" y="696" width="210" height="150" rx="15" stroke-width="1.2" />
+    <rect x="1061" y="700" width="164" height="82" rx="8" stroke-width="1.2" />
+    <circle cx="1144" cy="682" r="4" stroke-width="1.2" />
+    <circle cx="1081" cy="815" r="27" stroke-width="1.2" />
+    <circle cx="1144" cy="815" r="27" stroke-width="1.2" />
+    <rect x="1180" y="800" width="60" height="28" rx="14" stroke-width="1.2" />
+    <rect x="1282" y="696" width="84" height="150" rx="0" stroke-width="1.2" />
+    <line x1="1282" y1="717" x2="1366" y2="717" stroke-width="1.2" />
+    <rect x="115" y="375" width="160" height="250" rx="0" stroke-width="1.2" />
+    <rect x="110" y="390" width="5" height="220" rx="0" stroke-width="1.2" />
+    <circle cx="107" cy="500" r="9" stroke-width="1.2" />
+    <rect x="370" y="492.5" width="900" height="15" rx="0" stroke-width="1.2" />
+    <g transform="translate(1465 685) rotate(-90)">
+      <rect x="0" y="0" width="370" height="220" rx="20" stroke-width="1.2" />
+      <rect x="25" y="36" width="210" height="150" rx="15" stroke-width="1.2" />
+      <rect x="46" y="40" width="164" height="82" rx="8" stroke-width="1.2" />
+      <circle cx="129" cy="22" r="4" stroke-width="1.2" />
+      <circle cx="66" cy="155" r="27" stroke-width="1.2" />
+      <circle cx="129" cy="155" r="27" stroke-width="1.2" />
+      <rect x="165" y="140" width="60" height="28" rx="14" stroke-width="1.2" />
+      <rect x="267" y="36" width="84" height="150" rx="0" stroke-width="1.2" />
+      <line x1="267" y1="57" x2="351" y2="57" stroke-width="1.2" />
+    </g>
+  </g>
+</svg>
