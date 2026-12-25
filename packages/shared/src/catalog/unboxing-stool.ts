@@ -24,7 +24,7 @@ export function unboxingStools(): Asset[] {
       category: '软装道具',
       function: 'seating',
       installation: 'floor',
-      footprint: first ? { w: 0.44, d: 0.439, h: 0.8 } : { w: 0.455, d: 0.46, h: 0.817 },
+      footprint: first ? { w: 0.44, d: 0.438, h: 0.8 } : { w: 0.456, d: 0.46, h: 0.817 },
       footprintSource: 'glb',
       extent: null,
       front: 'any',
