@@ -40,6 +40,8 @@ import { finishModel } from './finish-model.ts'
 import { prepareModelTextures } from './prepare-textures.ts'
 import { loadRoomEnvironment } from './room-environment.ts'
 import { createRotateRing, placeRotateRing, rotationOnFloor } from './rotate-ring.ts'
+import { unboxingStoolSource } from '@store/shared'
+import { unboxingStool } from './unboxing-stool.ts'
 import { loadModel, loadSource } from './model-cache.ts'
 import { disposeRoomMaterials, roomMaterials } from './render-look.ts'
 import type { RoomMaterials, RoomSurface } from './render-look.ts'
@@ -536,12 +538,14 @@ export class WhiteScene {
           : null
       const asset = !art && !picture && item.assetId && !item.placeholder ? catalogued : undefined
       // A LOGO in the other market's version (影石Insta360 ⇄ Insta360): one file for both looks.
+      const parentId = unboxingStoolSource(asset?.id)
+      const source = parentId ? assets.get(parentId) : asset
       const marketUrl =
         asset?.market && asset.market !== market ? (asset.otherMarketGlb?.url ?? null) : null
       // The light white-model copy when there is one (see pnpm catalog:white).
-      const url = marketUrl ?? asset?.whiteGlb?.url ?? asset?.glb?.url ?? null
+      const url = marketUrl ?? source?.whiteGlb?.url ?? source?.glb?.url ?? null
       // The light material copy when there is one (see pnpm catalog:finish).
-      const finishUrl = marketUrl ?? asset?.finishGlb?.url ?? asset?.glb?.url ?? null
+      const finishUrl = marketUrl ?? source?.finishGlb?.url ?? source?.glb?.url ?? null
       const suspension = mount === 'ceiling' ? `:${item.elevation}:${this.space?.height}` : ''
       const baseSignature = custom
         ? `logo:${item.logoText ?? DEFAULT_LOGO_TEXT}:${item.w}:${item.d}:${item.h}:${item.rotation}`
@@ -550,7 +554,7 @@ export class WhiteScene {
           : url
             ? `${url}|${finishUrl}`
             : `box:${item.w}:${item.d}:${item.h}`
-      const signature = `${baseSignature}|${artwork?.fileId ?? ''}|${artwork?.fit ?? ''}|${lightboxProduct ? `${market}:${lightboxProduct}` : ''}`
+      const signature = `${parentId ?? ''}|${baseSignature}|${artwork?.fileId ?? ''}|${artwork?.fit ?? ''}|${lightboxProduct ? `${market}:${lightboxProduct}` : ''}`
       let placed = this.items.get(item.id)
       if (!placed || placed.signature !== signature) {
         if (placed) this.removeItem(item.id)
@@ -564,7 +568,7 @@ export class WhiteScene {
               ? url
               : null,
           finishUrl,
-          finishPrepared: Boolean(asset?.finishGlb),
+          finishPrepared: Boolean(source?.finishGlb),
           finish: null,
           finishState: 'none',
           hit: new THREE.Mesh(HIT_BOX, HIT_MATERIAL),
@@ -1080,7 +1084,7 @@ export class WhiteScene {
     const load = loadModel(url)
       .then(async (model) => {
         if (this.items.get(placed.item.id) !== placed) return
-        const copy = model.clone(true)
+        const copy = unboxingStool(model, placed.item.assetId)
         await this.prepare(copy)
         if (this.items.get(placed.item.id) !== placed) return
         placed.white.add(copy)
@@ -1114,7 +1118,7 @@ export class WhiteScene {
     const load = this.finished(placed.finishUrl, placed.finishPrepared)
       .then((model) => {
         if (this.items.get(placed.item.id) !== placed) return
-        placed.finish = model.clone(true)
+        placed.finish = unboxingStool(model, placed.item.assetId)
         placed.finishState = 'ready'
         placed.group.add(placed.finish)
         this.showLook(placed)

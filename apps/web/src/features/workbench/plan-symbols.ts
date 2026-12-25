@@ -107,6 +107,10 @@ export function renderShapes(shapes: readonly SymbolShape[], prefix = 's'): Reac
 const oldIslandSha = '047f628a1a5028608c8053dc8291472ed6d2c78f66bbc9a8442bebbdd42bae34'
 
 export function planSymbolUrl(asset: Asset | undefined) {
+  if (asset?.id === 'asset-90000616')
+    return new URL('./seating-thumbnails/unboxing-1.svg', import.meta.url).href
+  if (asset?.id === 'asset-90000617')
+    return new URL('./seating-thumbnails/unboxing-2.svg', import.meta.url).href
   if (
     (asset?.id === 'asset-408124' || asset?.id === 'asset-408125') &&
     asset.planSymbol?.sha256 === oldIslandSha
