@@ -10,6 +10,7 @@ export function extractPart(
   key: string,
   contains: (point: THREE.Vector3) => boolean,
   center: boolean,
+  exclude = false,
 ) {
   let cache = pieces.get(source)
   if (!cache) {
@@ -38,7 +39,7 @@ export function extractPart(
       const a = index?.[i] ?? i,
         b = index?.[i + 1] ?? i + 1,
         c = index?.[i + 2] ?? i + 2
-      if (inside[a] && inside[b] && inside[c]) keep.push(a, b, c)
+      if (Boolean(inside[a] && inside[b] && inside[c]) !== exclude) keep.push(a, b, c)
     }
     if (!keep.length) return
     const copy = mesh.clone(false)
