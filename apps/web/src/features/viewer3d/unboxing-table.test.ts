@@ -8,7 +8,7 @@ function block(x: number, y: number, z: number) {
   mesh.position.set(x, y, z)
   return mesh
 }
-const desk = { function: 'unboxing_table' as const }
+const desk = { function: 'unboxing_table' as const, placeholder: false }
 it.each(['asset-1788391', 'asset-666964', 'asset-16469753', 'asset-41277543'])(
   '隐藏原配凳保持原点和同款其他桌不变 %s',
   async (assetId) => {
