@@ -1,4 +1,4 @@
-import { aliasedTable, and, asc, eq, ilike, ne, or } from 'drizzle-orm'
+import { aliasedTable, inArray, and, asc, eq, ilike, ne, or } from 'drizzle-orm'
 import type { SQL } from 'drizzle-orm'
 import { schema } from '@store/database'
 import type { Database } from '@store/database'
@@ -6,6 +6,8 @@ import {
   isCatalogAssetRetired,
   wallArtAsset,
   WALL_ART_ID,
+  unboxingStools,
+  unboxingStoolSource,
   customLogoAsset,
   CUSTOM_LOGO_ID,
 } from '@store/shared'
@@ -144,7 +146,20 @@ export async function listAssets(
   }
   const rows = await selectAssets(db, filters.length ? and(...filters) : undefined)
   const items = rows.map((r) => toAsset(r.asset, r))
-  for (const art of [wallArtAsset(), customLogoAsset()]) {
+  const stools = unboxingStools()
+  const sources = filters.length
+    ? await db
+        .select({ id: assets.id })
+        .from(assets)
+        .where(
+          inArray(
+            assets.id,
+            stools.map((a) => unboxingStoolSource(a.id)!),
+          ),
+        )
+    : items
+  const available = stools.filter((a) => sources.some((r) => r.id === unboxingStoolSource(a.id)))
+  for (const art of [wallArtAsset(), customLogoAsset(), ...available]) {
     if (
       !items.some((a) => a.id === art.id) &&
       (!query.function || query.function === art.function) &&
@@ -166,6 +181,18 @@ export async function getAsset(db: Database, ctx: RequestContext, id: string): P
   const [row] = await selectAssets(db, eq(assets.id, id))
   if (!row && id === WALL_ART_ID) return wallArtAsset()
   if (id === CUSTOM_LOGO_ID) return customLogoAsset()
+  const stool = unboxingStools().find((a) => a.id === id)
+  if (
+    !row &&
+    stool &&
+    (
+      await db
+        .select({ id: assets.id })
+        .from(assets)
+        .where(eq(assets.id, unboxingStoolSource(id)!))
+    ).length
+  )
+    return stool
   if (!row) throw notFound('资产')
   return toAsset(row.asset, row)
 }
@@ -177,6 +204,9 @@ export async function catalogAssets(db: Database): Promise<Map<string, Asset>> {
   const result = new Map(rows.map((r) => [r.asset.id, toAsset(r.asset, r)]))
   if (!result.has(WALL_ART_ID)) result.set(WALL_ART_ID, wallArtAsset())
   result.set(CUSTOM_LOGO_ID, customLogoAsset())
+  for (const stool of unboxingStools())
+    if (result.has(unboxingStoolSource(stool.id)!) && !result.has(stool.id))
+      result.set(stool.id, stool)
   return result
 }
 

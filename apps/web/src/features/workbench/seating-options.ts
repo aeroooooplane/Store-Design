@@ -1,8 +1,8 @@
 import type { SiStyle } from '@store/shared'
 
 const SEATING_ORDER: Record<SiStyle, readonly string[]> = {
-  'SI1.0': ['asset-90000002', 'asset-569180'],
-  'SI2.0': ['asset-90000005', 'asset-15903874'],
+  'SI1.0': ['asset-90000002', 'asset-569180', 'asset-90000616'],
+  'SI2.0': ['asset-90000005', 'asset-15903874', 'asset-90000617'],
 }
 
 export function seatingOrder(id: string, si: SiStyle): number {
