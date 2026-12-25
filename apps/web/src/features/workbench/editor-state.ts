@@ -203,6 +203,7 @@ export type EditorAction =
     }
   /** Height of a wall or ceiling piece above the floor. */
   | { type: 'elevate'; id: string; elevation: number }
+  | { type: 'toggleStools'; id: string }
   | { type: 'setLogoText'; id: string; text: string }
   | {
       type: 'setArtwork'
@@ -940,6 +941,19 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
           return resizeWallArt(item, action.width, action.height, action.at)
         },
         action.group ?? null,
+      )
+    case 'toggleStools':
+      return changeItem(
+        state,
+        action.id,
+        (item) => {
+          if (item.function !== 'unboxing_table' || item.locked || item.placeholder) return item
+          const next = { ...item }
+          if (item.hideStools) delete next.hideStools
+          else next.hideStools = true
+          return next
+        },
+        null,
       )
     case 'setLogoText':
       return changeItem(state, action.id, (item) => changeLogoText(item, action.text), null)

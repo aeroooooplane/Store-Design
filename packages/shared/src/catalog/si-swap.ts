@@ -235,6 +235,7 @@ export function sameLayoutProps(a: Layout, b: Layout): boolean {
     return (
       !!other &&
       other.assetId === item.assetId &&
+      Boolean(other.hideStools) === Boolean(item.hideStools) &&
       other.rotation === item.rotation &&
       Math.abs(other.cx - item.cx) <= 0.001 &&
       Math.abs(other.cz - item.cz) <= 0.001

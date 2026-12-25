@@ -412,7 +412,21 @@ export function CompactProperties(p: ComponentProps<typeof PropertiesPanel>) {
         {!compactPosition && (
           <>
             {field('水平位置', mToMm(item.cx), (v) => move('cx', v))}
-            {field('垂直位置', mToMm(item.cz), (v) => move('cz', v))}
+            {field(
+              '垂直位置',
+              mToMm(item.cz),
+              (v) => move('cz', v),
+              item.function === 'unboxing_table' && !item.placeholder ? (
+                <button
+                  type="button"
+                  disabled={item.locked}
+                  aria-pressed={Boolean(item.hideStools)}
+                  onClick={() => dispatch({ type: 'toggleStools', id: item.id })}
+                >
+                  {item.hideStools ? '显示坐凳' : '隐藏坐凳'}
+                </button>
+              ) : null,
+            )}
           </>
         )}
         {field(
