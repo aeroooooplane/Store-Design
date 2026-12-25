@@ -1,5 +1,6 @@
 import { createElement, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import type { Asset } from '@store/shared'
 import { SYMBOL_MARGIN_M } from './plan-drawing.ts'
 import type { SymbolSize } from './plan-drawing.ts'
 
@@ -100,6 +101,19 @@ export function renderShapes(shapes: readonly SymbolShape[], prefix = 's'): Reac
       ...renderShapes(shape.children, `${prefix}${i}-`),
     ),
   )
+}
+
+// 仅替换 SI1.0 两款共用的旧版图例，后续资源库更新时自动采用新图。
+const oldIslandSha = '047f628a1a5028608c8053dc8291472ed6d2c78f66bbc9a8442bebbdd42bae34'
+
+export function planSymbolUrl(asset: Asset | undefined) {
+  if (
+    (asset?.id === 'asset-408124' || asset?.id === 'asset-408125') &&
+    asset.planSymbol?.sha256 === oldIslandSha
+  ) {
+    return new URL('./si1-island.svg', import.meta.url).href
+  }
+  return asset?.planSymbol?.url
 }
 
 const cache = new Map<string, Promise<PlanSymbol | null>>()
