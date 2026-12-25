@@ -40,8 +40,8 @@ import { finishModel } from './finish-model.ts'
 import { prepareModelTextures } from './prepare-textures.ts'
 import { loadRoomEnvironment } from './room-environment.ts'
 import { createRotateRing, placeRotateRing, rotationOnFloor } from './rotate-ring.ts'
-import { unboxingStoolSource } from '@store/shared'
-import { unboxingStool } from './unboxing-stool.ts'
+import { EDGE_UNBOXING_ID, unboxingStoolSource } from '@store/shared'
+import { tableModel } from './unboxing-table.ts'
 import { loadModel, loadSource } from './model-cache.ts'
 import { disposeRoomMaterials, roomMaterials } from './render-look.ts'
 import type { RoomMaterials, RoomSurface } from './render-look.ts'
@@ -137,6 +137,7 @@ interface PlacedItem {
   deferredWhiteUrl: string | null
   /** The textured model for the material look, loaded the first time that look is used. */
   finishUrl: string | null
+  stoolSource: Asset | undefined
   /** The light material copy (finish.glb), whose two-sided faces are marked already. */
   finishPrepared: boolean
   finish: THREE.Object3D | null
@@ -540,6 +541,10 @@ export class WhiteScene {
       // A LOGO in the other market's version (影石Insta360 ⇄ Insta360): one file for both looks.
       const parentId = unboxingStoolSource(asset?.id)
       const source = parentId ? assets.get(parentId) : asset
+      const stoolSource =
+        asset?.id === EDGE_UNBOXING_ID && !item.hideStools
+          ? assets.get('asset-16469753')
+          : undefined
       const marketUrl =
         asset?.market && asset.market !== market ? (asset.otherMarketGlb?.url ?? null) : null
       // The light white-model copy when there is one (see pnpm catalog:white).
@@ -554,7 +559,7 @@ export class WhiteScene {
           : url
             ? `${url}|${finishUrl}`
             : `box:${item.w}:${item.d}:${item.h}`
-      const signature = `${parentId ?? ''}|${baseSignature}|${artwork?.fileId ?? ''}|${artwork?.fit ?? ''}|${lightboxProduct ? `${market}:${lightboxProduct}` : ''}`
+      const signature = `${item.hideStools ? 'hidden' : ''}|${stoolSource?.whiteGlb?.url ?? ''}|${stoolSource?.finishGlb?.url ?? ''}|${stoolSource?.glb?.url ?? ''}|${parentId ?? ''}|${baseSignature}|${artwork?.fileId ?? ''}|${artwork?.fit ?? ''}|${lightboxProduct ? `${market}:${lightboxProduct}` : ''}`
       let placed = this.items.get(item.id)
       if (!placed || placed.signature !== signature) {
         if (placed) this.removeItem(item.id)
@@ -568,6 +573,7 @@ export class WhiteScene {
               ? url
               : null,
           finishUrl,
+          stoolSource,
           finishPrepared: Boolean(source?.finishGlb),
           finish: null,
           finishState: 'none',
@@ -684,7 +690,9 @@ export class WhiteScene {
       const elevation = itemElevation(item)
       // The model is centred on the whole of it, which may reach beyond the item (a 开箱桌's
       // stools on one side): the hit box and marks keep to the item.
-      const model = modelBox(item, url ? asset : undefined)
+      // GLB 的原点固定，不能跟随配凳的占位范围移动。
+      const { cx, cz, w, d, rotation } = item
+      const model = modelBox({ cx, cz, w, d, rotation }, url ? asset : undefined)
       group.position.set(model.cx, elevation, model.cz)
       // A box already has the footprint at its nearest quarter turn and turns only by the tilt
       // beyond it; a model turns by the whole rotation (legacy: +Z front → −X at 90°).
@@ -1084,7 +1092,11 @@ export class WhiteScene {
     const load = loadModel(url)
       .then(async (model) => {
         if (this.items.get(placed.item.id) !== placed) return
-        const copy = unboxingStool(model, placed.item.assetId)
+        const copy = await tableModel(model, placed.item, async () => {
+          const source = placed.stoolSource
+          const stoolUrl = source?.whiteGlb?.url ?? source?.glb?.url
+          return stoolUrl ? loadModel(stoolUrl) : null
+        })
         await this.prepare(copy)
         if (this.items.get(placed.item.id) !== placed) return
         placed.white.add(copy)
@@ -1116,9 +1128,15 @@ export class WhiteScene {
     if (!placed.finishUrl || placed.finishState !== 'none') return
     placed.finishState = 'loading'
     const load = this.finished(placed.finishUrl, placed.finishPrepared)
-      .then((model) => {
+      .then(async (model) => {
         if (this.items.get(placed.item.id) !== placed) return
-        placed.finish = unboxingStool(model, placed.item.assetId)
+        const finish = await tableModel(model, placed.item, async () => {
+          const source = placed.stoolSource
+          const stoolUrl = source?.finishGlb?.url ?? source?.glb?.url
+          return stoolUrl ? this.finished(stoolUrl, Boolean(source?.finishGlb)) : null
+        })
+        if (this.items.get(placed.item.id) !== placed) return
+        placed.finish = finish
         placed.finishState = 'ready'
         placed.group.add(placed.finish)
         this.showLook(placed)

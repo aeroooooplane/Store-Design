@@ -8,6 +8,7 @@ import {
   WALL_ART_ID,
 } from '../catalog/wall-art.ts'
 import { advertisingScreenName, portraitScreenFootprint } from '../catalog/advertising-screen.ts'
+import { EDGE_UNBOXING_ID, EDGE_STOOL_Z } from '../catalog/attached-stools.ts'
 import { ModelArtworkSchema } from '../catalog/model-artwork.ts'
 import { LightboxProductSchema } from '../catalog/lightbox.ts'
 import {
@@ -107,6 +108,8 @@ export const LayoutItemSchema = z.object({
   scale: z.number().finite().min(MIN_ITEM_SCALE).max(MAX_ITEM_SCALE).optional(),
   /** The editable text of the built-in custom logo. Absent on other catalogue models. */
   logoText: CustomLogoTextSchema.optional(),
+  /** 开箱桌随桌坐凳，未设置时原样显示。 */
+  hideStools: z.boolean().optional(),
   /** Instance-specific screen/lightbox picture; null restores the catalogue picture. */
   artwork: ModelArtworkSchema.nullable().optional(),
   /** Domestic product template; absent keeps legacy catalogue artwork. Uploads take precedence. */
@@ -281,10 +284,16 @@ export function turnOffset(x: number, z: number, rotation: number): [number, num
  * item's footprint unless the catalogue model has a smaller body (see AssetFit.extent).
  */
 export function modelBox(
-  item: Pick<LayoutItem, 'cx' | 'cz' | 'w' | 'd' | 'rotation'>,
+  item: Pick<LayoutItem, 'cx' | 'cz' | 'w' | 'd' | 'rotation'> &
+    Partial<Pick<LayoutItem, 'hideStools' | 'assetId' | 'function'>>,
   asset: Pick<AssetFit, 'extent'> | undefined,
 ): { cx: number; cz: number; w: number; d: number } {
-  const extent = asset?.extent
+  const extent =
+    item.function === 'unboxing_table' && item.hideStools
+      ? null
+      : asset && item.assetId === EDGE_UNBOXING_ID
+        ? { w: 1.8, d: 0.25 + EDGE_STOOL_Z + 0.23, cx: 0, cz: (EDGE_STOOL_Z + 0.23 - 0.25) / 2 }
+        : asset?.extent
   if (!extent) return { cx: item.cx, cz: item.cz, w: item.w, d: item.d }
   const [dx, dz] = turnOffset(extent.cx, extent.cz, item.rotation)
   const size = rotatedFootprint({ footprint: { ...extent, h: 0 } }, item.rotation)
@@ -562,7 +571,12 @@ export function validateLayout(
   if (assets) {
     for (const { item } of footprints) {
       const asset = item.assetId === null ? undefined : assets.get(item.assetId)
-      if (!asset?.extent || item.placeholder) continue
+      if (
+        (!asset?.extent && item.assetId !== EDGE_UNBOXING_ID) ||
+        item.placeholder ||
+        (item.function === 'unboxing_table' && item.hideStools)
+      )
+        continue
       const whole = { ...item, ...modelBox(item, asset) }
       const wholeBox = placedBox(whole)
       const blocked =

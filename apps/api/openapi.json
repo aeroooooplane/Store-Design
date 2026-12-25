@@ -323,6 +323,9 @@
                               "minLength": 1,
                               "maxLength": 40
                             },
+                            "hideStools": {
+                              "type": "boolean"
+                            },
                             "artwork": {
                               "anyOf": [
                                 {
@@ -4186,6 +4189,9 @@
                                           "minLength": 1,
                                           "maxLength": 40
                                         },
+                                        "hideStools": {
+                                          "type": "boolean"
+                                        },
                                         "artwork": {
                                           "anyOf": [
                                             {
@@ -4759,6 +4765,9 @@
                                         "minLength": 1,
                                         "maxLength": 40
                                       },
+                                      "hideStools": {
+                                        "type": "boolean"
+                                      },
                                       "artwork": {
                                         "anyOf": [
                                           {
@@ -5263,6 +5272,9 @@
                                       "type": "string",
                                       "minLength": 1,
                                       "maxLength": 40
+                                    },
+                                    "hideStools": {
+                                      "type": "boolean"
                                     },
                                     "artwork": {
                                       "anyOf": [
@@ -7391,6 +7403,9 @@
                               "minLength": 1,
                               "maxLength": 40
                             },
+                            "hideStools": {
+                              "type": "boolean"
+                            },
                             "artwork": {
                               "anyOf": [
                                 {
@@ -9248,6 +9263,9 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 40
+                                      },
+                                      "hideStools": {
+                                        "type": "boolean"
                                       },
                                       "artwork": {
                                         "anyOf": [
@@ -11277,6 +11295,9 @@
                                     "minLength": 1,
                                     "maxLength": 40
                                   },
+                                  "hideStools": {
+                                    "type": "boolean"
+                                  },
                                   "artwork": {
                                     "anyOf": [
                                       {
@@ -13274,6 +13295,9 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 40
+                                  },
+                                  "hideStools": {
+                                    "type": "boolean"
                                   },
                                   "artwork": {
                                     "anyOf": [
@@ -17662,6 +17686,9 @@
                                         "minLength": 1,
                                         "maxLength": 40
                                       },
+                                      "hideStools": {
+                                        "type": "boolean"
+                                      },
                                       "artwork": {
                                         "anyOf": [
                                           {
@@ -19905,6 +19932,9 @@
                                     "minLength": 1,
                                     "maxLength": 40
                                   },
+                                  "hideStools": {
+                                    "type": "boolean"
+                                  },
                                   "artwork": {
                                     "anyOf": [
                                       {
@@ -21883,6 +21913,9 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 40
+                                  },
+                                  "hideStools": {
+                                    "type": "boolean"
                                   },
                                   "artwork": {
                                     "anyOf": [
@@ -23863,6 +23896,9 @@
                                     "minLength": 1,
                                     "maxLength": 40
                                   },
+                                  "hideStools": {
+                                    "type": "boolean"
+                                  },
                                   "artwork": {
                                     "anyOf": [
                                       {
@@ -24525,6 +24561,9 @@
                                       "type": "string",
                                       "minLength": 1,
                                       "maxLength": 40
+                                    },
+                                    "hideStools": {
+                                      "type": "boolean"
                                     },
                                     "artwork": {
                                       "anyOf": [
@@ -25225,6 +25264,9 @@
                                 "minLength": 1,
                                 "maxLength": 40
                               },
+                              "hideStools": {
+                                "type": "boolean"
+                              },
                               "artwork": {
                                 "anyOf": [
                                   {
@@ -25896,6 +25938,9 @@
                               "minLength": 1,
                               "maxLength": 40
                             },
+                            "hideStools": {
+                              "type": "boolean"
+                            },
                             "artwork": {
                               "anyOf": [
                                 {
@@ -26366,6 +26411,9 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 40
+                              },
+                              "hideStools": {
+                                "type": "boolean"
                               },
                               "artwork": {
                                 "anyOf": [
@@ -26888,6 +26936,9 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 40
+                                  },
+                                  "hideStools": {
+                                    "type": "boolean"
                                   },
                                   "artwork": {
                                     "anyOf": [
@@ -35162,6 +35213,9 @@
                                       "minLength": 1,
                                       "maxLength": 40
                                     },
+                                    "hideStools": {
+                                      "type": "boolean"
+                                    },
                                     "artwork": {
                                       "anyOf": [
                                         {
@@ -36957,6 +37011,9 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 40
+                            },
+                            "hideStools": {
+                              "type": "boolean"
                             },
                             "artwork": {
                               "anyOf": [
@@ -44413,6 +44470,9 @@
                               "minLength": 1,
                               "maxLength": 40
                             },
+                            "hideStools": {
+                              "type": "boolean"
+                            },
                             "artwork": {
                               "anyOf": [
                                 {
@@ -46245,6 +46305,9 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 40
+                                      },
+                                      "hideStools": {
+                                        "type": "boolean"
                                       },
                                       "artwork": {
                                         "anyOf": [

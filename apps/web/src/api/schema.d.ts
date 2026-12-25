@@ -136,6 +136,7 @@ export interface paths {
                                 elevation?: number;
                                 scale?: number;
                                 logoText?: string;
+                                hideStools?: boolean;
                                 artwork?: {
                                     /** Format: uuid */
                                     fileId: string;
@@ -1364,6 +1365,7 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        hideStools?: boolean;
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -1468,6 +1470,7 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        hideStools?: boolean;
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -1565,6 +1568,7 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        hideStools?: boolean;
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -2102,6 +2106,7 @@ export interface paths {
                                 elevation?: number;
                                 scale?: number;
                                 logoText?: string;
+                                hideStools?: boolean;
                                 artwork?: {
                                     /** Format: uuid */
                                     fileId: string;
@@ -2492,6 +2497,7 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        hideStools?: boolean;
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -2957,6 +2963,7 @@ export interface paths {
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
+                                    hideStools?: boolean;
                                     artwork?: {
                                         /** Format: uuid */
                                         fileId: string;
@@ -3411,6 +3418,7 @@ export interface paths {
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
+                                    hideStools?: boolean;
                                     artwork?: {
                                         /** Format: uuid */
                                         fileId: string;
@@ -4393,6 +4401,7 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        hideStools?: boolean;
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -4959,6 +4968,7 @@ export interface paths {
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
+                                    hideStools?: boolean;
                                     artwork?: {
                                         /** Format: uuid */
                                         fileId: string;
@@ -5417,6 +5427,7 @@ export interface paths {
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
+                                    hideStools?: boolean;
                                     artwork?: {
                                         /** Format: uuid */
                                         fileId: string;
@@ -5875,6 +5886,7 @@ export interface paths {
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
+                                    hideStools?: boolean;
                                     artwork?: {
                                         /** Format: uuid */
                                         fileId: string;
@@ -6059,6 +6071,7 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        hideStools?: boolean;
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -6264,6 +6277,7 @@ export interface paths {
                                     elevation?: number;
                                     scale?: number;
                                     logoText?: string;
+                                    hideStools?: boolean;
                                     artwork?: {
                                         /** Format: uuid */
                                         fileId: string;
@@ -6448,6 +6462,7 @@ export interface paths {
                                 elevation?: number;
                                 scale?: number;
                                 logoText?: string;
+                                hideStools?: boolean;
                                 artwork?: {
                                     /** Format: uuid */
                                     fileId: string;
@@ -6542,6 +6557,7 @@ export interface paths {
                                 elevation?: number;
                                 scale?: number;
                                 logoText?: string;
+                                hideStools?: boolean;
                                 artwork?: {
                                     /** Format: uuid */
                                     fileId: string;
@@ -6652,6 +6668,7 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        hideStools?: boolean;
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -9153,6 +9170,7 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        hideStools?: boolean;
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -9563,6 +9581,7 @@ export interface paths {
                                 elevation?: number;
                                 scale?: number;
                                 logoText?: string;
+                                hideStools?: boolean;
                                 artwork?: {
                                     /** Format: uuid */
                                     fileId: string;
@@ -11808,6 +11827,7 @@ export interface paths {
                                 elevation?: number;
                                 scale?: number;
                                 logoText?: string;
+                                hideStools?: boolean;
                                 artwork?: {
                                     /** Format: uuid */
                                     fileId: string;
@@ -12191,6 +12211,7 @@ export interface paths {
                                         elevation?: number;
                                         scale?: number;
                                         logoText?: string;
+                                        hideStools?: boolean;
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;

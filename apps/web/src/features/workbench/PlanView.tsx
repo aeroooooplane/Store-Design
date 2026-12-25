@@ -69,6 +69,7 @@ import {
 import { ItemFunctionIcon } from '../../components/StoreIcons.tsx'
 import type { RadiusMark, TextBox } from './plan-drawing.ts'
 import { placeSpacingLabels, spacingItems, spacingMarks } from './plan-spacing.ts'
+import { attachedStools } from '@store/shared'
 import { planSymbolUrl, renderShapes, usePlanSymbols } from './plan-symbols.ts'
 import type { PlanSymbol } from './plan-symbols.ts'
 import { ceilingModel } from '../viewer3d/ceiling-geometry.ts'
@@ -849,6 +850,23 @@ export function PlanView({
               }
               onPointerLeave={() => setHover(null)}
             >
+              {attachedStools(item).map(({ x, z, w, d }) => (
+                <rect
+                  key={x + ',' + z}
+                  className="plan-attached-stool"
+                  transform={`translate(${item.cx} ${item.cz}) rotate(${item.rotation})`}
+                  x={x - w / 2}
+                  y={z - d / 2}
+                  width={w}
+                  height={d}
+                  rx={0.055}
+                  fill="none"
+                  stroke="#787878"
+                  strokeWidth="0.8"
+                  vectorEffect="non-scaling-stroke"
+                  pointerEvents="none"
+                />
+              ))}
               {drawing && !mounted ? drawing : <g transform={turn}>{drawing ?? block(item)}</g>}
               {!drawing && <g transform={turn}>{frontMarker(item, asset)}</g>}
               <rect
