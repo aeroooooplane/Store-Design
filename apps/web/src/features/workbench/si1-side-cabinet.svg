@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1836mm" height="536mm" viewBox="-18 -18 1836 536">
+  <title>SI1.0 1.8米边桌配件柜（带托盘）</title>
+  <desc>沿用原图的台面、前角和走线槽。三只托盘按 asset-34320268 模型俯视投影绘制，370 × 220 毫米，中心距 600 毫米。</desc>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 0H1800V480Q1800 500 1780 500H20Q0 500 0 480Z" stroke-width="2" />
+    <rect x="200" y="35" width="1400" height="18" rx="9" stroke-width="1.2" />
+    <rect x="115" y="140" width="370" height="220" rx="8" stroke-width="1.2" />
+    <rect x="137" y="171" width="174" height="146" rx="10" stroke-width="1" />
+    <rect x="200" y="230" width="46" height="22" rx="4" stroke-width="1" />
+    <rect x="715" y="140" width="370" height="220" rx="8" stroke-width="1.2" />
+    <rect x="729" y="159" width="230" height="182" rx="10" stroke-width="1" />
+    <rect x="763" y="171" width="165" height="80" rx="6" stroke-width="1" />
+    <rect x="1315" y="140" width="370" height="220" rx="8" stroke-width="1.2" />
+    <rect x="1321" y="148" width="235" height="205" rx="10" stroke-width="1" />
+    <rect x="1570" y="224" width="85" height="63" stroke-width="1" />
+  </g>
+</svg>
