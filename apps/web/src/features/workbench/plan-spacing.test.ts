@@ -28,6 +28,57 @@ const cabinet = item('cabinet', 3, 0.275, 2.4, 0.55)
 const island = item('island', 3, 2, 0.8, 1.8)
 
 describe('spacingMarks', () => {
+  const base = { id: 'wall', kind: 'hollow_partition' as const, cx: 3, cz: 0.1, w: 2, d: 0.2, h: 3 }
+
+  it('measures to the finished face only where the wall base covers the prop', () => {
+    const outside = item('outside', 1, 2, 0.8, 1.8)
+    const marks = spacingMarks(space, [island, outside], { fixtures: [base] })
+    expect(marks.filter((m) => m.angle === -90)).toMatchObject([
+      { label: '900', b: [3, expect.closeTo(0.2, 6)] },
+      { label: '1100', b: [1, expect.closeTo(0, 6)] },
+    ])
+  })
+
+  it('uses the rotated footprint and never looks through a sub-100 mm clearance', () => {
+    const rotated = { ...base, w: 0.2, d: 2, rotation: 90 }
+    expect(labels(spacingMarks(space, [island], { fixtures: [rotated] }))).toEqual([
+      '2600',
+      '2600',
+      '900',
+    ])
+    expect(
+      spacingMarks(space, [island], { fixtures: [base, { ...base, id: 'near', cz: 0.95 }] }).some(
+        (m) => m.angle === -90,
+      ),
+    ).toBe(false)
+  })
+
+  it('measures inside a recessed polygon instead of using its bounding box', () => {
+    const marks = spacingMarks(space, [island], {
+      fixtures: [
+        {
+          ...base,
+          d: 0.4,
+          cz: 0.2,
+          outline: [
+            [-0.5, -0.5],
+            [0.5, -0.5],
+            [0.5, 0.5],
+            [0.3, 0.5],
+            [0.3, 0],
+            [-0.3, 0],
+            [-0.3, 0.5],
+            [-0.5, 0.5],
+          ],
+        },
+      ],
+    })
+    expect(marks.find((m) => m.angle === -90)).toMatchObject({
+      label: '900',
+      b: [3, expect.closeTo(0.2, 6)],
+    })
+  })
+
   it('marks each gap to the nearest prop or wall once, not towards the entrance', () => {
     const marks = spacingMarks(space, [cabinet, island])
     // cabinet ↔ island 550 (once), island ↔ side walls 2600, cabinet ↔ side walls 1800.
