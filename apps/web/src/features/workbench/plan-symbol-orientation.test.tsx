@@ -1,9 +1,10 @@
 import { cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { rectangleSpace } from '@store/shared'
+import { rectangleSpace, rotatedFootprint } from '@store/shared'
 import type { Asset, Layout } from '@store/shared'
 import { PlanView } from './PlanView.tsx'
 import { standaloneSvg } from './plan-export.ts'
+import sideSvg from './si1-side-cabinet.svg?raw'
 import svg from './si1-island.svg?raw'
 import { planSymbolUrl } from './plan-symbols.ts'
 
@@ -150,3 +151,77 @@ it('其他模型即便复用同一图例仍保持原有朝向', async () => {
     ),
   )
 })
+
+const sideCabinet: Asset = {
+  ...asset,
+  id: 'asset-34320268',
+  function: 'side_cabinet',
+  name: '1.8米边桌配件柜（带托盘）',
+  footprint: { w: 0.5, d: 1.8, h: 1.214 },
+  front: '+X',
+  planSymbol: {
+    ...asset.planSymbol!,
+    url: '/side-cabinet.svg',
+    sha256: 'e18892db72d1472e3f7a23da01443bb07961199dd82ae7aa14a4902b761a9fed',
+  },
+}
+
+it('只补齐 SI1.0 带托盘配件边柜的旧图例，保留其他款和新版资源', () => {
+  const original = sideCabinet.planSymbol!
+  expect(planSymbolUrl(sideCabinet)).toBeTruthy()
+  expect(planSymbolUrl(sideCabinet)).not.toBe(original.url)
+  for (const id of ['asset-90000610', 'asset-752992', 'asset-33660153']) {
+    expect(planSymbolUrl({ ...sideCabinet, id })).toBe(original.url)
+  }
+  expect(
+    planSymbolUrl({ ...sideCabinet, planSymbol: { ...original, sha256: '1'.repeat(64) } }),
+  ).toBe(original.url)
+})
+
+it.each([0, 90, 180, 270, 35])(
+  '配件边柜转动 %s 度后平面与导出保留三只托盘和后侧走线槽',
+  async (rotation) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(sideSvg)),
+    )
+    const layout: Layout = {
+      schemaVersion: 3,
+      planning: null,
+      items: [
+        {
+          id: 'side',
+          assetId: sideCabinet.id,
+          function: sideCabinet.function,
+          name: sideCabinet.name,
+          cx: 3,
+          cz: 2,
+          rotation,
+          ...rotatedFootprint(sideCabinet, rotation),
+          locked: false,
+          placeholder: false,
+        },
+      ],
+    }
+    const { container } = render(
+      <PlanView
+        space={rectangleSpace(8, 6, 3)}
+        layout={layout}
+        assets={new Map([[sideCabinet.id, sideCabinet]])}
+        title="平面"
+      />,
+    )
+    await waitFor(() => expect(container.querySelector('.plan-symbol')).toBeTruthy())
+    const output = standaloneSvg(container.querySelector('svg')!, 4000)
+    const exported = new DOMParser().parseFromString(output, 'text/html')
+    for (const view of [container, exported]) {
+      const symbol = view.querySelector('rect[width="1400"][height="18"]')!.closest('g[transform]')!
+      expect(symbol.getAttribute('transform')).toBe(
+        `translate(3 2) rotate(${rotation - 90}) scale(0.001) translate(-900 -250)`,
+      )
+      expect(symbol.querySelector('rect[x="200"][y="35"][width="1400"][height="18"]')).toBeTruthy()
+      const trays = symbol.querySelectorAll('rect[y="140"][width="370"][height="220"]')
+      expect(Array.from(trays, (r) => r.getAttribute('x'))).toEqual(['115', '715', '1315'])
+    }
+  },
+)

@@ -106,7 +106,12 @@ export function renderShapes(shapes: readonly SymbolShape[], prefix = 's'): Reac
 // 仅替换 SI1.0 两款共用的旧版图例，后续资源库更新时自动采用新图。
 const oldIslandSha = '047f628a1a5028608c8053dc8291472ed6d2c78f66bbc9a8442bebbdd42bae34'
 
+// SI1.0 旧版配件边柜俯视图漏画三只托盘。新版目录图例仍按原绑定加载。
+const oldSideCabinetSha = 'e18892db72d1472e3f7a23da01443bb07961199dd82ae7aa14a4902b761a9fed'
+
 export function planSymbolUrl(asset: Asset | undefined) {
+  if (asset?.id === 'asset-34320268' && asset.planSymbol?.sha256 === oldSideCabinetSha)
+    return new URL('./si1-side-cabinet.svg', import.meta.url).href
   if (asset?.id === 'asset-90000616')
     return new URL('./seating-thumbnails/unboxing-1.svg', import.meta.url).href
   if (asset?.id === 'asset-90000617')
