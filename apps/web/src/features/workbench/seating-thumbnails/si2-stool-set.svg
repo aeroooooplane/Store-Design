@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1337mm" height="1136mm" viewBox="-18 -18 1337 1136">
+  <title>SI2.0 字母凳组合</title>
+  <desc>按 asset-15903874 的四张凳子俯视投影绘制，整组 1301 × 1100 毫米。侧缝沿用单凳图纸。</desc>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+    <rect x="0" y="0" width="451" height="451" />
+    <rect x="850" y="0" width="451" height="451" />
+    <rect x="0" y="649" width="451" height="451" />
+    <rect x="850" y="649" width="451" height="451" />
+    <path d="M9 0V451 M442 0V451 M859 0V451 M1292 0V451 M9 649V1100 M442 649V1100 M859 649V1100 M1292 649V1100" stroke-width="1.2" />
+  </g>
+</svg>

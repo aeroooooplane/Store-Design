@@ -109,7 +109,12 @@ const oldIslandSha = '047f628a1a5028608c8053dc8291472ed6d2c78f66bbc9a8442bebbdd4
 // SI1.0 旧版配件边柜俯视图漏画三只托盘。新版目录图例仍按原绑定加载。
 const oldSideCabinetSha = 'e18892db72d1472e3f7a23da01443bb07961199dd82ae7aa14a4902b761a9fed'
 
+// SI2.0 字母凳组合的旧图只画了一张。目录更换图例后自动使用新版。
+const oldStoolSetSha = '5672b744b9ab37a6b8da61e5762c56ba053077fb80c24490857f0e92ef4dd4d4'
+
 export function planSymbolUrl(asset: Asset | undefined) {
+  if (asset?.id === 'asset-15903874' && asset.planSymbol?.sha256 === oldStoolSetSha)
+    return new URL('./seating-thumbnails/si2-stool-set.svg', import.meta.url).href
   if (asset?.id === 'asset-34320268' && asset.planSymbol?.sha256 === oldSideCabinetSha)
     return new URL('./si1-side-cabinet.svg', import.meta.url).href
   if (asset?.id === 'asset-90000616')
