@@ -630,7 +630,9 @@ export function PlanView({
           : Math.max(planItemName(item, assets, market).length, 7) * fontSize * 0.25,
         halfH: numbers ? fontSize * 0.65 : fontSize * 0.9,
       }))
-    const marks = spacingMarks(space, spacingItems(layout.items, assets))
+    const marks = spacingMarks(space, spacingItems(layout.items, assets), {
+      fixtures: layout.fixtures ?? [],
+    })
     return placeSpacingLabels(marks, fontSize * 0.8, blocked)
   }, [spacing, compact, layout, assets, space, numbers, fontSize, market])
 

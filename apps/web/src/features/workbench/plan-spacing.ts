@@ -1,5 +1,12 @@
-import { distanceToSegment, edges, itemMount, mToMm, openingPieces } from '@store/shared'
-import type { Asset, LayoutItem, Point, Space } from '@store/shared'
+import {
+  distanceToSegment,
+  edges,
+  fixtureOutline,
+  itemMount,
+  mToMm,
+  openingPieces,
+} from '@store/shared'
+import type { Asset, Fixture, LayoutItem, Point, Space } from '@store/shared'
 import { boxesOverlap, textBox } from './plan-drawing.ts'
 import type { TextBox } from './plan-drawing.ts'
 
@@ -20,6 +27,7 @@ const EPS = 1e-6
 const ON_OPENING_M = 0.02
 
 export interface SpacingOptions {
+  fixtures?: readonly Fixture[]
   min?: number
   max?: number
 }
@@ -68,6 +76,7 @@ interface Segment {
   q: Point
   /** The prop it belongs to, or null for walls and obstacles. */
   itemId: string | null
+  boundary?: boolean
 }
 
 const corners = (item: Pick<LayoutItem, 'cx' | 'cz' | 'w' | 'd'>): Point[] => {
@@ -139,7 +148,10 @@ export function spacingMarks(
   const min = options.min ?? SPACING_MIN_M
   const max = options.max ?? SPACING_MAX_M
   const walls: Segment[] = [
-    ...edges(space.boundary).map(([p, q]) => ({ p, q, itemId: null })),
+    ...(options.fixtures ?? []).flatMap((fixture) =>
+      edges(fixtureOutline(fixture)).map(([p, q]) => ({ p, q, itemId: null })),
+    ),
+    ...edges(space.boundary).map(([p, q]) => ({ p, q, itemId: null, boundary: true })),
     ...space.obstacles.flatMap((o) => edges(o.polygon).map(([p, q]) => ({ p, q, itemId: null }))),
   ]
   const openings = [...space.entrances, ...space.openEdges].flatMap<{ a: Point; b: Point }>(
@@ -162,16 +174,16 @@ export function spacingMarks(
       const u0 = Math.max(...uv.map(([u]) => u))
       const v0 = Math.min(...uv.map(([, v]) => v))
       const v1 = Math.max(...uv.map(([, v]) => v))
-      let best: { dist: number; v: number; itemId: string | null } | null = null
+      let best: { dist: number; v: number; segment: Segment } | null = null
       for (const seg of others) {
         const h = hit(seg, dir, u0, v0, v1)
-        if (h && (!best || h.dist < best.dist - EPS)) best = { ...h, itemId: seg.itemId }
+        if (h && (!best || h.dist < best.dist - EPS)) best = { ...h, segment: seg }
       }
       if (!best || best.dist < min - EPS || best.dist > max + EPS) continue
       const b = dir.fromUV(u0 + best.dist, best.v)
-      if (best.itemId === null && onOpening(b)) continue
-      if (best.itemId !== null) {
-        const key = [item.id, best.itemId].sort().join('|') + dir.along
+      if (best.segment.boundary && onOpening(b)) continue
+      if (best.segment.itemId !== null) {
+        const key = [item.id, best.segment.itemId].sort().join('|') + dir.along
         if (seen.has(key)) continue
         seen.add(key)
       }
