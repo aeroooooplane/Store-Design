@@ -440,7 +440,7 @@ function changeFixture(
   const moved = changedGeometry
     ? followFixtureOutline(state.layout.items, before, after)
     : state.layout.items
-  const faces = attached ? baseLedFaces(after) : []
+  const faces = attached ? baseLedFaces(after, 0, state.layout) : []
   const items = moved.map((item, i) => {
     const original = state.layout.items[i]!
     const led = original.led
@@ -707,9 +707,12 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
           if (item.led) {
             const l = item.led
             if (!action.snapTo || l.left) return item
-            const face = ledFaces(action.snapTo, state.layout.fixtures ?? []).find(
-              (f) => f.host === l.host && f.face === l.face,
-            )
+            const face = ledFaces(
+              action.snapTo,
+              state.layout.fixtures ?? [],
+              undefined,
+              state.layout,
+            ).find((f) => f.host === l.host && f.face === l.face)
             if (!face) return item
             const at = ledAt(face, [action.cx, action.cz]).at
             return (

@@ -143,7 +143,52 @@ function withCorners(runs: LedFace[]) {
   }
   return result
 }
-export function baseLedFaces(f: Fixture, index = 0) {
+// Older projects have no door collection. A passage interrupts both sides of a wall base.
+type DoorOpening = {
+  fixtureId: string | null
+  edge: number
+  offset: number
+  width: number
+  kind?: string
+}
+function openings(layout?: object): readonly DoorOpening[] {
+  return (layout as { doors?: DoorOpening[] } | undefined)?.doors ?? []
+}
+function splitAtDoors(face: LedFace, runs: LedFace[], doors: readonly DoorOpening[]) {
+  let spans: (readonly [number, number])[] = [[0, face.length]]
+  for (const door of doors) {
+    if (door.fixtureId !== face.host) continue
+    const source = runs.find((r) => r.face === 'f' + door.edge)
+    if (!source || (source !== face && door.kind === 'access')) continue
+    const a = source.at(door.offset),
+      b = source.at(door.offset + door.width)
+    const x = ledAt(face, a),
+      y = ledAt(face, b)
+    if (source !== face && dot(x.normal, norm(a, b)) > -0.999) continue
+    const lo = Math.min(x.at, y.at),
+      hi = Math.max(x.at, y.at)
+    if (hi - lo < eps) continue
+    spans = spans
+      .flatMap(([s, e]) =>
+        hi <= s || lo >= e
+          ? [[s, e] as const]
+          : [[s, Math.min(lo, e)] as const, [Math.max(hi, s), e] as const],
+      )
+      .filter(([s, e]) => e - s >= 0.16 - eps)
+  }
+  return spans.map(([s, e], i) =>
+    s === 0 && e === face.length
+      ? face
+      : {
+          ...face,
+          face: face.face + 's' + i,
+          name: face.name + ' · 段 ' + (i + 1),
+          length: e - s,
+          at: (u: number) => face.at(u + s),
+        },
+  )
+}
+export function baseLedFaces(f: Fixture, index = 0, layout?: object) {
   const p = fixtureOutline(f),
     name = '基层 ' + (index + 1)
   const arc = curved(p, f.id, name, f.h)
@@ -152,22 +197,41 @@ export function baseLedFaces(f: Fixture, index = 0) {
     ...run(f.id, 'f' + i, name + ' · 面 ' + (i + 1), f.h, a, b, outward),
     outline: p,
   }))
-  return withCorners(runs)
+  return withCorners(runs.flatMap((r) => splitAtDoors(r, runs, openings(layout))))
 }
 export function ledFaces(
   space: Space,
   fixtures: readonly Fixture[],
   shop: ShopType = space.shopType ?? 'side_hall',
+  layout?: object,
 ) {
   const glazing = (space as Space & { glassEdges?: Space['openEdges'] }).glassEdges
-  const solid = glazing?.length ? { ...space, openEdges: [...space.openEdges, ...glazing] } : space
+  const doors = openings(layout)
+  const wallEdges = fixtureOutlineFaces(space.boundary)
+  const cuts = doors.flatMap((d) => {
+    if (d.fixtureId !== null) return []
+    const edge = wallEdges.find((e) => e.index === d.edge)
+    if (!edge) return []
+    const { a, b, outward } = edge
+    const line = run(null, '', '', space.height, a, b, [-outward[0], -outward[1]])
+    return [
+      {
+        a: [...line.at(d.offset)] as [number, number],
+        b: [...line.at(d.offset + d.width)] as [number, number],
+      },
+    ]
+  })
+  const solid =
+    glazing?.length || cuts.length
+      ? { ...space, openEdges: [...space.openEdges, ...(glazing ?? []), ...cuts] }
+      : space
   return [
     ...withCorners(
       wallSegments(solid, shop).map(({ a, b, outward }, i) =>
         run(null, 'w' + i, '原墙 ' + (i + 1), space.height, a, b, [-outward[0], -outward[1]]),
       ),
     ),
-    ...fixtures.flatMap(baseLedFaces),
+    ...fixtures.flatMap((f, i) => baseLedFaces(f, i, layout)),
   ]
 }
 export const moduleSize = (horizontal: boolean) =>

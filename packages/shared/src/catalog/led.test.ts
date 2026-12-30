@@ -78,3 +78,33 @@ describe('内嵌 LED 屏', () => {
     }
   })
 })
+it('玻璃中段、完整玻璃和门洞不能铺屏，保留两侧实墙', () => {
+  const solid = makeLed(wall, 'whole')!
+  for (const length of [3, 5]) {
+    const glass = { ...space, glassEdges: [{ a: [(5 - length) / 2, 0], b: [(5 + length) / 2, 0] }] }
+    const spans = ledFaces(glass, [])
+    expect(pickLed(spans, 'center', { point: [2.5, 0] })).toBeNull()
+    expect(ledMatches(solid, spans)).toBe(false)
+    if (length === 3)
+      for (const x of [0.5, 4.5]) {
+        const next = pickLed(spans, 'side', { point: [x, 0] })!
+        expect(ledWidth(next.led!)).toBeCloseTo(0.96)
+        expect(ledMatches(next, spans)).toBe(true)
+      }
+  }
+  const doors = [{ fixtureId: null, edge: 0, offset: 2, width: 1 }]
+  const runs = ledFaces(space, [], undefined, { doors })
+  expect(pickLed(runs, 'center', { point: [2.5, 0] })).toBeNull()
+  expect(ledMatches(solid, runs)).toBe(false)
+  expect(pickLed(runs, 'side', { point: [0.5, 0] })!.w).toBeCloseTo(1.92)
+})
+it('基层门洞两侧都避让，不能从另一面跨门', () => {
+  const doors = [{ fixtureId: fixture.id, edge: 0, offset: 1, width: 1 }]
+  const runs = ledFaces(space, [fixture], undefined, { doors })
+  for (const z of [1.9, 2.1]) {
+    expect(pickLed(runs, 'center', { point: [2, z], fixtureId: fixture.id })).toBeNull()
+    const item = pickLed(runs, 'side', { point: [1, z], fixtureId: fixture.id })!
+    expect(item.w).toBeCloseTo(0.96)
+    expect(ledMatches(item, runs)).toBe(true)
+  }
+})

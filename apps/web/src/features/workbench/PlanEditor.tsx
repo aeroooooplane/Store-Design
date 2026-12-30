@@ -448,7 +448,7 @@ export function PlanEditor({
         click &&
         !full &&
         pickLed(
-          ledFaces(space, state.layout.fixtures ?? [], shopType),
+          ledFaces(space, state.layout.fixtures ?? [], shopType, state.layout),
           nextItemId(state.layout, 'screen'),
           click,
           placement.item,

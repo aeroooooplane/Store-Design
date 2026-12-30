@@ -507,7 +507,7 @@ export function validateLayout(
   }))
 
   const surfaces = layout.items.some((item) => item.led)
-    ? ledFaces(space, layout.fixtures ?? [])
+    ? ledFaces(space, layout.fixtures ?? [], undefined, layout)
     : []
   for (const { item, box } of footprints) {
     if (item.led) {

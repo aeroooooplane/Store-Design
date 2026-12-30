@@ -101,7 +101,7 @@ export function LedPanel({
   const [error, setError] = useState(''),
     [drag, setDrag] = useState<[RectPoint, RectPoint] | null>(null),
     [upload, setUpload] = useState(false)
-  const faces = ledFaces(space, layout.fixtures ?? [], shopType),
+  const faces = ledFaces(space, layout.fixtures ?? [], shopType, layout),
     l = item.led!
   const face = faces.find((f) => f.host === l.host && f.face === l.face)
   const [w, h] = moduleSize(l.horizontal),
