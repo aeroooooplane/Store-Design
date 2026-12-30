@@ -15,6 +15,8 @@
 
 ## 本机开发
 
+所有功能遵守[全站辅助说明规范](docs/design-system.md#全站辅助说明)。禁止常驻小字注释。必要的操作说明仅在悬停、键盘聚焦或触屏长按时通过控件上方的浮窗显示。
+
 **环境**：Node.js 24 及以上。pnpm 通过 Node 自带的 corepack 提供，首次执行一次 `corepack enable pnpm`（无管理员权限时用 `corepack enable --install-directory "$env:APPDATA\npm" pnpm`）。
 
 ```powershell
