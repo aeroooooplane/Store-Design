@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { rectangleSpace, LayoutSchema, validateLayout, itemsCollide } from '../index.ts'
+import {
+  rectangleSpace,
+  LayoutSchema,
+  validateLayout,
+  itemsCollide,
+  sameLayoutProps,
+} from '../index.ts'
 import { makeLed, ledFaces, baseLedFaces, ledWidth, ledMatches, pickLed } from './led.ts'
 import type { Fixture } from '../schemas/layout.ts'
 const space = rectangleSpace(5, 4, 3.2)
@@ -97,6 +103,14 @@ it('玻璃中段、完整玻璃和门洞不能铺屏，保留两侧实墙', () =
   expect(pickLed(runs, 'center', { point: [2.5, 0] })).toBeNull()
   expect(ledMatches(solid, runs)).toBe(false)
   expect(pickLed(runs, 'side', { point: [0.5, 0] })!.w).toBeCloseTo(1.92)
+})
+it('切换 SI 时区分同位置的不同屏幕设置', () => {
+  const item = makeLed(wall, 'one')!
+  const layout = LayoutSchema.parse({ schemaVersion: 3, items: [item] })
+  expect(
+    sameLayoutProps(layout, { ...layout, items: [makeLed(wall, 'one', { horizontal: true })!] }),
+  ).toBe(false)
+  expect(sameLayoutProps(layout, LayoutSchema.parse(JSON.parse(JSON.stringify(layout))))).toBe(true)
 })
 it('门铰侧留出门扇开启包络，另一侧保留整列', () => {
   const doors = [

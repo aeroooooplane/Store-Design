@@ -159,8 +159,10 @@ function openings(layout?: object): readonly DoorOpening[] {
 // The hinge side must also clear the leaf and handle swept by the door.
 function jamb(d: DoorOpening, length: number) {
   const margin = d.kind === 'access' ? 0.004 : 0.055
-  const left = d.leaves === 2 || d.hinge === 'left' ? margin : 0
-  const right = d.leaves === 2 || d.hinge === 'right' ? margin : 0
+  // A single leaf sweeps slightly beyond the free jamb, including the 3° chord envelope.
+  const free = d.hinge ? Math.hypot(d.width, margin) / Math.cos(Math.PI / 120) - d.width + 0.001 : 0
+  const left = d.leaves === 2 || d.hinge === 'left' ? margin : free
+  const right = d.leaves === 2 || d.hinge === 'right' ? margin : free
   return [Math.max(0, d.offset - left), Math.min(length, d.offset + d.width + right)] as const
 }
 function splitAtDoors(face: LedFace, runs: LedFace[], doors: readonly DoorOpening[]) {
