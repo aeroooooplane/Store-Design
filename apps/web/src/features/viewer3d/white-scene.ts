@@ -56,6 +56,7 @@ import { disposeGeometry, disposeTree, placeholderBox, surface, toVec3 } from '.
 import { signFaces, wallPicture } from './wall-picture.ts'
 import { displayPanelBody } from './display-panel-body.ts'
 import { modelArtworkFace } from './model-artwork.ts'
+import { ledMesh } from './led-mesh.ts'
 import { ScreenLoops } from './screen-loops.ts'
 import { screenArtwork } from './screen-artwork.ts'
 import { boundaryWallMesh } from './boundary-wall.ts'
@@ -552,13 +553,15 @@ export class WhiteScene {
       // The light material copy when there is one (see pnpm catalog:finish).
       const finishUrl = marketUrl ?? source?.finishGlb?.url ?? source?.glb?.url ?? null
       const suspension = mount === 'ceiling' ? `:${item.elevation}:${this.space?.height}` : ''
-      const baseSignature = custom
-        ? `logo:${item.logoText ?? DEFAULT_LOGO_TEXT}:${item.w}:${item.d}:${item.h}:${item.rotation}`
-        : picture
-          ? `picture:${picture.url}:${picture.front}:${picture.screenModelUrl}:${item.w}:${item.d}:${item.h}:${item.rotation}:${mount}${suspension}`
-          : url
-            ? `${url}|${finishUrl}`
-            : `box:${item.w}:${item.d}:${item.h}`
+      const baseSignature = item.led
+        ? JSON.stringify([item.led, item.h, item.cx, item.cz])
+        : custom
+          ? `logo:${item.logoText ?? DEFAULT_LOGO_TEXT}:${item.w}:${item.d}:${item.h}:${item.rotation}`
+          : picture
+            ? `picture:${picture.url}:${picture.front}:${picture.screenModelUrl}:${item.w}:${item.d}:${item.h}:${item.rotation}:${mount}${suspension}`
+            : url
+              ? `${url}|${finishUrl}`
+              : `box:${item.w}:${item.d}:${item.h}`
       const signature = `${item.hideStools ? 'hidden' : ''}|${stoolSource?.whiteGlb?.url ?? ''}|${stoolSource?.finishGlb?.url ?? ''}|${stoolSource?.glb?.url ?? ''}|${parentId ?? ''}|${baseSignature}|${artwork?.fileId ?? ''}|${artwork?.fit ?? ''}|${lightboxProduct ? `${market}:${lightboxProduct}` : ''}`
       let placed = this.items.get(item.id)
       if (!placed || placed.signature !== signature) {
@@ -587,7 +590,26 @@ export class WhiteScene {
         placed.group.add(placed.white)
         this.props.add(placed.group)
         this.items.set(item.id, placed)
-        if (custom) {
+        if (item.led) {
+          const led = ledMesh(item, this.screenLoops)
+          placed.hit.geometry = led.base.geometry
+          placed.white.add(led.base)
+          placed.releaseArtwork = led.dispose
+          if (led.loaded) {
+            const target = placed
+            const load = led.loaded
+              .catch(() => {
+                if (this.items.get(item.id) === target) this.failed.add(item.id)
+              })
+              .finally(() => {
+                this.pending.delete(load)
+                this.emitStatus()
+                this.sceneChanged()
+              })
+            this.pending.add(load)
+            this.emitStatus()
+          }
+        } else if (custom) {
           const target = placed
           const load = customLogoMesh(item)
             .then((mesh) => {
@@ -702,6 +724,12 @@ export class WhiteScene {
       group.scale.setScalar(url ? (item.scale ?? 1) : 1)
       // The footprint is already at its nearest quarter turn (w × d on the plan): a box turns
       // only by the tilt beyond it.
+      if (item.led) {
+        placed.hit.scale.setScalar(1)
+        placed.hit.rotation.set(0, 0, 0)
+        placed.hit.position.copy(group.position)
+        continue
+      }
       placed.hit.scale.set(item.w, item.h, item.d)
       placed.hit.rotation.y = (-itemTilt(item) * Math.PI) / 180
       placed.hit.position.set(item.cx, elevation + item.h / 2, item.cz)

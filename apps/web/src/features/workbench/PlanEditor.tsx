@@ -52,6 +52,9 @@ import type { SiSwitch } from './si-switch.ts'
 import { WorkbenchLayout } from './WorkbenchLayout.tsx'
 import { useViewMemory } from './view-memory.ts'
 import type { Market, Stage } from '@store/shared'
+import { pickLed, ledFaces, MAX_LAYOUT_ITEMS } from '@store/shared'
+import { nextItemId } from './editor-state.ts'
+import { LedPanel } from './led/LedPanel.tsx'
 import { ModelPicker } from './ModelPicker.tsx'
 import {
   catalogItem,
@@ -431,12 +434,36 @@ export function PlanEditor({
   }
 
   const placementAsset = placement?.item.assetId ? assetMap.get(placement.item.assetId) : undefined
-  const placementOnWall = placement && needsWallPlacement(placement.item, placementAsset)
+  const placementOnWall =
+    placement &&
+    (placement.item.id === 'led-pending' || needsWallPlacement(placement.item, placementAsset))
   const placementOnFacade =
     placementOnWall && space.facade && placement?.item.function === 'signage'
 
   function placeModel(click: ModelPlacementClick | null) {
     if (!placement) return
+    if (placement.item.id === 'led-pending' || placement.item.led) {
+      const full = state.layout.items.length >= MAX_LAYOUT_ITEMS
+      const item =
+        click &&
+        !full &&
+        pickLed(
+          ledFaces(space, state.layout.fixtures ?? [], shopType),
+          nextItemId(state.layout, 'screen'),
+          click,
+          placement.item,
+        )
+      if (!item) {
+        setPlacement({
+          item: placement.item,
+          error: full ? '已达到道具数量上限' : '请选择可内嵌 100 mm 的实墙或墙面基层。',
+        })
+        return
+      }
+      dispatch({ type: 'putLed', item })
+      setPlacement(null)
+      return
+    }
     const error = placementOnWall
       ? placementOnFacade
         ? '请选择能放下该 LOGO 的门头、墙面或空心隔板。'
@@ -562,6 +589,23 @@ export function PlanEditor({
             siStyle={siStyle}
             market={market}
             onPick={addAsset}
+            onLed={() =>
+              preparePlacement({
+                id: 'led-pending',
+                name: 'LED 屏',
+                function: 'screen',
+                assetId: null,
+                mount: 'embedded',
+                w: 2.24,
+                h: 1.28,
+                d: 0.1,
+                cx: 0,
+                cz: 0,
+                rotation: 0,
+                locked: false,
+                placeholder: false,
+              })
+            }
             isPointPlaced={() => true}
             pendingAssetId={placement?.item.assetId}
           />
@@ -687,7 +731,7 @@ export function PlanEditor({
                 <p className="hint" role="status">
                   {placement.error ??
                     (placementOnWall
-                      ? `点击墙面、空心隔板${placementOnFacade ? '或门头' : ''}放置「${placement.item.name}」。`
+                      ? `点击墙面、墙面基层${placementOnFacade ? '或门头' : ''}放置「${placement.item.name}」。`
                       : `在画布上点击放置「${placement.item.name}」。`)}
                 </p>
                 <button type="button" onClick={() => setPlacement(null)}>
@@ -961,20 +1005,33 @@ export function PlanEditor({
               }}
             />
           )}
-          {!hardscape?.selected && !selectedFixture && canEditModels && (
-            <PropertiesPanel
-              layout={state.layout}
-              projectId={projectId}
-              market={market}
-              selected={selected}
-              assetMap={assetMap}
-              space={space}
-              dispatch={dispatch}
-              onRotate={rotateSelected}
-              onDuplicate={duplicateFurniture}
-              copiedFurnitureName={copiedFurniture?.name}
-            />
-          )}
+          {!hardscape?.selected &&
+            !selectedFixture &&
+            canEditModels &&
+            (selected?.led ? (
+              <LedPanel
+                key={selected.id}
+                item={selected}
+                space={space}
+                shopType={shopType}
+                layout={state.layout}
+                projectId={projectId}
+                dispatch={dispatch}
+              />
+            ) : (
+              <PropertiesPanel
+                layout={state.layout}
+                projectId={projectId}
+                market={market}
+                selected={selected}
+                assetMap={assetMap}
+                space={space}
+                dispatch={dispatch}
+                onRotate={rotateSelected}
+                onDuplicate={duplicateFurniture}
+                copiedFurnitureName={copiedFurniture?.name}
+              />
+            ))}
 
           <IssuesPanel issues={issues} errorCount={errors.length} />
         </>

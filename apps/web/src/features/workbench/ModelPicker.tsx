@@ -167,6 +167,7 @@ const size = (a: Asset) =>
 const thumbnailUrl = (url: string) => `${url}${url.includes('?') ? '&' : '?'}w=160`
 
 interface ModelPickerProps {
+  onLed?: () => void
   assets: readonly Asset[]
   siStyle: SiStyle
   market?: Market | undefined
@@ -181,14 +182,18 @@ export function ModelPicker({
   siStyle,
   market = 'domestic',
   onPick,
+  onLed,
   isPointPlaced,
   pendingAssetId,
 }: ModelPickerProps) {
   const [search, setSearch] = useState('')
   const [lastPicked, setLastPicked] = useState<string | null>(null)
   const query = useDeferredValue(search.trim().toLowerCase())
+  const showLed = !!onLed && 'led 屏 led屏 模组屏'.includes(query)
   const sections = useMemo(() => {
     const all = pickableSections(assets, siStyle, market)
+    if (showLed && !all.some((s) => s.key === 'screen'))
+      all.push({ key: 'screen', label: '屏幕', fn: 'screen', assets: [] })
     if (!query) return all
     const originalNames = new Map(assets.map((a) => [a.id, a.name]))
     return all
@@ -200,8 +205,8 @@ export function ModelPicker({
             .includes(query),
         ),
       }))
-      .filter((s) => s.assets.length > 0)
-  }, [assets, siStyle, market, query])
+      .filter((s) => s.assets.length > 0 || (showLed && s.key === 'screen'))
+  }, [assets, siStyle, market, query, showLed])
   const listRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState<string | null>(null)
   const current =
@@ -298,7 +303,7 @@ export function ModelPicker({
       <div className="model-jump" role="toolbar" aria-label="按类别跳到">
         {SECTIONS.map(({ key, fn, label }) => {
           const section = sections.find((s) => s.key === key)
-          const count = section?.assets.length ?? 0
+          const count = (section?.assets.length ?? 0) + Number(showLed && key === 'screen')
           return (
             <button
               key={key}
@@ -328,9 +333,30 @@ export function ModelPicker({
                   size={15}
                 />
                 {section.label}
-                <em>{section.assets.length}</em>
+                <em>{section.assets.length + Number(showLed && section.key === 'screen')}</em>
               </h5>
               <ul>
+                {showLed && section.key === 'screen' && (
+                  <li>
+                    <button
+                      type="button"
+                      className="model-row"
+                      aria-label="添加 LED 屏"
+                      onClick={onLed}
+                    >
+                      <svg width="64" height="46" viewBox="0 0 64 46" aria-hidden="true">
+                        <rect x="3" y="6" width="58" height="34" fill="#26334a" rx="2" />
+                        <path fill="#61b5ec" d="M5 38L23 17L38 34L46 22L59 38Z" />
+                        <circle cx="43" cy="15" r="4" fill="#ffe05e" />
+                        <path stroke="#fff" opacity=".38" d="M18 6V40M32 6V40M46 6V40M3 23H61" />
+                      </svg>
+                      <span className="model-row-text">
+                        <span className="model-row-name">LED 屏</span>
+                        <span className="hint">160 × 320 mm 模组</span>
+                      </span>
+                    </button>
+                  </li>
+                )}
                 {section.assets.map((asset) => {
                   const image = asset.productImage ?? asset.preview
                   const propThumbnail = OTHER_THUMBNAILS[asset.id]

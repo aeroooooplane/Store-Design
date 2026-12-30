@@ -4,7 +4,7 @@ import type { FrontAxis, ModelArtwork } from '@store/shared'
 import { apiHref } from '../../api/deployment.ts'
 
 const images = new Map<string, { refs: number; ready: Promise<THREE.Texture> }>()
-function acquire(fileId: string) {
+export function acquireArtwork(fileId: string) {
   let record = images.get(fileId)
   if (!record) {
     const ready = new THREE.TextureLoader()
@@ -83,7 +83,7 @@ export function modelArtworkFace(
     depth = bounds.depth + 0.003
   group.position.set(fz * x + fx * depth, (bounds.minY + bounds.maxY) / 2, -fx * x + fz * depth)
   group.rotation.y = Math.atan2(fx, fz)
-  const held = acquire(artwork.fileId)
+  const held = acquireArtwork(artwork.fileId)
   let disposed = false
   const loaded = held.ready.then((texture) => {
     if (!disposed) {

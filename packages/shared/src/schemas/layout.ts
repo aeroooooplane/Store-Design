@@ -1,3 +1,4 @@
+import { ledFaces, ledMatches } from '../catalog/led.ts'
 import { z } from 'zod'
 import {
   isDisplayPanel,
@@ -110,6 +111,20 @@ export const LayoutItemSchema = z.object({
   logoText: CustomLogoTextSchema.optional(),
   /** 开箱桌随桌坐凳，未设置时原样显示。 */
   hideStools: z.boolean().optional(),
+  /** One continuous display, measured along the finished face in metres. */
+  led: z
+    .object({
+      host: z.string().max(64).nullable(),
+      face: z.string().max(48),
+      horizontal: z.boolean(),
+      offset: z.number().min(0).max(1000),
+      columns: z.int().min(1).max(312),
+      rows: z.int().min(1).max(312),
+      left: z.int().min(0).max(312),
+      fit: z.enum(['cover', 'contain']),
+      path: z.array(PointSchema).min(2).max(257),
+    })
+    .optional(),
   /** Instance-specific screen/lightbox picture; null restores the catalogue picture. */
   artwork: ModelArtworkSchema.nullable().optional(),
   /** Domestic product template; absent keeps legacy catalogue artwork. Uploads take precedence. */
@@ -207,6 +222,20 @@ export const LayoutSchema = z
         })
       }
       seen.add(item.id)
+      if (
+        item.led &&
+        (item.function !== 'screen' ||
+          item.assetId !== null ||
+          item.mount !== 'embedded' ||
+          item.rotation !== 0 ||
+          item.placeholder)
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'LED 屏只能内嵌在墙面',
+          path: ['items', index, 'led'],
+        })
+      }
       if (item.logoText !== undefined && !isCustomLogo(item)) {
         ctx.addIssue({
           code: 'custom',
@@ -477,7 +506,20 @@ export function validateLayout(
     box: placedBox(item),
   }))
 
+  const surfaces = layout.items.some((item) => item.led)
+    ? ledFaces(space, layout.fixtures ?? [])
+    : []
   for (const { item, box } of footprints) {
+    if (item.led) {
+      if (!ledMatches(item, surfaces, space))
+        issues.push({
+          code: 'item_not_in_wall',
+          severity: 'error',
+          message: 'LED 屏超出安装面或基层深度不足，请重新选择安装面',
+          itemIds: [item.id],
+        })
+      continue
+    }
     const mount = itemMount(item)
     // A built-in piece's body is inside the wall, beyond the boundary, clear of the floor.
     const builtIn = mount === 'embedded'

@@ -116,7 +116,9 @@ export interface EditorState {
   lastKey: string | null
 }
 
+import { ledFaces, makeLed, baseLedFaces, ledWidth, ledAt, MAX_LAYOUT_ITEMS } from '@store/shared'
 export type EditorAction =
+  | { type: 'putLed'; item: LayoutItem }
   | { type: 'setScreenSize'; id: string; asset: Asset; spaceHeight: number }
   | {
       type: 'resizeLogo'
@@ -434,9 +436,21 @@ function changeFixture(
   const changedGeometry = (['cx', 'cz', 'w', 'd', 'h', 'rotation'] as const).some(
     (field) => after[field] !== before[field],
   )
-  const items = changedGeometry
+  const attached = state.layout.items.some((item) => item.led?.host === id)
+  const moved = changedGeometry
     ? followFixtureOutline(state.layout.items, before, after)
     : state.layout.items
+  const faces = attached ? baseLedFaces(after) : []
+  const items = moved.map((item, i) => {
+    const original = state.layout.items[i]!
+    const led = original.led
+    if (!led) return item
+    if (led.host !== id) return original
+    const face = faces.find((f) => f.face === led.face)
+    return face
+      ? (makeLed(face, original.id, { ...led, bottom: original.elevation }, original) ?? original)
+      : original
+  })
   return commit(
     state,
     withFixtures(
@@ -470,7 +484,9 @@ function wallLogo(item: Pick<LayoutItem, 'function' | 'name' | 'assetId'>, mount
 }
 
 export function needsWallPlacement(item: LayoutItem, asset?: Asset): boolean {
-  return isDisplayPanel(item) || wallLogo(item, asset?.installation ?? itemMount(item))
+  return (
+    !!item.led || isDisplayPanel(item) || wallLogo(item, asset?.installation ?? itemMount(item))
+  )
 }
 
 /** Existing auto-placement remains available to callers; canvas placement uses the clicked face. */
@@ -659,6 +675,21 @@ function appendItem(state: EditorState, item: LayoutItem): EditorState {
 
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
+    case 'putLed': {
+      const { item } = action
+      const old = state.layout.items.find((i) => i.id === item.id)
+      if (
+        !item.led ||
+        old?.locked ||
+        (old && !old.led) ||
+        (!old && state.layout.items.length >= MAX_LAYOUT_ITEMS)
+      )
+        return state
+      const items = old
+        ? state.layout.items.map((i) => (i.id === item.id ? item : i))
+        : [...state.layout.items, item]
+      return commit(state, { ...state.layout, items }, null, { selectedId: item.id })
+    }
     case 'load':
       return initialEditorState(action.layout)
     case 'resolveFacadeMounts': {
@@ -673,6 +704,23 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         action.id,
         (item) => {
           if (item.locked) return item
+          if (item.led) {
+            const l = item.led
+            if (!action.snapTo || l.left) return item
+            const face = ledFaces(action.snapTo, state.layout.fixtures ?? []).find(
+              (f) => f.host === l.host && f.face === l.face,
+            )
+            if (!face) return item
+            const at = ledAt(face, [action.cx, action.cz]).at
+            return (
+              makeLed(
+                face,
+                item.id,
+                { ...l, offset: at - ledWidth(l) / 2, bottom: item.elevation },
+                item,
+              ) ?? item
+            )
+          }
           if (action.snapTo) item = resolveFacadeMountedItem(item, action.snapTo)
           let { cx, cz } = action
           if (action.dragBoundary && (!Number.isFinite(cx) || !Number.isFinite(cz))) return item
@@ -799,7 +847,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         state,
         action.id,
         (item) =>
-          item.locked
+          item.locked || item.led
             ? item
             : { ...item, cx: snap(item.cx + action.dx), cz: snap(item.cz + action.dz) },
         `nudge:${action.id}`,
@@ -810,7 +858,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         state,
         action.id,
         (item) => {
-          if (item.locked) return item
+          if (item.locked || item.led) return item
           const rotation = (((item.rotation + (action.by ?? 90)) % 360) + 360) % 360
           if (isCustomLogo(item)) return turnItem(detachFacade(item), rotation)
           const native = isWallArt(item)
@@ -845,7 +893,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         state,
         action.id,
         (item) =>
-          item.locked || !Number.isFinite(action.rotation)
+          item.locked || item.led || !Number.isFinite(action.rotation)
             ? item
             : turnItem(detachFacade(item), action.rotation),
         action.group ?? null,

@@ -326,6 +326,90 @@
                             "hideStools": {
                               "type": "boolean"
                             },
+                            "led": {
+                              "type": "object",
+                              "properties": {
+                                "host": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 64
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "face": {
+                                  "type": "string",
+                                  "maxLength": 48
+                                },
+                                "horizontal": {
+                                  "type": "boolean"
+                                },
+                                "offset": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000
+                                },
+                                "columns": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 312
+                                },
+                                "rows": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 312
+                                },
+                                "left": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 312
+                                },
+                                "fit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cover",
+                                    "contain"
+                                  ]
+                                },
+                                "path": {
+                                  "minItems": 2,
+                                  "maxItems": 257,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "array",
+                                    "prefixItems": [
+                                      {
+                                        "type": "number",
+                                        "minimum": -1000,
+                                        "maximum": 1000
+                                      },
+                                      {
+                                        "type": "number",
+                                        "minimum": -1000,
+                                        "maximum": 1000
+                                      }
+                                    ],
+                                    "items": false,
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  }
+                                }
+                              },
+                              "required": [
+                                "host",
+                                "face",
+                                "horizontal",
+                                "offset",
+                                "columns",
+                                "rows",
+                                "left",
+                                "fit",
+                                "path"
+                              ]
+                            },
                             "artwork": {
                               "anyOf": [
                                 {
@@ -4192,6 +4276,91 @@
                                         "hideStools": {
                                           "type": "boolean"
                                         },
+                                        "led": {
+                                          "type": "object",
+                                          "properties": {
+                                            "host": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "maxLength": 64
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "face": {
+                                              "type": "string",
+                                              "maxLength": 48
+                                            },
+                                            "horizontal": {
+                                              "type": "boolean"
+                                            },
+                                            "offset": {
+                                              "type": "number",
+                                              "minimum": 0,
+                                              "maximum": 1000
+                                            },
+                                            "columns": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 312
+                                            },
+                                            "rows": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 312
+                                            },
+                                            "left": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 312
+                                            },
+                                            "fit": {
+                                              "type": "string",
+                                              "enum": [
+                                                "cover",
+                                                "contain"
+                                              ]
+                                            },
+                                            "path": {
+                                              "minItems": 2,
+                                              "maxItems": 257,
+                                              "type": "array",
+                                              "items": {
+                                                "type": "array",
+                                                "prefixItems": [
+                                                  {
+                                                    "type": "number",
+                                                    "minimum": -1000,
+                                                    "maximum": 1000
+                                                  },
+                                                  {
+                                                    "type": "number",
+                                                    "minimum": -1000,
+                                                    "maximum": 1000
+                                                  }
+                                                ],
+                                                "items": false,
+                                                "minItems": 2,
+                                                "maxItems": 2
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "host",
+                                            "face",
+                                            "horizontal",
+                                            "offset",
+                                            "columns",
+                                            "rows",
+                                            "left",
+                                            "fit",
+                                            "path"
+                                          ],
+                                          "additionalProperties": false
+                                        },
                                         "artwork": {
                                           "anyOf": [
                                             {
@@ -4768,6 +4937,91 @@
                                       "hideStools": {
                                         "type": "boolean"
                                       },
+                                      "led": {
+                                        "type": "object",
+                                        "properties": {
+                                          "host": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "maxLength": 64
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "face": {
+                                            "type": "string",
+                                            "maxLength": 48
+                                          },
+                                          "horizontal": {
+                                            "type": "boolean"
+                                          },
+                                          "offset": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1000
+                                          },
+                                          "columns": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 312
+                                          },
+                                          "rows": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 312
+                                          },
+                                          "left": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 312
+                                          },
+                                          "fit": {
+                                            "type": "string",
+                                            "enum": [
+                                              "cover",
+                                              "contain"
+                                            ]
+                                          },
+                                          "path": {
+                                            "minItems": 2,
+                                            "maxItems": 257,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "array",
+                                              "prefixItems": [
+                                                {
+                                                  "type": "number",
+                                                  "minimum": -1000,
+                                                  "maximum": 1000
+                                                },
+                                                {
+                                                  "type": "number",
+                                                  "minimum": -1000,
+                                                  "maximum": 1000
+                                                }
+                                              ],
+                                              "items": false,
+                                              "minItems": 2,
+                                              "maxItems": 2
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "host",
+                                          "face",
+                                          "horizontal",
+                                          "offset",
+                                          "columns",
+                                          "rows",
+                                          "left",
+                                          "fit",
+                                          "path"
+                                        ],
+                                        "additionalProperties": false
+                                      },
                                       "artwork": {
                                         "anyOf": [
                                           {
@@ -5275,6 +5529,91 @@
                                     },
                                     "hideStools": {
                                       "type": "boolean"
+                                    },
+                                    "led": {
+                                      "type": "object",
+                                      "properties": {
+                                        "host": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "maxLength": 64
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "face": {
+                                          "type": "string",
+                                          "maxLength": 48
+                                        },
+                                        "horizontal": {
+                                          "type": "boolean"
+                                        },
+                                        "offset": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1000
+                                        },
+                                        "columns": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 312
+                                        },
+                                        "rows": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 312
+                                        },
+                                        "left": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 312
+                                        },
+                                        "fit": {
+                                          "type": "string",
+                                          "enum": [
+                                            "cover",
+                                            "contain"
+                                          ]
+                                        },
+                                        "path": {
+                                          "minItems": 2,
+                                          "maxItems": 257,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              },
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              }
+                                            ],
+                                            "items": false,
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "host",
+                                        "face",
+                                        "horizontal",
+                                        "offset",
+                                        "columns",
+                                        "rows",
+                                        "left",
+                                        "fit",
+                                        "path"
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     "artwork": {
                                       "anyOf": [
@@ -7406,6 +7745,90 @@
                             "hideStools": {
                               "type": "boolean"
                             },
+                            "led": {
+                              "type": "object",
+                              "properties": {
+                                "host": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 64
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "face": {
+                                  "type": "string",
+                                  "maxLength": 48
+                                },
+                                "horizontal": {
+                                  "type": "boolean"
+                                },
+                                "offset": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000
+                                },
+                                "columns": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 312
+                                },
+                                "rows": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 312
+                                },
+                                "left": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 312
+                                },
+                                "fit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cover",
+                                    "contain"
+                                  ]
+                                },
+                                "path": {
+                                  "minItems": 2,
+                                  "maxItems": 257,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "array",
+                                    "prefixItems": [
+                                      {
+                                        "type": "number",
+                                        "minimum": -1000,
+                                        "maximum": 1000
+                                      },
+                                      {
+                                        "type": "number",
+                                        "minimum": -1000,
+                                        "maximum": 1000
+                                      }
+                                    ],
+                                    "items": false,
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  }
+                                }
+                              },
+                              "required": [
+                                "host",
+                                "face",
+                                "horizontal",
+                                "offset",
+                                "columns",
+                                "rows",
+                                "left",
+                                "fit",
+                                "path"
+                              ]
+                            },
                             "artwork": {
                               "anyOf": [
                                 {
@@ -9266,6 +9689,91 @@
                                       },
                                       "hideStools": {
                                         "type": "boolean"
+                                      },
+                                      "led": {
+                                        "type": "object",
+                                        "properties": {
+                                          "host": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "maxLength": 64
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "face": {
+                                            "type": "string",
+                                            "maxLength": 48
+                                          },
+                                          "horizontal": {
+                                            "type": "boolean"
+                                          },
+                                          "offset": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1000
+                                          },
+                                          "columns": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 312
+                                          },
+                                          "rows": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 312
+                                          },
+                                          "left": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 312
+                                          },
+                                          "fit": {
+                                            "type": "string",
+                                            "enum": [
+                                              "cover",
+                                              "contain"
+                                            ]
+                                          },
+                                          "path": {
+                                            "minItems": 2,
+                                            "maxItems": 257,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "array",
+                                              "prefixItems": [
+                                                {
+                                                  "type": "number",
+                                                  "minimum": -1000,
+                                                  "maximum": 1000
+                                                },
+                                                {
+                                                  "type": "number",
+                                                  "minimum": -1000,
+                                                  "maximum": 1000
+                                                }
+                                              ],
+                                              "items": false,
+                                              "minItems": 2,
+                                              "maxItems": 2
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "host",
+                                          "face",
+                                          "horizontal",
+                                          "offset",
+                                          "columns",
+                                          "rows",
+                                          "left",
+                                          "fit",
+                                          "path"
+                                        ],
+                                        "additionalProperties": false
                                       },
                                       "artwork": {
                                         "anyOf": [
@@ -11298,6 +11806,91 @@
                                   "hideStools": {
                                     "type": "boolean"
                                   },
+                                  "led": {
+                                    "type": "object",
+                                    "properties": {
+                                      "host": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 64
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "face": {
+                                        "type": "string",
+                                        "maxLength": 48
+                                      },
+                                      "horizontal": {
+                                        "type": "boolean"
+                                      },
+                                      "offset": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000
+                                      },
+                                      "columns": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 312
+                                      },
+                                      "rows": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 312
+                                      },
+                                      "left": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 312
+                                      },
+                                      "fit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cover",
+                                          "contain"
+                                        ]
+                                      },
+                                      "path": {
+                                        "minItems": 2,
+                                        "maxItems": 257,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "host",
+                                      "face",
+                                      "horizontal",
+                                      "offset",
+                                      "columns",
+                                      "rows",
+                                      "left",
+                                      "fit",
+                                      "path"
+                                    ],
+                                    "additionalProperties": false
+                                  },
                                   "artwork": {
                                     "anyOf": [
                                       {
@@ -13298,6 +13891,91 @@
                                   },
                                   "hideStools": {
                                     "type": "boolean"
+                                  },
+                                  "led": {
+                                    "type": "object",
+                                    "properties": {
+                                      "host": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 64
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "face": {
+                                        "type": "string",
+                                        "maxLength": 48
+                                      },
+                                      "horizontal": {
+                                        "type": "boolean"
+                                      },
+                                      "offset": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000
+                                      },
+                                      "columns": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 312
+                                      },
+                                      "rows": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 312
+                                      },
+                                      "left": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 312
+                                      },
+                                      "fit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cover",
+                                          "contain"
+                                        ]
+                                      },
+                                      "path": {
+                                        "minItems": 2,
+                                        "maxItems": 257,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "host",
+                                      "face",
+                                      "horizontal",
+                                      "offset",
+                                      "columns",
+                                      "rows",
+                                      "left",
+                                      "fit",
+                                      "path"
+                                    ],
+                                    "additionalProperties": false
                                   },
                                   "artwork": {
                                     "anyOf": [
@@ -17689,6 +18367,91 @@
                                       "hideStools": {
                                         "type": "boolean"
                                       },
+                                      "led": {
+                                        "type": "object",
+                                        "properties": {
+                                          "host": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "maxLength": 64
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "face": {
+                                            "type": "string",
+                                            "maxLength": 48
+                                          },
+                                          "horizontal": {
+                                            "type": "boolean"
+                                          },
+                                          "offset": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1000
+                                          },
+                                          "columns": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 312
+                                          },
+                                          "rows": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 312
+                                          },
+                                          "left": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 312
+                                          },
+                                          "fit": {
+                                            "type": "string",
+                                            "enum": [
+                                              "cover",
+                                              "contain"
+                                            ]
+                                          },
+                                          "path": {
+                                            "minItems": 2,
+                                            "maxItems": 257,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "array",
+                                              "prefixItems": [
+                                                {
+                                                  "type": "number",
+                                                  "minimum": -1000,
+                                                  "maximum": 1000
+                                                },
+                                                {
+                                                  "type": "number",
+                                                  "minimum": -1000,
+                                                  "maximum": 1000
+                                                }
+                                              ],
+                                              "items": false,
+                                              "minItems": 2,
+                                              "maxItems": 2
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "host",
+                                          "face",
+                                          "horizontal",
+                                          "offset",
+                                          "columns",
+                                          "rows",
+                                          "left",
+                                          "fit",
+                                          "path"
+                                        ],
+                                        "additionalProperties": false
+                                      },
                                       "artwork": {
                                         "anyOf": [
                                           {
@@ -19935,6 +20698,91 @@
                                   "hideStools": {
                                     "type": "boolean"
                                   },
+                                  "led": {
+                                    "type": "object",
+                                    "properties": {
+                                      "host": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 64
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "face": {
+                                        "type": "string",
+                                        "maxLength": 48
+                                      },
+                                      "horizontal": {
+                                        "type": "boolean"
+                                      },
+                                      "offset": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000
+                                      },
+                                      "columns": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 312
+                                      },
+                                      "rows": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 312
+                                      },
+                                      "left": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 312
+                                      },
+                                      "fit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cover",
+                                          "contain"
+                                        ]
+                                      },
+                                      "path": {
+                                        "minItems": 2,
+                                        "maxItems": 257,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "host",
+                                      "face",
+                                      "horizontal",
+                                      "offset",
+                                      "columns",
+                                      "rows",
+                                      "left",
+                                      "fit",
+                                      "path"
+                                    ],
+                                    "additionalProperties": false
+                                  },
                                   "artwork": {
                                     "anyOf": [
                                       {
@@ -21916,6 +22764,91 @@
                                   },
                                   "hideStools": {
                                     "type": "boolean"
+                                  },
+                                  "led": {
+                                    "type": "object",
+                                    "properties": {
+                                      "host": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 64
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "face": {
+                                        "type": "string",
+                                        "maxLength": 48
+                                      },
+                                      "horizontal": {
+                                        "type": "boolean"
+                                      },
+                                      "offset": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000
+                                      },
+                                      "columns": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 312
+                                      },
+                                      "rows": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 312
+                                      },
+                                      "left": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 312
+                                      },
+                                      "fit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cover",
+                                          "contain"
+                                        ]
+                                      },
+                                      "path": {
+                                        "minItems": 2,
+                                        "maxItems": 257,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "host",
+                                      "face",
+                                      "horizontal",
+                                      "offset",
+                                      "columns",
+                                      "rows",
+                                      "left",
+                                      "fit",
+                                      "path"
+                                    ],
+                                    "additionalProperties": false
                                   },
                                   "artwork": {
                                     "anyOf": [
@@ -23899,6 +24832,91 @@
                                   "hideStools": {
                                     "type": "boolean"
                                   },
+                                  "led": {
+                                    "type": "object",
+                                    "properties": {
+                                      "host": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 64
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "face": {
+                                        "type": "string",
+                                        "maxLength": 48
+                                      },
+                                      "horizontal": {
+                                        "type": "boolean"
+                                      },
+                                      "offset": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000
+                                      },
+                                      "columns": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 312
+                                      },
+                                      "rows": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 312
+                                      },
+                                      "left": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 312
+                                      },
+                                      "fit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cover",
+                                          "contain"
+                                        ]
+                                      },
+                                      "path": {
+                                        "minItems": 2,
+                                        "maxItems": 257,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "host",
+                                      "face",
+                                      "horizontal",
+                                      "offset",
+                                      "columns",
+                                      "rows",
+                                      "left",
+                                      "fit",
+                                      "path"
+                                    ],
+                                    "additionalProperties": false
+                                  },
                                   "artwork": {
                                     "anyOf": [
                                       {
@@ -24564,6 +25582,91 @@
                                     },
                                     "hideStools": {
                                       "type": "boolean"
+                                    },
+                                    "led": {
+                                      "type": "object",
+                                      "properties": {
+                                        "host": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "maxLength": 64
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "face": {
+                                          "type": "string",
+                                          "maxLength": 48
+                                        },
+                                        "horizontal": {
+                                          "type": "boolean"
+                                        },
+                                        "offset": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1000
+                                        },
+                                        "columns": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 312
+                                        },
+                                        "rows": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 312
+                                        },
+                                        "left": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 312
+                                        },
+                                        "fit": {
+                                          "type": "string",
+                                          "enum": [
+                                            "cover",
+                                            "contain"
+                                          ]
+                                        },
+                                        "path": {
+                                          "minItems": 2,
+                                          "maxItems": 257,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              },
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              }
+                                            ],
+                                            "items": false,
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "host",
+                                        "face",
+                                        "horizontal",
+                                        "offset",
+                                        "columns",
+                                        "rows",
+                                        "left",
+                                        "fit",
+                                        "path"
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     "artwork": {
                                       "anyOf": [
@@ -25267,6 +26370,91 @@
                               "hideStools": {
                                 "type": "boolean"
                               },
+                              "led": {
+                                "type": "object",
+                                "properties": {
+                                  "host": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 64
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "face": {
+                                    "type": "string",
+                                    "maxLength": 48
+                                  },
+                                  "horizontal": {
+                                    "type": "boolean"
+                                  },
+                                  "offset": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000
+                                  },
+                                  "columns": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 312
+                                  },
+                                  "rows": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 312
+                                  },
+                                  "left": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 312
+                                  },
+                                  "fit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "cover",
+                                      "contain"
+                                    ]
+                                  },
+                                  "path": {
+                                    "minItems": 2,
+                                    "maxItems": 257,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "number",
+                                          "minimum": -1000,
+                                          "maximum": 1000
+                                        },
+                                        {
+                                          "type": "number",
+                                          "minimum": -1000,
+                                          "maximum": 1000
+                                        }
+                                      ],
+                                      "items": false,
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "host",
+                                  "face",
+                                  "horizontal",
+                                  "offset",
+                                  "columns",
+                                  "rows",
+                                  "left",
+                                  "fit",
+                                  "path"
+                                ],
+                                "additionalProperties": false
+                              },
                               "artwork": {
                                 "anyOf": [
                                   {
@@ -25941,6 +27129,90 @@
                             "hideStools": {
                               "type": "boolean"
                             },
+                            "led": {
+                              "type": "object",
+                              "properties": {
+                                "host": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 64
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "face": {
+                                  "type": "string",
+                                  "maxLength": 48
+                                },
+                                "horizontal": {
+                                  "type": "boolean"
+                                },
+                                "offset": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000
+                                },
+                                "columns": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 312
+                                },
+                                "rows": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 312
+                                },
+                                "left": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 312
+                                },
+                                "fit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cover",
+                                    "contain"
+                                  ]
+                                },
+                                "path": {
+                                  "minItems": 2,
+                                  "maxItems": 257,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "array",
+                                    "prefixItems": [
+                                      {
+                                        "type": "number",
+                                        "minimum": -1000,
+                                        "maximum": 1000
+                                      },
+                                      {
+                                        "type": "number",
+                                        "minimum": -1000,
+                                        "maximum": 1000
+                                      }
+                                    ],
+                                    "items": false,
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  }
+                                }
+                              },
+                              "required": [
+                                "host",
+                                "face",
+                                "horizontal",
+                                "offset",
+                                "columns",
+                                "rows",
+                                "left",
+                                "fit",
+                                "path"
+                              ]
+                            },
                             "artwork": {
                               "anyOf": [
                                 {
@@ -26414,6 +27686,90 @@
                               },
                               "hideStools": {
                                 "type": "boolean"
+                              },
+                              "led": {
+                                "type": "object",
+                                "properties": {
+                                  "host": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 64
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "face": {
+                                    "type": "string",
+                                    "maxLength": 48
+                                  },
+                                  "horizontal": {
+                                    "type": "boolean"
+                                  },
+                                  "offset": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000
+                                  },
+                                  "columns": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 312
+                                  },
+                                  "rows": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 312
+                                  },
+                                  "left": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 312
+                                  },
+                                  "fit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "cover",
+                                      "contain"
+                                    ]
+                                  },
+                                  "path": {
+                                    "minItems": 2,
+                                    "maxItems": 257,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "number",
+                                          "minimum": -1000,
+                                          "maximum": 1000
+                                        },
+                                        {
+                                          "type": "number",
+                                          "minimum": -1000,
+                                          "maximum": 1000
+                                        }
+                                      ],
+                                      "items": false,
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "host",
+                                  "face",
+                                  "horizontal",
+                                  "offset",
+                                  "columns",
+                                  "rows",
+                                  "left",
+                                  "fit",
+                                  "path"
+                                ]
                               },
                               "artwork": {
                                 "anyOf": [
@@ -26939,6 +28295,91 @@
                                   },
                                   "hideStools": {
                                     "type": "boolean"
+                                  },
+                                  "led": {
+                                    "type": "object",
+                                    "properties": {
+                                      "host": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 64
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "face": {
+                                        "type": "string",
+                                        "maxLength": 48
+                                      },
+                                      "horizontal": {
+                                        "type": "boolean"
+                                      },
+                                      "offset": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000
+                                      },
+                                      "columns": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 312
+                                      },
+                                      "rows": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 312
+                                      },
+                                      "left": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 312
+                                      },
+                                      "fit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "cover",
+                                          "contain"
+                                        ]
+                                      },
+                                      "path": {
+                                        "minItems": 2,
+                                        "maxItems": 257,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -1000,
+                                              "maximum": 1000
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "host",
+                                      "face",
+                                      "horizontal",
+                                      "offset",
+                                      "columns",
+                                      "rows",
+                                      "left",
+                                      "fit",
+                                      "path"
+                                    ],
+                                    "additionalProperties": false
                                   },
                                   "artwork": {
                                     "anyOf": [
@@ -35216,6 +36657,91 @@
                                     "hideStools": {
                                       "type": "boolean"
                                     },
+                                    "led": {
+                                      "type": "object",
+                                      "properties": {
+                                        "host": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "maxLength": 64
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "face": {
+                                          "type": "string",
+                                          "maxLength": 48
+                                        },
+                                        "horizontal": {
+                                          "type": "boolean"
+                                        },
+                                        "offset": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1000
+                                        },
+                                        "columns": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 312
+                                        },
+                                        "rows": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 312
+                                        },
+                                        "left": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 312
+                                        },
+                                        "fit": {
+                                          "type": "string",
+                                          "enum": [
+                                            "cover",
+                                            "contain"
+                                          ]
+                                        },
+                                        "path": {
+                                          "minItems": 2,
+                                          "maxItems": 257,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              },
+                                              {
+                                                "type": "number",
+                                                "minimum": -1000,
+                                                "maximum": 1000
+                                              }
+                                            ],
+                                            "items": false,
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "host",
+                                        "face",
+                                        "horizontal",
+                                        "offset",
+                                        "columns",
+                                        "rows",
+                                        "left",
+                                        "fit",
+                                        "path"
+                                      ],
+                                      "additionalProperties": false
+                                    },
                                     "artwork": {
                                       "anyOf": [
                                         {
@@ -37014,6 +38540,90 @@
                             },
                             "hideStools": {
                               "type": "boolean"
+                            },
+                            "led": {
+                              "type": "object",
+                              "properties": {
+                                "host": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 64
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "face": {
+                                  "type": "string",
+                                  "maxLength": 48
+                                },
+                                "horizontal": {
+                                  "type": "boolean"
+                                },
+                                "offset": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000
+                                },
+                                "columns": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 312
+                                },
+                                "rows": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 312
+                                },
+                                "left": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 312
+                                },
+                                "fit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cover",
+                                    "contain"
+                                  ]
+                                },
+                                "path": {
+                                  "minItems": 2,
+                                  "maxItems": 257,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "array",
+                                    "prefixItems": [
+                                      {
+                                        "type": "number",
+                                        "minimum": -1000,
+                                        "maximum": 1000
+                                      },
+                                      {
+                                        "type": "number",
+                                        "minimum": -1000,
+                                        "maximum": 1000
+                                      }
+                                    ],
+                                    "items": false,
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  }
+                                }
+                              },
+                              "required": [
+                                "host",
+                                "face",
+                                "horizontal",
+                                "offset",
+                                "columns",
+                                "rows",
+                                "left",
+                                "fit",
+                                "path"
+                              ]
                             },
                             "artwork": {
                               "anyOf": [
@@ -44473,6 +46083,90 @@
                             "hideStools": {
                               "type": "boolean"
                             },
+                            "led": {
+                              "type": "object",
+                              "properties": {
+                                "host": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 64
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "face": {
+                                  "type": "string",
+                                  "maxLength": 48
+                                },
+                                "horizontal": {
+                                  "type": "boolean"
+                                },
+                                "offset": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000
+                                },
+                                "columns": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 312
+                                },
+                                "rows": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 312
+                                },
+                                "left": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 312
+                                },
+                                "fit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cover",
+                                    "contain"
+                                  ]
+                                },
+                                "path": {
+                                  "minItems": 2,
+                                  "maxItems": 257,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "array",
+                                    "prefixItems": [
+                                      {
+                                        "type": "number",
+                                        "minimum": -1000,
+                                        "maximum": 1000
+                                      },
+                                      {
+                                        "type": "number",
+                                        "minimum": -1000,
+                                        "maximum": 1000
+                                      }
+                                    ],
+                                    "items": false,
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  }
+                                }
+                              },
+                              "required": [
+                                "host",
+                                "face",
+                                "horizontal",
+                                "offset",
+                                "columns",
+                                "rows",
+                                "left",
+                                "fit",
+                                "path"
+                              ]
+                            },
                             "artwork": {
                               "anyOf": [
                                 {
@@ -46308,6 +48002,91 @@
                                       },
                                       "hideStools": {
                                         "type": "boolean"
+                                      },
+                                      "led": {
+                                        "type": "object",
+                                        "properties": {
+                                          "host": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "maxLength": 64
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "face": {
+                                            "type": "string",
+                                            "maxLength": 48
+                                          },
+                                          "horizontal": {
+                                            "type": "boolean"
+                                          },
+                                          "offset": {
+                                            "type": "number",
+                                            "minimum": 0,
+                                            "maximum": 1000
+                                          },
+                                          "columns": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 312
+                                          },
+                                          "rows": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 312
+                                          },
+                                          "left": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 312
+                                          },
+                                          "fit": {
+                                            "type": "string",
+                                            "enum": [
+                                              "cover",
+                                              "contain"
+                                            ]
+                                          },
+                                          "path": {
+                                            "minItems": 2,
+                                            "maxItems": 257,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "array",
+                                              "prefixItems": [
+                                                {
+                                                  "type": "number",
+                                                  "minimum": -1000,
+                                                  "maximum": 1000
+                                                },
+                                                {
+                                                  "type": "number",
+                                                  "minimum": -1000,
+                                                  "maximum": 1000
+                                                }
+                                              ],
+                                              "items": false,
+                                              "minItems": 2,
+                                              "maxItems": 2
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "host",
+                                          "face",
+                                          "horizontal",
+                                          "offset",
+                                          "columns",
+                                          "rows",
+                                          "left",
+                                          "fit",
+                                          "path"
+                                        ],
+                                        "additionalProperties": false
                                       },
                                       "artwork": {
                                         "anyOf": [
