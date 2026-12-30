@@ -2,11 +2,14 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Ellipsis } from 'lucide-react'
 export function DirectoryMenu({
   children,
+  trigger,
   onClose,
 }: {
   children: ReactNode
+  trigger?: { label: string; icon: ReactNode; onOpen: () => void }
   onClose?: () => void
 }) {
+  const label = trigger?.label ?? '更多操作'
   const ref = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     const outside = (e: PointerEvent) => {
@@ -31,11 +34,12 @@ export function DirectoryMenu({
       className="directory-menu"
       ref={ref}
       onToggle={(event) => {
-        if (!event.currentTarget.open) onClose?.()
+        if (event.currentTarget.open) trigger?.onOpen()
+        else onClose?.()
       }}
     >
-      <summary aria-label="更多操作" title="更多操作">
-        <Ellipsis size={16} />
+      <summary aria-label={label} title={label}>
+        {trigger?.icon ?? <Ellipsis size={16} aria-hidden="true" />}
       </summary>
       <div className="directory-menu-content">{children}</div>
     </details>

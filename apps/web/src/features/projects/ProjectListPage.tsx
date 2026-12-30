@@ -12,7 +12,6 @@ import { formatDateTime } from '../../lib/format.ts'
 import { CreateProjectForm } from './CreateProjectForm.tsx'
 import {
   PAGE_SIZE,
-  projectExportUrl,
   useImportProject,
   useProjectList,
   useSetProjectDeleted,
@@ -225,7 +224,7 @@ function Directory({ historyMode }: { historyMode: boolean }) {
                     }}
                   >
                     <td className="project-name">
-                      {status === 'active' ? (
+                      {project.deletedAt === null ? (
                         <Link
                           className="directory-name project-row-link"
                           to={`/projects/${project.id}`}
@@ -246,31 +245,34 @@ function Directory({ historyMode }: { historyMode: boolean }) {
                       {project.storeType ? STORE_TYPE_LABELS[project.storeType] : '待设置'}
                     </td>
                     <td className="directory-time">{formatDateTime(project.updatedAt)}</td>
-                    <td className={status === 'active' ? 'actions project-row-actions' : 'actions'}>
+                    <td
+                      className={
+                        historyMode
+                          ? 'actions project-row-actions history-row-actions'
+                          : status === 'active'
+                            ? 'actions project-row-actions'
+                            : 'actions'
+                      }
+                    >
                       <DirectoryMenu
+                        trigger={
+                          historyMode
+                            ? {
+                                label: '移入回收站',
+                                icon: <Trash2 size={16} aria-hidden="true" />,
+                                onOpen: () => {
+                                  if (!setDeleted.isPending) setDeleted.reset()
+                                  setDeleteId(project.id)
+                                },
+                              }
+                            : undefined
+                        }
                         onClose={() => {
                           if (deleteId === project.id) setDeleteId(null)
                         }}
                       >
                         {project.deletedAt === null ? (
                           <>
-                            {historyMode && (
-                              <>
-                                <Link className="button" to={`/projects/${project.id}`}>
-                                  打开
-                                </Link>
-                                {!isProjectPilot && (
-                                  <a
-                                    className="button"
-                                    href={projectExportUrl(project.id)}
-                                    download
-                                    title="导出为项目文件（含全部节点与草稿），可备份或在其他电脑导入"
-                                  >
-                                    导出
-                                  </a>
-                                )}
-                              </>
-                            )}
                             {!isBoldSite && !historyMode && deleteId !== project.id && (
                               <button
                                 type="button"
@@ -312,10 +314,11 @@ function Directory({ historyMode }: { historyMode: boolean }) {
                                   className="with-icon"
                                   autoFocus
                                   onClick={(event) => {
-                                    event.currentTarget
-                                      .closest('details')
-                                      ?.querySelector('summary')
-                                      ?.focus()
+                                    const menu = event.currentTarget.closest('details')
+                                    if (menu) {
+                                      if (historyMode) menu.open = false
+                                      menu.querySelector('summary')?.focus()
+                                    }
                                     setDeleteId(null)
                                   }}
                                 >
@@ -324,18 +327,20 @@ function Directory({ historyMode }: { historyMode: boolean }) {
                                 </button>
                               </>
                             ) : (
-                              <button
-                                type="button"
-                                className="with-icon project-trash"
-                                disabled={setDeleted.isPending}
-                                onClick={() => {
-                                  setDeleted.reset()
-                                  setDeleteId(project.id)
-                                }}
-                              >
-                                <Trash2 size={16} aria-hidden="true" />
-                                移入回收站
-                              </button>
+                              !historyMode && (
+                                <button
+                                  type="button"
+                                  className="with-icon project-trash"
+                                  disabled={setDeleted.isPending}
+                                  onClick={() => {
+                                    setDeleted.reset()
+                                    setDeleteId(project.id)
+                                  }}
+                                >
+                                  <Trash2 size={16} aria-hidden="true" />
+                                  移入回收站
+                                </button>
+                              )
                             )}
                           </>
                         ) : (
