@@ -137,6 +137,21 @@ export interface paths {
                                 scale?: number;
                                 logoText?: string;
                                 hideStools?: boolean;
+                                led?: {
+                                    host: string | null;
+                                    face: string;
+                                    horizontal: boolean;
+                                    offset: number;
+                                    columns: number;
+                                    rows: number;
+                                    left: number;
+                                    /** @enum {string} */
+                                    fit: "cover" | "contain";
+                                    path: [
+                                        number,
+                                        number
+                                    ][];
+                                };
                                 artwork?: {
                                     /** Format: uuid */
                                     fileId: string;
@@ -1366,6 +1381,21 @@ export interface paths {
                                         scale?: number;
                                         logoText?: string;
                                         hideStools?: boolean;
+                                        led?: {
+                                            host: string | null;
+                                            face: string;
+                                            horizontal: boolean;
+                                            offset: number;
+                                            columns: number;
+                                            rows: number;
+                                            left: number;
+                                            /** @enum {string} */
+                                            fit: "cover" | "contain";
+                                            path: [
+                                                number,
+                                                number
+                                            ][];
+                                        };
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -1471,6 +1501,21 @@ export interface paths {
                                         scale?: number;
                                         logoText?: string;
                                         hideStools?: boolean;
+                                        led?: {
+                                            host: string | null;
+                                            face: string;
+                                            horizontal: boolean;
+                                            offset: number;
+                                            columns: number;
+                                            rows: number;
+                                            left: number;
+                                            /** @enum {string} */
+                                            fit: "cover" | "contain";
+                                            path: [
+                                                number,
+                                                number
+                                            ][];
+                                        };
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -1569,6 +1614,21 @@ export interface paths {
                                         scale?: number;
                                         logoText?: string;
                                         hideStools?: boolean;
+                                        led?: {
+                                            host: string | null;
+                                            face: string;
+                                            horizontal: boolean;
+                                            offset: number;
+                                            columns: number;
+                                            rows: number;
+                                            left: number;
+                                            /** @enum {string} */
+                                            fit: "cover" | "contain";
+                                            path: [
+                                                number,
+                                                number
+                                            ][];
+                                        };
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -2107,6 +2167,21 @@ export interface paths {
                                 scale?: number;
                                 logoText?: string;
                                 hideStools?: boolean;
+                                led?: {
+                                    host: string | null;
+                                    face: string;
+                                    horizontal: boolean;
+                                    offset: number;
+                                    columns: number;
+                                    rows: number;
+                                    left: number;
+                                    /** @enum {string} */
+                                    fit: "cover" | "contain";
+                                    path: [
+                                        number,
+                                        number
+                                    ][];
+                                };
                                 artwork?: {
                                     /** Format: uuid */
                                     fileId: string;
@@ -2498,6 +2573,21 @@ export interface paths {
                                         scale?: number;
                                         logoText?: string;
                                         hideStools?: boolean;
+                                        led?: {
+                                            host: string | null;
+                                            face: string;
+                                            horizontal: boolean;
+                                            offset: number;
+                                            columns: number;
+                                            rows: number;
+                                            left: number;
+                                            /** @enum {string} */
+                                            fit: "cover" | "contain";
+                                            path: [
+                                                number,
+                                                number
+                                            ][];
+                                        };
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -2964,6 +3054,21 @@ export interface paths {
                                     scale?: number;
                                     logoText?: string;
                                     hideStools?: boolean;
+                                    led?: {
+                                        host: string | null;
+                                        face: string;
+                                        horizontal: boolean;
+                                        offset: number;
+                                        columns: number;
+                                        rows: number;
+                                        left: number;
+                                        /** @enum {string} */
+                                        fit: "cover" | "contain";
+                                        path: [
+                                            number,
+                                            number
+                                        ][];
+                                    };
                                     artwork?: {
                                         /** Format: uuid */
                                         fileId: string;
@@ -3419,6 +3524,21 @@ export interface paths {
                                     scale?: number;
                                     logoText?: string;
                                     hideStools?: boolean;
+                                    led?: {
+                                        host: string | null;
+                                        face: string;
+                                        horizontal: boolean;
+                                        offset: number;
+                                        columns: number;
+                                        rows: number;
+                                        left: number;
+                                        /** @enum {string} */
+                                        fit: "cover" | "contain";
+                                        path: [
+                                            number,
+                                            number
+                                        ][];
+                                    };
                                     artwork?: {
                                         /** Format: uuid */
                                         fileId: string;
@@ -4402,6 +4522,21 @@ export interface paths {
                                         scale?: number;
                                         logoText?: string;
                                         hideStools?: boolean;
+                                        led?: {
+                                            host: string | null;
+                                            face: string;
+                                            horizontal: boolean;
+                                            offset: number;
+                                            columns: number;
+                                            rows: number;
+                                            left: number;
+                                            /** @enum {string} */
+                                            fit: "cover" | "contain";
+                                            path: [
+                                                number,
+                                                number
+                                            ][];
+                                        };
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -4969,6 +5104,21 @@ export interface paths {
                                     scale?: number;
                                     logoText?: string;
                                     hideStools?: boolean;
+                                    led?: {
+                                        host: string | null;
+                                        face: string;
+                                        horizontal: boolean;
+                                        offset: number;
+                                        columns: number;
+                                        rows: number;
+                                        left: number;
+                                        /** @enum {string} */
+                                        fit: "cover" | "contain";
+                                        path: [
+                                            number,
+                                            number
+                                        ][];
+                                    };
                                     artwork?: {
                                         /** Format: uuid */
                                         fileId: string;
@@ -5428,6 +5578,21 @@ export interface paths {
                                     scale?: number;
                                     logoText?: string;
                                     hideStools?: boolean;
+                                    led?: {
+                                        host: string | null;
+                                        face: string;
+                                        horizontal: boolean;
+                                        offset: number;
+                                        columns: number;
+                                        rows: number;
+                                        left: number;
+                                        /** @enum {string} */
+                                        fit: "cover" | "contain";
+                                        path: [
+                                            number,
+                                            number
+                                        ][];
+                                    };
                                     artwork?: {
                                         /** Format: uuid */
                                         fileId: string;
@@ -5887,6 +6052,21 @@ export interface paths {
                                     scale?: number;
                                     logoText?: string;
                                     hideStools?: boolean;
+                                    led?: {
+                                        host: string | null;
+                                        face: string;
+                                        horizontal: boolean;
+                                        offset: number;
+                                        columns: number;
+                                        rows: number;
+                                        left: number;
+                                        /** @enum {string} */
+                                        fit: "cover" | "contain";
+                                        path: [
+                                            number,
+                                            number
+                                        ][];
+                                    };
                                     artwork?: {
                                         /** Format: uuid */
                                         fileId: string;
@@ -6072,6 +6252,21 @@ export interface paths {
                                         scale?: number;
                                         logoText?: string;
                                         hideStools?: boolean;
+                                        led?: {
+                                            host: string | null;
+                                            face: string;
+                                            horizontal: boolean;
+                                            offset: number;
+                                            columns: number;
+                                            rows: number;
+                                            left: number;
+                                            /** @enum {string} */
+                                            fit: "cover" | "contain";
+                                            path: [
+                                                number,
+                                                number
+                                            ][];
+                                        };
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -6278,6 +6473,21 @@ export interface paths {
                                     scale?: number;
                                     logoText?: string;
                                     hideStools?: boolean;
+                                    led?: {
+                                        host: string | null;
+                                        face: string;
+                                        horizontal: boolean;
+                                        offset: number;
+                                        columns: number;
+                                        rows: number;
+                                        left: number;
+                                        /** @enum {string} */
+                                        fit: "cover" | "contain";
+                                        path: [
+                                            number,
+                                            number
+                                        ][];
+                                    };
                                     artwork?: {
                                         /** Format: uuid */
                                         fileId: string;
@@ -6463,6 +6673,21 @@ export interface paths {
                                 scale?: number;
                                 logoText?: string;
                                 hideStools?: boolean;
+                                led?: {
+                                    host: string | null;
+                                    face: string;
+                                    horizontal: boolean;
+                                    offset: number;
+                                    columns: number;
+                                    rows: number;
+                                    left: number;
+                                    /** @enum {string} */
+                                    fit: "cover" | "contain";
+                                    path: [
+                                        number,
+                                        number
+                                    ][];
+                                };
                                 artwork?: {
                                     /** Format: uuid */
                                     fileId: string;
@@ -6558,6 +6783,21 @@ export interface paths {
                                 scale?: number;
                                 logoText?: string;
                                 hideStools?: boolean;
+                                led?: {
+                                    host: string | null;
+                                    face: string;
+                                    horizontal: boolean;
+                                    offset: number;
+                                    columns: number;
+                                    rows: number;
+                                    left: number;
+                                    /** @enum {string} */
+                                    fit: "cover" | "contain";
+                                    path: [
+                                        number,
+                                        number
+                                    ][];
+                                };
                                 artwork?: {
                                     /** Format: uuid */
                                     fileId: string;
@@ -6669,6 +6909,21 @@ export interface paths {
                                         scale?: number;
                                         logoText?: string;
                                         hideStools?: boolean;
+                                        led?: {
+                                            host: string | null;
+                                            face: string;
+                                            horizontal: boolean;
+                                            offset: number;
+                                            columns: number;
+                                            rows: number;
+                                            left: number;
+                                            /** @enum {string} */
+                                            fit: "cover" | "contain";
+                                            path: [
+                                                number,
+                                                number
+                                            ][];
+                                        };
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -9171,6 +9426,21 @@ export interface paths {
                                         scale?: number;
                                         logoText?: string;
                                         hideStools?: boolean;
+                                        led?: {
+                                            host: string | null;
+                                            face: string;
+                                            horizontal: boolean;
+                                            offset: number;
+                                            columns: number;
+                                            rows: number;
+                                            left: number;
+                                            /** @enum {string} */
+                                            fit: "cover" | "contain";
+                                            path: [
+                                                number,
+                                                number
+                                            ][];
+                                        };
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;
@@ -9582,6 +9852,21 @@ export interface paths {
                                 scale?: number;
                                 logoText?: string;
                                 hideStools?: boolean;
+                                led?: {
+                                    host: string | null;
+                                    face: string;
+                                    horizontal: boolean;
+                                    offset: number;
+                                    columns: number;
+                                    rows: number;
+                                    left: number;
+                                    /** @enum {string} */
+                                    fit: "cover" | "contain";
+                                    path: [
+                                        number,
+                                        number
+                                    ][];
+                                };
                                 artwork?: {
                                     /** Format: uuid */
                                     fileId: string;
@@ -11828,6 +12113,21 @@ export interface paths {
                                 scale?: number;
                                 logoText?: string;
                                 hideStools?: boolean;
+                                led?: {
+                                    host: string | null;
+                                    face: string;
+                                    horizontal: boolean;
+                                    offset: number;
+                                    columns: number;
+                                    rows: number;
+                                    left: number;
+                                    /** @enum {string} */
+                                    fit: "cover" | "contain";
+                                    path: [
+                                        number,
+                                        number
+                                    ][];
+                                };
                                 artwork?: {
                                     /** Format: uuid */
                                     fileId: string;
@@ -12212,6 +12512,21 @@ export interface paths {
                                         scale?: number;
                                         logoText?: string;
                                         hideStools?: boolean;
+                                        led?: {
+                                            host: string | null;
+                                            face: string;
+                                            horizontal: boolean;
+                                            offset: number;
+                                            columns: number;
+                                            rows: number;
+                                            left: number;
+                                            /** @enum {string} */
+                                            fit: "cover" | "contain";
+                                            path: [
+                                                number,
+                                                number
+                                            ][];
+                                        };
                                         artwork?: {
                                             /** Format: uuid */
                                             fileId: string;

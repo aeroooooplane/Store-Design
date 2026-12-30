@@ -8,6 +8,18 @@ class Clip {
   readonly video = document.createElement('video')
   readonly texture = new THREE.VideoTexture(this.video)
   readonly material = new THREE.MeshBasicMaterial({ map: this.texture, toneMapped: false })
+  private poster: THREE.CanvasTexture | null = null
+  still() {
+    if (!this.poster) {
+      const canvas = document.createElement('canvas')
+      canvas.width = this.video.videoWidth
+      canvas.height = this.video.videoHeight
+      canvas.getContext('2d')?.drawImage(this.video, 0, 0)
+      this.poster = new THREE.CanvasTexture(canvas)
+      this.poster.colorSpace = THREE.SRGBColorSpace
+    }
+    return this.poster
+  }
   private failed = false
   private readonly fail: () => void
 
@@ -49,6 +61,7 @@ class Clip {
     this.failed = true
     this.video.onerror = this.video.onplaying = this.video.onloadeddata = null
     this.video.pause()
+    this.poster?.dispose()
     this.texture.dispose()
     this.material.dispose()
     this.video.removeAttribute('src')
@@ -75,11 +88,11 @@ export class ScreenLoops {
     this.redraw = redraw
   }
 
-  add(face: Face) {
+  add(face: Face, continuous = false) {
     const { width, height } = face.geometry.parameters
     const direction = height > width ? 'portrait' : 'landscape'
     // Authored UVs can be rotated, wrapped or cropped. Video uses its own upright plane.
-    const geometry = new THREE.PlaneGeometry(width, height)
+    const geometry = continuous ? face.geometry : new THREE.PlaneGeometry(width, height)
     this.faces.set(face, { direction, geometry })
     if (this.faces.size === 1) {
       document.addEventListener('visibilitychange', this.visibility)
@@ -93,7 +106,7 @@ export class ScreenLoops {
     }
     return () => {
       if (!this.faces.delete(face)) return
-      geometry.dispose()
+      if (!continuous) geometry.dispose()
       if (![...this.faces.values()].some((f) => f.direction === direction)) {
         this.clips.get(direction)?.dispose()
         this.clips.delete(direction)
@@ -134,7 +147,7 @@ export class ScreenLoops {
         if (!face.visible || !this.frustum.intersectsObject(face)) continue
         this.normal.setFromMatrixColumn(face.matrixWorld, 2)
         this.eye.setFromMatrixPosition(face.matrixWorld).sub(camera.position)
-        if (this.eye.dot(this.normal) >= 0) continue
+        if (geometry !== face.geometry && this.eye.dot(this.normal) >= 0) continue
         visible.add(direction)
         let clip = this.clips.get(direction)
         if (!clip) {
@@ -142,6 +155,11 @@ export class ScreenLoops {
           this.clips.set(direction, clip)
         }
         if (!clip.show(true)) continue
+        if (geometry === face.geometry && !face.material.map) {
+          face.material.map = clip.still()
+          face.material.color.set(0xffffff)
+          face.material.needsUpdate = true
+        }
         const original = face.geometry,
           material = face.material
         restore.push(() => {

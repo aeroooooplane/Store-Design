@@ -14,11 +14,13 @@ export const ModelArtworkSchema = z.object({
 export type ModelArtwork = z.infer<typeof ModelArtworkSchema>
 
 export function supportsModelArtwork(item: {
+  led?: unknown
   function: string
   name: string
   assetId?: string | null
 }): boolean {
   return (
+    (item.function === 'screen' && !!item.led) ||
     item.assetId === 'asset-90000003' ||
     (item.function === 'screen' && /广告机|电子水牌/.test(item.name)) ||
     (item.function === 'signage' && item.name.includes('灯箱'))

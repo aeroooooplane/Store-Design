@@ -480,6 +480,7 @@ function RotateHandle({
  * names with heights, dimension chains along every edge (a radius for arcs) and the area.
  * Units are metres with SVG y = plan z (both point down); line widths do not scale with zoom.
  */
+import { ledBand } from '@store/shared'
 export function PlanView({
   space,
   shopType = 'side_hall',
@@ -810,6 +811,50 @@ export function PlanView({
       {[...(layout?.items ?? [])]
         .sort((a, b) => Number(itemMount(a) !== 'floor') - Number(itemMount(b) !== 'floor'))
         .map((item) => {
+          if (item.led)
+            return (
+              <g
+                key={item.id}
+                className="plan-item mounted"
+                data-item-id={item.id}
+                onPointerDown={(e) => onItemPointerDown?.(item, e)}
+              >
+                <polygon
+                  points={ledBand(item.led.path)
+                    .map((p) => p.join(','))
+                    .join(' ')}
+                  fill={
+                    flagged.has(item.id)
+                      ? '#ffb9ad'
+                      : selectedId === item.id
+                        ? '#ffdc30'
+                        : '#d5e2ed'
+                  }
+                  stroke="#232527"
+                  strokeWidth={0.01}
+                />
+                <polyline
+                  points={item.led.path.map((p) => p.join(',')).join(' ')}
+                  stroke={selectedId === item.id ? '#c48a00' : '#161617'}
+                  strokeWidth={0.022}
+                  fill="none"
+                />
+                {!compact && (
+                  <text
+                    x={item.led.path[0]![0] * 0.5 + item.led.path.at(-1)![0] * 0.5}
+                    y={item.led.path[0]![1] * 0.5 + item.led.path.at(-1)![1] * 0.5 - 0.08}
+                    textAnchor="middle"
+                    fontSize={fontSize}
+                    fill="currentColor"
+                    stroke="white"
+                    strokeWidth=".025"
+                    paintOrder="stroke"
+                  >
+                    {numbers?.[item.id] ?? 'LED 屏'}
+                  </text>
+                )}
+              </g>
+            )
           const asset = assetOf(item)
           const mounted = itemMount(item) !== 'floor'
           const url = planSymbolUrl(asset)

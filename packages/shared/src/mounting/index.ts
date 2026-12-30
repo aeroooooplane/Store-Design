@@ -59,7 +59,8 @@ export function verticalRange(
 }
 
 /** Fields itemsCollide reads; without a rotation an item counts as unturned. */
-type Colliding = Pick<LayoutItem, 'cx' | 'cz' | 'w' | 'd' | 'h' | 'mount' | 'elevation'> & {
+import { ledOverlap } from '../catalog/led.ts'
+type Colliding = Pick<LayoutItem, 'led' | 'cx' | 'cz' | 'w' | 'd' | 'h' | 'mount' | 'elevation'> & {
   rotation?: number | undefined
 }
 
@@ -79,7 +80,7 @@ export function itemsCollide(a: Colliding, b: Colliding): boolean {
   if (floorA !== floorB) return false
   const [a0, a1] = verticalRange(a)
   const [b0, b1] = verticalRange(b)
-  return a0 < b1 - EPSILON_M && b0 < a1 - EPSILON_M
+  return a0 < b1 - EPSILON_M && b0 < a1 - EPSILON_M && ledOverlap(a, b)
 }
 
 /**
