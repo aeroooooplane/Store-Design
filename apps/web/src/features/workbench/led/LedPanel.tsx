@@ -14,48 +14,48 @@ import {
 import type { Layout, LayoutItem, Space, ShopType, LedFace, LedInput } from '@store/shared'
 import type { EditorAction } from '../editor-state.ts'
 import { ModelArtworkEditor } from '../model-artwork/ModelArtworkEditor.tsx'
+import {
+  AlignHorizontalJustifyCenter,
+  Image,
+  Monitor,
+  RectangleHorizontal,
+  RectangleVertical,
+  RotateCcw,
+  Trash2,
+  Upload,
+} from 'lucide-react'
+import { CommitInput } from '../../../components/CommitInput.tsx'
+import { LightboxDialog } from '../lightbox/LightboxDialog.tsx'
+import '../lightbox/lightbox-properties.css'
+import { LedButton, LedStepper, LedPreview } from './LedControls.tsx'
 import './led.css'
 
 type RectPoint = { x: number; y: number }
 const mm = (value: number) => Math.round(value * 1000)
+
 function Dimension({
   name,
   value,
-  step,
   change,
 }: {
   name: string
   value: number
-  step: number
-  change: (value: number) => void
+  change: (v: number) => void
 }) {
   return (
-    <div className="led-field">
-      <span>{name} mm</span>
-      <div>
-        <button type="button" aria-label={'减少' + name} onClick={() => change(value - step)}>
-          −
-        </button>
-        <input
-          key={mm(value)}
-          type="number"
+    <label className="led-field">
+      {name}
+      <span className="led-input">
+        <CommitInput
           aria-label={name}
-          defaultValue={mm(value)}
-          step={mm(step)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur()
-          }}
-          onBlur={(e) => {
-            const n = e.currentTarget.valueAsNumber
-            e.currentTarget.value = String(mm(value))
-            if (Number.isFinite(n) && n !== mm(value)) change(n / 1000)
-          }}
+          min={0}
+          step={10}
+          value={mm(value)}
+          onCommit={(v) => change(Number(v) / 1000)}
         />
-        <button type="button" aria-label={'增加' + name} onClick={() => change(value + step)}>
-          ＋
-        </button>
-      </div>
-    </div>
+        mm
+      </span>
+    </label>
   )
 }
 function clearance(face: LedFace, item: LayoutItem, layout: Layout) {
@@ -100,7 +100,10 @@ export function LedPanel({
 }) {
   const [error, setError] = useState(''),
     [drag, setDrag] = useState<[RectPoint, RectPoint] | null>(null),
-    [upload, setUpload] = useState(false)
+    [upload, setUpload] = useState(false),
+    [busy, setBusy] = useState(false),
+    [editing, setEditing] = useState(false)
+  const [split, setSplit] = useState({ total: 0, left: 0 })
   const faces = ledFaces(space, layout.fixtures ?? [], shopType, layout),
     l = item.led!
   const face = faces.find((f) => f.host === l.host && f.face === l.face)
@@ -124,7 +127,7 @@ export function LedPanel({
     put(face, {
       ...l,
       offset: l.offset + (width - newWidth) / 2,
-      bottom: bottom + item.h - row * dy,
+      bottom: row === l.rows && dy === h ? bottom : bottom + item.h - row * dy,
       ...patch,
     })
   }
@@ -139,24 +142,76 @@ export function LedPanel({
       left,
     })
   }
+
+  const first = face?.corner
+    ? l.left
+    : split.total === l.columns
+      ? split.left
+      : Math.floor(l.columns / 2)
+  const end = l.columns - first
+  const marks = Array.from({ length: l.columns - 1 }, (_, i) => (i + 1) / l.columns)
   function fit(fill: boolean) {
     if (!face) return
     const { low, high } = clearance(face, item, layout)
-    const left = face.corner ? ledCount(face.corner - low, w) : 0,
-      right = ledCount(high - (face.corner || low), w)
-    if (right < 1 || (face.corner && left < 1) || (!fill && high - low < width - 0.00001)) {
+    const leftMax = face.corner ? ledCount(face.corner - low, w) : 0
+    const rightMax = ledCount(high - (face.corner || low), w)
+    const movable = l.columns
+    const minLeft = Math.max(1, movable - rightMax)
+    const maxLeft = Math.min(leftMax, movable - 1)
+    if (
+      rightMax < 1 ||
+      (face.corner && leftMax < 1) ||
+      (!fill && (high - low < width - 0.00001 || (face.corner && minLeft > maxLeft)))
+    ) {
       setError('净空不足，请先调整屏幕或其他道具。')
       return
     }
-    const columns = fill ? left + right : l.columns,
-      rows = fill ? ledCount(face.height, h) : l.rows
+    if (!fill) {
+      // A fold is pinned to a real wall corner. Balance the outer margins in whole modules.
+      const offset = (low + high - width) / 2
+      const left = face.corner
+        ? Math.max(minLeft, Math.min(maxLeft, Math.round((face.corner - offset) / w)))
+        : 0
+      if (face.corner ? left === l.left : Math.abs(offset - l.offset) < 1e-6) {
+        setError('')
+        return
+      }
+      update({ left, offset, bottom })
+      return
+    }
+    const columns = leftMax + rightMax,
+      rows = ledCount(face.height, h)
     update({
-      left: fill ? left : l.left,
+      left: leftMax,
       columns,
       rows,
       bottom: (face.height - rows * h) / 2,
       offset: (low + high - columns * w) / 2,
     })
+  }
+
+  function edge(direction: -1 | 1, delta: -1 | 1) {
+    if (!face) return
+    const left = direction === -1
+    if (face.corner) {
+      update({ columns: l.columns + delta, left: first + (left ? delta : 0), bottom })
+    } else {
+      const total = l.columns + delta
+      // Keep the opposite edge stationary when adding or trimming a column.
+      const offset = l.offset - (left ? delta * w : 0)
+      if (total < 1 || offset < -1e-6 || offset + total * w > face.length + 1e-6) return
+      setSplit({ total, left: Math.min(total, Math.max(0, first + (left ? delta : 0))) })
+      update({ columns: total, offset: Math.max(0, offset), bottom })
+    }
+  }
+  function resizeHeight(rows: number) {
+    if (face) update({ rows: Math.max(1, Math.min(ledCount(face.height, h), rows)) })
+  }
+  function setFit(fit: 'cover' | 'contain') {
+    if (fit === (item.artwork?.fit ?? l.fit)) return
+    if (item.artwork)
+      dispatch({ type: 'setArtwork', id: item.id, artwork: { ...item.artwork, fit } })
+    else update({ fit })
   }
   const xy = (e: PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
@@ -194,54 +249,215 @@ export function LedPanel({
       bottom: (1 - r.y - r.height / 2) * face.height - (rows * h) / 2,
     })
   }
+
+  const displayFit = item.artwork?.fit ?? l.fit
+  function side(direction: -1 | 1) {
+    if (!face) return null
+    const left = direction === -1,
+      count = left ? first : end
+    const room = left ? l.offset : face.length - l.offset - width
+    const canTrim = face.corner ? count > 1 : l.columns > 1
+    return (
+      <LedStepper
+        label={left ? '左端' : '右端'}
+        value={count + ' 列'}
+        step={'一列 · ' + mm(w) + ' mm'}
+        more={room + 1e-6 >= w ? () => edge(direction, 1) : undefined}
+        less={canTrim ? () => edge(direction, -1) : undefined}
+        trim={!!face.corner && count === 1}
+      />
+    )
+  }
   return (
     <section className="wb-card led-panel" aria-label="LED 屏">
-      <div className="led-field">
-        <b>LED 屏</b>
-        <button
-          type="button"
+      <div className="led-bar">
+        <h3>
+          <Monitor size={16} />
+          LED 屏
+        </h3>
+        <LedButton
+          className="icon-button"
+          aria-label="删除 LED 屏"
+          hint="删除 LED 屏"
           disabled={item.locked}
           onClick={() => dispatch({ type: 'remove', id: item.id })}
         >
-          删除
-        </button>
+          <Trash2 size={16} />
+        </LedButton>
       </div>
       <fieldset disabled={item.locked}>
-        <label className="led-field">
-          安装面
-          <select
-            value={face ? faces.indexOf(face) : ''}
-            onChange={(e) => {
-              const target = faces[Number(e.target.value)]!
-              const left = target.corner ? Math.max(1, Math.floor(l.columns / 2)) : 0
-              put(target, {
-                horizontal: l.horizontal,
-                columns: l.columns,
-                rows: l.rows,
-                left,
-                bottom,
-                fit: l.fit,
-              })
+        <div className="led-line">
+          <LedButton
+            hint="使用内置循环视频"
+            aria-pressed={!item.artwork && !upload}
+            onClick={() => {
+              if (item.artwork) dispatch({ type: 'setArtwork', id: item.id, artwork: null })
             }}
           >
-            {!face && (
-              <option value="" disabled>
-                请重新选择
-              </option>
-            )}
-            {faces.map((f, i) => (
-              <option key={i} value={i}>
-                {f.corner ? '转角 · ' : ''}
-                {f.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {face && (
+            <Image size={16} />
+            常规画面
+          </LedButton>
+          <LedButton
+            hint="上传图片或 PDF 首页，最大 16 MiB"
+            disabled={!projectId}
+            aria-pressed={!!item.artwork || upload}
+            onClick={() => setUpload(true)}
+          >
+            <Upload size={16} />
+            自定义
+          </LedButton>
+        </div>
+        <div className="led-switch">
+          <LedButton
+            aria-pressed={displayFit === 'cover'}
+            hint="铺满屏幕，裁切超出部分"
+            disabled={!face && !item.artwork}
+            onClick={() => setFit('cover')}
+          >
+            满铺裁切
+          </LedButton>
+          <LedButton
+            aria-pressed={displayFit === 'contain'}
+            hint="保留整个画面，空白处留黑"
+            disabled={!face && !item.artwork}
+            onClick={() => setFit('contain')}
+          >
+            完整画面
+          </LedButton>
+        </div>
+        {face ? (
           <>
-            <details open>
-              <summary>展开框选</summary>
+            <div className="led-trio">
+              {side(-1)}
+              <LedStepper
+                label="屏高"
+                value={mm(item.h) + ' mm'}
+                step={'一行 · ' + mm(h) + ' mm'}
+                more={
+                  l.rows < ledCount(face.height, h) ? () => resizeHeight(l.rows + 1) : undefined
+                }
+                less={l.rows > 1 ? () => resizeHeight(l.rows - 1) : undefined}
+              >
+                <span className="led-input">
+                  <CommitInput
+                    aria-label="屏高"
+                    value={mm(item.h)}
+                    min={mm(h)}
+                    max={mm(face.height)}
+                    step={10}
+                    onCommit={(v) => resizeHeight(Math.round(Number(v) / mm(h)))}
+                  />
+                  mm
+                </span>
+              </LedStepper>
+              {side(1)}
+            </div>
+            <div className="led-line">
+              <label className="led-input">
+                离地高度
+                <CommitInput
+                  aria-label="离地高度"
+                  min={0}
+                  max={mm(face.height - item.h)}
+                  value={mm(bottom)}
+                  step={10}
+                  onCommit={(v) => update({ bottom: Number(v) / 1000 })}
+                />
+                mm
+              </label>
+              <LedButton
+                hint={
+                  face.corner
+                    ? '按整列平衡两端净空，离地高度不变'
+                    : '按墙面左右净空居中，离地高度不变'
+                }
+                onClick={() => fit(false)}
+              >
+                <AlignHorizontalJustifyCenter size={16} />
+                居中
+              </LedButton>
+            </div>
+            <div className="led-switch">
+              <LedButton
+                aria-pressed={l.horizontal}
+                hint="单块 320 × 160 mm"
+                onClick={() => orient(true)}
+              >
+                <RectangleHorizontal size={16} />
+                横铺
+              </LedButton>
+              <LedButton
+                aria-pressed={!l.horizontal}
+                hint="单块 160 × 320 mm"
+                onClick={() => orient(false)}
+              >
+                <RectangleVertical size={16} />
+                竖铺
+              </LedButton>
+            </div>
+            <LedButton
+              hint="恢复默认尺寸"
+              onClick={() => {
+                setSplit({ total: 0, left: 0 })
+                put(face, { fit: l.fit })
+              }}
+            >
+              <RotateCcw size={16} />
+              默认尺寸
+            </LedButton>
+          </>
+        ) : (
+          <span role="alert">原安装面已变更，请检查墙面。</span>
+        )}
+        {error && (
+          <span role="alert" className="error inline">
+            {error}
+          </span>
+        )}
+        <LedPreview
+          item={item}
+          marks={marks}
+          editing={editing || !face}
+          toggle={() => {
+            setEditing(!editing)
+            setDrag(null)
+          }}
+        >
+          <label className="led-field">
+            安装面
+            <select
+              value={face ? faces.indexOf(face) : ''}
+              onChange={(e) => {
+                const target = faces[Number(e.target.value)]!
+                const left = target.corner ? Math.max(1, Math.floor(l.columns / 2)) : 0
+                put(target, {
+                  horizontal: l.horizontal,
+                  columns: l.columns,
+                  rows: l.rows,
+                  left,
+                  bottom,
+                  fit: l.fit,
+                })
+              }}
+            >
+              {!face && (
+                <option value="" disabled>
+                  请重新选择
+                </option>
+              )}
+              {faces.map((f, i) => (
+                <option key={i} value={i}>
+                  {f.corner ? '转角 · ' : ''}
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {face && (
+            <>
               <svg
+                className="led-placement"
                 aria-label="拖框指定 LED 铺设区域"
                 viewBox="0 0 1 1"
                 preserveAspectRatio="none"
@@ -315,119 +531,69 @@ export function LedPanel({
                   />
                 )}
               </svg>
-            </details>
-            <div className="led-pair">
-              <button type="button" aria-pressed={!l.horizontal} onClick={() => orient(false)}>
-                竖铺 160 × 320
-              </button>
-              <button type="button" aria-pressed={l.horizontal} onClick={() => orient(true)}>
-                横铺 320 × 160
-              </button>
-            </div>
-            {face.corner ? (
-              <>
-                <Dimension
-                  name="左段宽"
-                  value={l.left * w}
-                  step={w}
-                  change={(v) => {
-                    const left = Math.max(1, Math.min(ledCount(face.corner, w), Math.round(v / w)))
-                    update({ left, columns: left + l.columns - l.left })
-                  }}
-                />
-                <Dimension
-                  name="右段宽"
-                  value={(l.columns - l.left) * w}
-                  step={w}
-                  change={(v) => update({ columns: l.left + Math.max(1, Math.round(v / w)) })}
-                />
-              </>
-            ) : (
-              <>
-                <Dimension
-                  name={face.arc ? '显示弧长' : '屏宽'}
-                  value={width}
-                  step={w}
-                  change={(v) =>
-                    update({
-                      columns: Math.max(1, Math.min(ledCount(face.length, w), Math.round(v / w))),
-                    })
-                  }
-                />
-                <Dimension
-                  name="左侧留白"
-                  value={l.offset}
-                  step={0.01}
-                  change={(offset) => update({ offset })}
-                />
-              </>
-            )}
-            <Dimension
-              name="屏高"
-              value={item.h}
-              step={h}
-              change={(v) =>
-                update({ rows: Math.max(1, Math.min(ledCount(face.height, h), Math.round(v / h))) })
-              }
-            />
-            <Dimension
-              name="离地高度"
-              value={bottom}
-              step={0.01}
-              change={(bottom) => update({ bottom })}
-            />
-            <div className="led-pair">
-              <button type="button" onClick={() => fit(false)}>
-                {face.corner ? '高度居中' : '净空居中'}
-              </button>
+
+              {face.corner ? (
+                <>
+                  <Dimension
+                    name="左段宽"
+                    value={l.left * w}
+
+                    change={(v) => {
+                      const left = Math.max(
+                        1,
+                        Math.min(ledCount(face.corner, w), Math.round(v / w)),
+                      )
+                      update({ left, columns: left + l.columns - l.left })
+                    }}
+                  />
+                  <Dimension
+                    name="右段宽"
+                    value={(l.columns - l.left) * w}
+
+                    change={(v) => update({ columns: l.left + Math.max(1, Math.round(v / w)) })}
+                  />
+                </>
+              ) : (
+                <>
+                  <Dimension
+                    name={face.arc ? '显示弧长' : '屏宽'}
+                    value={width}
+
+                    change={(v) =>
+                      update({
+                        columns: Math.max(1, Math.min(ledCount(face.length, w), Math.round(v / w))),
+                      })
+                    }
+                  />
+                  <Dimension
+                    name="左侧留白"
+                    value={l.offset}
+
+                    change={(offset) => update({ offset })}
+                  />
+                </>
+              )}
+
               <button type="button" onClick={() => fit(true)}>
                 铺满净空
               </button>
-            </div>
-          </>
-        )}
-        {error && <span role="alert">{error}</span>}
-        <b>播放画面</b>
-        {!item.artwork && (
-          <div className="led-pair">
-            {(['cover', 'contain'] as const).map((fit) => (
-              <button
-                key={fit}
-                type="button"
-                aria-pressed={l.fit === fit}
-                onClick={() => update({ fit })}
-              >
-                {fit === 'cover' ? '铺满裁切' : '完整显示'}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="led-pair">
-          <button
-            type="button"
-            aria-pressed={!!item.artwork || upload}
-            onClick={() => setUpload(!upload)}
-          >
-            自定义素材
-          </button>
-          <button
-            type="button"
-            aria-pressed={!item.artwork && !upload}
-            onClick={() => {
-              setUpload(false)
-              dispatch({ type: 'setArtwork', id: item.id, artwork: null })
-            }}
-          >
-            广告机视频
-          </button>
-        </div>
-        {(upload || item.artwork) && projectId && (
-          <ModelArtworkEditor item={item} projectId={projectId} dispatch={dispatch} />
-        )}
-        <button type="button" onClick={() => put(face, { fit: l.fit })}>
-          恢复默认尺寸
-        </button>
+            </>
+          )}
+        </LedPreview>
       </fieldset>
+      {upload && projectId && (
+        <LightboxDialog title="自定义 LED 画面" busy={busy} onClose={() => setUpload(false)}>
+          <ModelArtworkEditor
+            item={item}
+            projectId={projectId}
+            onBusyChange={setBusy}
+            dispatch={(action) => {
+              dispatch(action)
+              if (action.type === 'setArtwork') setUpload(false)
+            }}
+          />
+        </LightboxDialog>
+      )}
     </section>
   )
 }
