@@ -150,9 +150,18 @@ type DoorOpening = {
   offset: number
   width: number
   kind?: string
+  hinge?: 'left' | 'right'
+  leaves?: number
 }
 function openings(layout?: object): readonly DoorOpening[] {
   return (layout as { doors?: DoorOpening[] } | undefined)?.doors ?? []
+}
+// The hinge side must also clear the leaf and handle swept by the door.
+function jamb(d: DoorOpening, length: number) {
+  const margin = d.kind === 'access' ? 0.004 : 0.055
+  const left = d.leaves === 2 || d.hinge === 'left' ? margin : 0
+  const right = d.leaves === 2 || d.hinge === 'right' ? margin : 0
+  return [Math.max(0, d.offset - left), Math.min(length, d.offset + d.width + right)] as const
 }
 function splitAtDoors(face: LedFace, runs: LedFace[], doors: readonly DoorOpening[]) {
   let spans: (readonly [number, number])[] = [[0, face.length]]
@@ -160,8 +169,9 @@ function splitAtDoors(face: LedFace, runs: LedFace[], doors: readonly DoorOpenin
     if (door.fixtureId !== face.host) continue
     const source = runs.find((r) => r.face === 'f' + door.edge)
     if (!source || (source !== face && door.kind === 'access')) continue
-    const a = source.at(door.offset),
-      b = source.at(door.offset + door.width)
+    const [start, end] = jamb(door, source.length)
+    const a = source.at(start),
+      b = source.at(end)
     const x = ledAt(face, a),
       y = ledAt(face, b)
     if (source !== face && dot(x.normal, norm(a, b)) > -0.999) continue
@@ -214,10 +224,11 @@ export function ledFaces(
     if (!edge) return []
     const { a, b, outward } = edge
     const line = run(null, '', '', space.height, a, b, [-outward[0], -outward[1]])
+    const [start, end] = jamb(d, line.length)
     return [
       {
-        a: [...line.at(d.offset)] as [number, number],
-        b: [...line.at(d.offset + d.width)] as [number, number],
+        a: [...line.at(start)] as [number, number],
+        b: [...line.at(end)] as [number, number],
       },
     ]
   })

@@ -98,6 +98,19 @@ it('玻璃中段、完整玻璃和门洞不能铺屏，保留两侧实墙', () =
   expect(ledMatches(solid, runs)).toBe(false)
   expect(pickLed(runs, 'side', { point: [0.5, 0] })!.w).toBeCloseTo(1.92)
 })
+it('门铰侧留出门扇开启包络，另一侧保留整列', () => {
+  const doors = [
+    { fixtureId: fixture.id, edge: 0, offset: 1, width: 1, kind: 'fire', hinge: 'left', leaves: 1 },
+  ]
+  const faces = ledFaces(space, [fixture], undefined, { doors })
+  for (const z of [1.9, 2.1]) {
+    const sides = [1, 3]
+      .map((x) => pickLed(faces, 'fit', { point: [x, z], fixtureId: fixture.id })!.w)
+      .sort()
+    expect(sides[0]).toBeCloseTo(0.8)
+    expect(sides[1]).toBeCloseTo(0.96)
+  }
+})
 it('基层门洞两侧都避让，不能从另一面跨门', () => {
   const doors = [{ fixtureId: fixture.id, edge: 0, offset: 1, width: 1 }]
   const runs = ledFaces(space, [fixture], undefined, { doors })
