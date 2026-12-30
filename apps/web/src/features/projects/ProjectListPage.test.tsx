@@ -60,6 +60,13 @@ function fakeApi(initial: Project[]) {
       projects[projects.indexOf(target)] = updated
       return json(200, updated)
     }
+    if (request.method === 'POST' && url.pathname.endsWith('/restore')) {
+      const target = projects.find((p) => url.pathname.endsWith('/' + p.id + '/restore'))
+      if (!target) return notFound('项目不存在')
+      target.deletedAt = null
+      target.revision += 1
+      return json(200, target)
+    }
     if (request.method === 'DELETE') {
       const target = projects.find((p) => url.pathname.endsWith(p.id))
       if (!target) return notFound('项目不存在')
@@ -123,9 +130,11 @@ describe('ProjectListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '历史项目' }))
     const old = (await screen.findByText('南京德基')).closest('tr')!
     expect(screen.queryByText('澳门威尼斯人')).toBeNull()
-    fireEvent.click(within(old).getByLabelText('更多操作'))
+    expect(within(old).queryByLabelText('更多操作')).toBeNull()
     expect(within(old).queryByText('复制到历史项目')).toBeNull()
-    expect(within(old).getByText('打开').getAttribute('href')).toBe('/projects/copy')
+    expect(within(old).getByRole('link', { name: '南京德基' }).getAttribute('href')).toBe(
+      '/projects/copy',
+    )
     fireEvent.click(screen.getByRole('button', { name: '返回项目' }))
     expect(await screen.findByText('南京德基')).toBeTruthy()
   })
@@ -305,17 +314,50 @@ describe('ProjectListPage', () => {
     },
   )
 
-  it('历史项目保留项目文件导出', async () => {
+  it('历史项目行直接确认回收，取消、Esc 和点击外部均不提交', async () => {
+    server = fakeApi([project({ isHistorical: true })])
     renderPage()
-    const row = (await screen.findByText('南京德基')).closest('tr') as HTMLElement
-    fireEvent.click(within(row).getByLabelText('更多操作'))
-    fireEvent.click(within(row).getByText('复制到历史项目'))
-    await screen.findByText('打开副本')
     fireEvent.click(screen.getByRole('button', { name: '历史项目' }))
-    const copy = (await screen.findByText('南京德基')).closest('tr')!
-    fireEvent.click(within(copy).getByLabelText('更多操作'))
-    const link = within(copy).getByRole('link', { name: '导出' })
-    expect(link.getAttribute('href')).toBe('/api/v1/projects/copy/export')
+    const row = (await screen.findByText('南京德基')).closest('tr')!
+    const trigger = within(row).getByLabelText('移入回收站')
+    const panel = trigger.closest('details')!
+    expect(within(row).queryByLabelText('更多操作')).toBeNull()
+    expect(within(row).queryByText('打开')).toBeNull()
+    expect(within(row).queryByText('导出')).toBeNull()
+    for (const action of ['取消', 'Esc', '外部']) {
+      fireEvent.click(trigger)
+      const cancel = await within(panel).findByRole('button', { name: '取消' })
+      expect(document.activeElement).toBe(cancel)
+      expect(within(panel).getByRole('button', { name: '确认移入' })).toBeTruthy()
+      if (action === '取消') fireEvent.click(cancel)
+      else if (action === 'Esc') fireEvent.keyDown(cancel, { key: 'Escape' })
+      else fireEvent.pointerDown(document.body)
+      expect(panel.open).toBe(false)
+      if (action !== '外部') expect(document.activeElement).toBe(trigger)
+      await waitFor(() => expect(within(panel).queryByText('确认移入')).toBeNull())
+    }
+    expect(server.calls.some((c) => c.method === 'DELETE')).toBe(false)
+  })
+
+  it('确认移入后仅回收历史副本，恢复后仍为历史项目', async () => {
+    server = fakeApi([project({ id: 'copy', name: '历史副本', isHistorical: true }), project({})])
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: '历史项目' }))
+    fireEvent.click(await screen.findByLabelText('移入回收站'))
+    fireEvent.click(await screen.findByRole('button', { name: '确认移入' }))
+    await waitFor(() => expect(screen.queryByText('历史副本')).toBeNull())
+    expect(server.calls.filter((c) => c.method === 'DELETE')).toMatchObject([
+      { path: '/api/v1/projects/copy', ifMatch: '"1"' },
+    ])
+    fireEvent.click(screen.getByRole('button', { name: '返回项目' }))
+    expect(await screen.findByText('南京德基')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '回收站' }))
+    const row = (await screen.findByText('历史副本')).closest('tr')!
+    fireEvent.click(within(row).getByLabelText('更多操作'))
+    fireEvent.click(within(row).getByRole('button', { name: '恢复至历史项目' }))
+    await waitFor(() => expect(screen.queryByText('历史副本')).toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: '历史项目' }))
+    expect(await screen.findByRole('link', { name: '历史副本' })).toBeTruthy()
   })
 
   it('opens a project by clicking a blank cell of its row', async () => {

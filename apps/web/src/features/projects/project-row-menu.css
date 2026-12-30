@@ -25,3 +25,14 @@
 .project-row-actions .project-trash:focus-visible {
   background: var(--danger-soft);
 }
+
+.history-row-actions .directory-menu > summary {
+  color: var(--muted);
+}
+
+.history-row-actions .directory-menu > summary:is(:hover, :focus-visible),
+.history-row-actions .directory-menu[open] > summary {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
