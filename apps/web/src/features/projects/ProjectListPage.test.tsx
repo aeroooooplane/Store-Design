@@ -113,18 +113,18 @@ beforeAll(() => {
   }
 })
 describe('ProjectListPage', () => {
-  it('加入历史项目只复制，原项目和副本分别打开', async () => {
+  it('复制到历史项目只复制，原项目和副本分别打开', async () => {
     renderPage()
     const row = (await screen.findByText('南京德基')).closest('tr')!
     fireEvent.click(within(row).getByLabelText('更多操作'))
-    fireEvent.click(within(row).getByText('加入历史项目'))
+    fireEvent.click(within(row).getByText('复制到历史项目'))
     expect((await screen.findByText('打开副本')).getAttribute('href')).toBe('/projects/copy')
     expect(screen.getByText('南京德基')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '历史项目' }))
     const old = (await screen.findByText('南京德基')).closest('tr')!
     expect(screen.queryByText('澳门威尼斯人')).toBeNull()
     fireEvent.click(within(old).getByLabelText('更多操作'))
-    expect(within(old).queryByText('加入历史项目')).toBeNull()
+    expect(within(old).queryByText('复制到历史项目')).toBeNull()
     expect(within(old).getByText('打开').getAttribute('href')).toBe('/projects/copy')
     fireEvent.click(screen.getByRole('button', { name: '返回项目' }))
     expect(await screen.findByText('南京德基')).toBeTruthy()
@@ -198,8 +198,7 @@ describe('ProjectListPage', () => {
       { router: true },
     )
     const legacy = (await screen.findByText('南京德基')).closest('tr') as HTMLElement
-    fireEvent.click(within(legacy).getByLabelText('更多操作'))
-    fireEvent.click(within(legacy).getByRole('link', { name: '打开' }))
+    fireEvent.click(within(legacy).getByRole('link', { name: '南京德基' }))
     const select = await screen.findByRole<HTMLSelectElement>('combobox', { name: '店铺类型' })
     expect(select.value).toBe('')
     fireEvent.change(select, { target: { value: 'exclusive' } })
@@ -278,14 +277,45 @@ describe('ProjectListPage', () => {
     expect(server.calls.some((c) => c.path.endsWith('/import'))).toBe(false)
   })
 
-  it('links every active project to its export', async () => {
+  it.each(['Esc', '点击外部'])(
+    '普通项目只保留复制与回收两项，%s 关闭后重置待确认操作',
+    async (method) => {
+      renderPage()
+      const row = (await screen.findByText('南京德基')).closest('tr')!
+      const trigger = within(row).getByLabelText('更多操作')
+      fireEvent.click(trigger)
+      const menu = within(row.querySelector('details')!)
+      expect(menu.queryByRole('link')).toBeNull()
+      expect(menu.getAllByRole('button').map((item) => item.textContent)).toEqual([
+        '复制到历史项目',
+        '移入回收站',
+      ])
+      fireEvent.click(menu.getByText('移入回收站'))
+      expect(document.activeElement).toBe(menu.getByText('取消'))
+      if (method === 'Esc') {
+        fireEvent.keyDown(document, { key: 'Escape' })
+        expect(document.activeElement).toBe(trigger)
+      } else {
+        fireEvent.pointerDown(document.body)
+      }
+      await waitFor(() => expect(menu.queryByText('确认移入')).toBeNull())
+      fireEvent.click(trigger)
+      expect(menu.getByText('移入回收站')).toBeTruthy()
+      expect(server.calls.some((c) => c.method === 'DELETE')).toBe(false)
+    },
+  )
+
+  it('历史项目保留项目文件导出', async () => {
     renderPage()
     const row = (await screen.findByText('南京德基')).closest('tr') as HTMLElement
     fireEvent.click(within(row).getByLabelText('更多操作'))
-    const link = within(row).getByRole('link', { name: '导出' })
-    expect(link.getAttribute('href')).toBe(
-      '/api/v1/projects/11111111-1111-4111-8111-111111111111/export',
-    )
+    fireEvent.click(within(row).getByText('复制到历史项目'))
+    await screen.findByText('打开副本')
+    fireEvent.click(screen.getByRole('button', { name: '历史项目' }))
+    const copy = (await screen.findByText('南京德基')).closest('tr')!
+    fireEvent.click(within(copy).getByLabelText('更多操作'))
+    const link = within(copy).getByRole('link', { name: '导出' })
+    expect(link.getAttribute('href')).toBe('/api/v1/projects/copy/export')
   })
 
   it('opens a project by clicking a blank cell of its row', async () => {

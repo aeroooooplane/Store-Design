@@ -1,6 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Ellipsis } from 'lucide-react'
-export function DirectoryMenu({ children }: { children: ReactNode }) {
+export function DirectoryMenu({
+  children,
+  onClose,
+}: {
+  children: ReactNode
+  onClose?: () => void
+}) {
   const ref = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     const outside = (e: PointerEvent) => {
@@ -21,7 +27,13 @@ export function DirectoryMenu({ children }: { children: ReactNode }) {
     }
   }, [])
   return (
-    <details className="directory-menu" ref={ref}>
+    <details
+      className="directory-menu"
+      ref={ref}
+      onToggle={(event) => {
+        if (!event.currentTarget.open) onClose?.()
+      }}
+    >
       <summary aria-label="更多操作" title="更多操作">
         <Ellipsis size={16} />
       </summary>

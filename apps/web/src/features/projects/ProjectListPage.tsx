@@ -1,12 +1,13 @@
 import { DirectoryDrawer } from '../directory/DirectoryDrawer.tsx'
 import { DirectoryMenu } from '../directory/DirectoryMenu.tsx'
 import '../directory/directory-workspace.css'
+import './project-row-menu.css'
 import { useDeferredValue, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { MARKET_LABELS, STORE_TYPE_LABELS } from '@store/shared'
 import { isBoldSite, isProjectPilot } from '../../api/deployment.ts'
 import { ErrorMessage } from '../../components/ErrorMessage.tsx'
-import { ArchiveRestore, History, ArrowLeft, Trash2, Upload } from 'lucide-react'
+import { ArchiveRestore, History, ArrowLeft, Trash2, Upload, Copy, X } from 'lucide-react'
 import { formatDateTime } from '../../lib/format.ts'
 import { CreateProjectForm } from './CreateProjectForm.tsx'
 import {
@@ -194,7 +195,7 @@ function Directory({ historyMode }: { historyMode: boolean }) {
               : status === 'active'
                 ? '还没有项目，点击右上角新建。'
                 : historyMode
-                  ? '还没有历史项目。在项目列表的「更多操作」中选择「加入历史项目」。'
+                  ? '还没有历史项目。在项目列表的「更多操作」中选择「复制到历史项目」。'
                   : '回收站是空的。'}
           </p>
         ) : list.data ? (
@@ -224,7 +225,16 @@ function Directory({ historyMode }: { historyMode: boolean }) {
                     }}
                   >
                     <td className="project-name">
-                      <span className="directory-name">{project.name}</span>
+                      {status === 'active' ? (
+                        <Link
+                          className="directory-name project-row-link"
+                          to={`/projects/${project.id}`}
+                        >
+                          {project.name}
+                        </Link>
+                      ) : (
+                        <span className="directory-name">{project.name}</span>
+                      )}
                       <span className="directory-meta">
                         <span>{MARKET_LABELS[project.market]}</span>
                         <span className={project.siStyle === 'SI2.0' ? 'tag si-2' : 'tag'}>
@@ -236,35 +246,48 @@ function Directory({ historyMode }: { historyMode: boolean }) {
                       {project.storeType ? STORE_TYPE_LABELS[project.storeType] : '待设置'}
                     </td>
                     <td className="directory-time">{formatDateTime(project.updatedAt)}</td>
-                    <td className="actions">
-                      <DirectoryMenu>
+                    <td className={status === 'active' ? 'actions project-row-actions' : 'actions'}>
+                      <DirectoryMenu
+                        onClose={() => {
+                          if (deleteId === project.id) setDeleteId(null)
+                        }}
+                      >
                         {project.deletedAt === null ? (
                           <>
-                            <Link className="button" to={`/projects/${project.id}`}>
-                              打开
-                            </Link>
-                            {!isProjectPilot && (
-                              <a
-                                className="button"
-                                href={projectExportUrl(project.id)}
-                                download
-                                title="导出为项目文件（含全部节点与草稿），可备份或在其他电脑导入"
-                              >
-                                导出
-                              </a>
+                            {historyMode && (
+                              <>
+                                <Link className="button" to={`/projects/${project.id}`}>
+                                  打开
+                                </Link>
+                                {!isProjectPilot && (
+                                  <a
+                                    className="button"
+                                    href={projectExportUrl(project.id)}
+                                    download
+                                    title="导出为项目文件（含全部节点与草稿），可备份或在其他电脑导入"
+                                  >
+                                    导出
+                                  </a>
+                                )}
+                              </>
                             )}
                             {!isBoldSite && !historyMode && deleteId !== project.id && (
                               <button
                                 type="button"
+                                className="with-icon"
                                 title="复制当前设计和草稿，原项目保留"
                                 disabled={copy.isPending || setDeleted.isPending}
                                 onClick={(e) => {
                                   const menu = e.currentTarget.closest('details')
-                                  if (menu) menu.open = false
+                                  if (menu) {
+                                    menu.open = false
+                                    menu.querySelector('summary')?.focus()
+                                  }
                                   copy.mutate(project)
                                 }}
                               >
-                                加入历史项目
+                                <Copy size={16} aria-hidden="true" />
+                                复制到历史项目
                               </button>
                             )}
                             {deleteId === project.id ? (
@@ -272,6 +295,7 @@ function Directory({ historyMode }: { historyMode: boolean }) {
                                 <button
                                   type="button"
                                   disabled={setDeleted.isPending}
+                                  className="with-icon project-trash"
                                   onClick={() =>
                                     setDeleted.mutate(
                                       { project, deleted: true },
@@ -279,22 +303,30 @@ function Directory({ historyMode }: { historyMode: boolean }) {
                                     )
                                   }
                                 >
+                                  <Trash2 size={16} aria-hidden="true" />
                                   {setDeleted.isPending ? '正在移入…' : '确认移入'}
                                 </button>
                                 <button
                                   type="button"
                                   disabled={setDeleted.isPending}
-                                  onClick={() => setDeleteId(null)}
+                                  className="with-icon"
+                                  autoFocus
+                                  onClick={(event) => {
+                                    event.currentTarget
+                                      .closest('details')
+                                      ?.querySelector('summary')
+                                      ?.focus()
+                                    setDeleteId(null)
+                                  }}
                                 >
+                                  <X size={16} aria-hidden="true" />
                                   取消
                                 </button>
                               </>
                             ) : (
                               <button
                                 type="button"
-                                className="icon-button"
-                                aria-label="移入回收站"
-                                title="移入回收站"
+                                className="with-icon project-trash"
                                 disabled={setDeleted.isPending}
                                 onClick={() => {
                                   setDeleted.reset()
@@ -302,6 +334,7 @@ function Directory({ historyMode }: { historyMode: boolean }) {
                                 }}
                               >
                                 <Trash2 size={16} aria-hidden="true" />
+                                移入回收站
                               </button>
                             )}
                           </>

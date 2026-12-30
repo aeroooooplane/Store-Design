@@ -1,0 +1,27 @@
+.project-row-link {
+  text-decoration: none;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.project-row-actions .directory-menu-content {
+  padding: 4px;
+  gap: 0;
+}
+
+.project-row-actions .directory-menu-content > button {
+  border: 0;
+  gap: 8px;
+  padding-inline: 10px;
+  border-radius: 6px;
+  outline-offset: -2px;
+}
+
+.project-row-actions .project-trash {
+  color: var(--danger);
+}
+
+.project-row-actions .project-trash:hover:not(:disabled),
+.project-row-actions .project-trash:focus-visible {
+  background: var(--danger-soft);
+}
