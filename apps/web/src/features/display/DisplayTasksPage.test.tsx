@@ -86,17 +86,40 @@ function setup() {
   )
   return api
 }
-it('整行进入与更多操作分离，展陈回收站可恢复并可搜索', async () => {
+it('展陈行尾直接显示删除图标，取消、Esc 和点击外部都不会删除或打开详情', async () => {
+  const api = setup()
+  const row = (await screen.findByText('台湾展陈')).closest('tr')!
+  const trigger = within(row).getByLabelText('移入回收站')
+  const panel = trigger.closest('details')!
+  expect(trigger.querySelector('svg')).toBeTruthy()
+  expect(within(row).queryByLabelText('更多操作')).toBeNull()
+  expect(within(row).queryByText('打开')).toBeNull()
+  for (const action of ['取消', 'Esc', '外部']) {
+    fireEvent.click(trigger)
+    const cancel = await within(row).findByRole('button', { name: '取消' })
+    expect(document.activeElement).toBe(cancel)
+    expect(within(row).getByText('确认移入')).toBeTruthy()
+    if (action === '取消') fireEvent.click(cancel)
+    if (action === 'Esc') fireEvent.keyDown(document, { key: 'Escape' })
+    if (action === '外部') fireEvent.pointerDown(document.body)
+    expect(panel.open).toBe(false)
+    if (action !== '外部') expect(document.activeElement).toBe(trigger)
+    await waitFor(() => expect(within(row).queryByText('确认移入')).toBeNull())
+  }
+  expect(api.calls.some((c) => c.method === 'DELETE')).toBe(false)
+  fireEvent.click(within(row).getByRole('link', { name: '台湾展陈' }))
+  expect(await screen.findByText('已进入 ' + id)).toBeTruthy()
+})
+it('确认后只移入指定展陈，保留回收站恢复、搜索和整行进入', async () => {
   const api = setup()
   const row = (await screen.findByText('台湾展陈')).closest('tr')!
   expect(screen.queryByText('门店展陈方案')).toBeNull()
-  fireEvent.click(within(row).getByLabelText('更多操作'))
-  fireEvent.click(within(row).getByRole('button', { name: '移入回收站' }))
-  expect(api.calls.some((c) => c.method === 'DELETE')).toBe(false)
-  fireEvent.click(within(row).getByRole('button', { name: '取消' }))
-  fireEvent.click(within(row).getByRole('button', { name: '移入回收站' }))
-  fireEvent.click(within(row).getByRole('button', { name: '确认移入' }))
+  fireEvent.click(within(row).getByLabelText('移入回收站'))
+  fireEvent.click(await within(row).findByRole('button', { name: '确认移入' }))
   await waitFor(() => expect(screen.queryByText('台湾展陈')).toBeNull())
+  expect(api.calls.filter((c) => c.method === 'DELETE')).toMatchObject([
+    { path: '/api/v1/display-tasks/' + id },
+  ])
   fireEvent.click(screen.getByRole('button', { name: '回收站' }))
   const deleted = (await screen.findByText('台湾展陈')).closest('tr')!
   fireEvent.click(within(deleted).getByLabelText('更多操作'))
