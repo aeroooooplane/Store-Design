@@ -44,7 +44,10 @@
         </header>
         <div class="workspace">
           <div class="surface">
-            <svg tabindex="0" aria-label="店铺平面。闭合后双击空间内或空白处居中，双击边校正角度">
+            <svg
+              tabindex="0"
+              aria-label="店铺平面。滚轮缩放，右键拖动画布，闭合后双击空白处居中，双击边校正角度"
+            >
               <defs>
                 <pattern id="space-entry-grid" patternUnits="userSpaceOnUse">
                   <path fill="none" class="grid-mark"></path>
@@ -748,6 +751,7 @@
         let fixedObstacles = []
         let submitting = false
         let drag = null
+        let pan = null
         let justDragged = false
         let addingNode = false
         let placingColumn = null
@@ -975,6 +979,7 @@
             (svg.clientHeight && projection.h !== svg.clientHeight)
           )
             return false
+          if (projection.manual) return true
           const inset = state.closed ? projection.pad - 4 : 22
           return (
             [...state.points, ...(trace?.extent ?? [])].every((p) =>
@@ -993,6 +998,7 @@
         function includeEditedColumn(column) {
           if (
             projection?.centered &&
+            !projection.manual &&
             !columnCorners(column).every((p) => inCanvas(toScreen(p), 8))
           ) {
             projection = undefined
@@ -2069,9 +2075,13 @@
             )
           }
         }
+        let gridProjection
         function paint() {
           if (!projection || (!drag && !keepProjection())) {
             projection = measure(state.closed && projection?.centered)
+          }
+          if (gridProjection !== projection) {
+            gridProjection = projection
             const step = GRID_STEP * projection.scale
             grid.setAttribute('x', projection.x)
             grid.setAttribute('y', projection.y)
@@ -3136,6 +3146,59 @@
             return
           }
         })
+        // Navigation affects only the projection, never the drawing or its undo stack.
+        let viewFrame
+        function navigate(initial, x, y, scale = initial.scale) {
+          projection = { ...initial, x, y, scale, manual: true }
+          if (!window.requestAnimationFrame) return paint()
+          if (viewFrame !== undefined) return
+          viewFrame = window.requestAnimationFrame(() => {
+            viewFrame = undefined
+            paint()
+          })
+        }
+        svg.addEventListener(
+          'wheel',
+          (event) => {
+            if (!projection || !event.deltaY) return
+            event.preventDefault()
+            if (drag || pan) return
+            const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? projection.h : 1
+            const factor = Math.exp(-Math.max(-400, Math.min(400, event.deltaY * unit)) * 0.0018)
+            const fit = measure().scale
+            const scale = Math.min(fit * 20, Math.max(fit * 0.2, projection.scale * factor))
+            const [x, y] = fromScreen(event, 0)
+            navigate(
+              projection,
+              projection.x + x * (projection.scale - scale),
+              projection.y + y * (projection.scale - scale),
+              scale,
+            )
+            if (placingColumn) previewColumnAt(event)
+          },
+          { passive: false },
+        )
+
+        function stopPan(event) {
+          if (!pan || (event.pointerId !== undefined && event.pointerId !== pan.pointer)) return
+          justDragged = pan.moved
+          if (
+            !pan.secondary &&
+            !pan.moved &&
+            event.type === 'pointerup' &&
+            (selectedColumn >= 0 || (state.closed && selectedVertex >= 0))
+          ) {
+            selectedColumn = -1
+            selectedVertex = -1
+            render()
+          }
+          pan = null
+          svg.style.removeProperty('cursor')
+        }
+        window.addEventListener('blur', stopPan)
+        svg.addEventListener('pointercancel', stopPan)
+        svg.addEventListener('lostpointercapture', stopPan)
+        svg.addEventListener('pointerup', stopPan)
         svg.addEventListener('dblclick', (event) => {
           if (drag || addingNode || placingColumn || !state.closed) return
           const edge = event.target.getAttribute('data-mark-edge')
@@ -3162,9 +3225,29 @@
           updateOutline(points)
           finish()
         })
+        svg.addEventListener('contextmenu', (event) => {
+          if (event.button === 2) event.preventDefault()
+        })
         svg.addEventListener('pointerdown', (event) => {
-          if (event.button !== 0 || drag) return
+          const secondary = event.button === 2
+          if ((!secondary && event.button !== 0) || drag || pan) return
           justDragged = false
+          const background =
+            event.target === svg || event.target.hasAttribute('data-canvas-background')
+          if (secondary || (background && !addingNode && !placingColumn)) {
+            if (secondary) event.preventDefault()
+            pan = {
+              pointer: event.pointerId,
+              x: event.clientX,
+              y: event.clientY,
+              initial: projection,
+              secondary,
+              canPan: secondary || event.pointerType === 'touch' || event.pointerType === 'pen',
+              moved: false,
+            }
+            svg.setPointerCapture(event.pointerId)
+            return
+          }
           if (addingNode || placingColumn || event.target.hasAttribute('data-column-gap')) return
           const vertex = event.target.getAttribute('data-vertex')
           const edge = event.target.getAttribute('data-mark-edge')
@@ -3292,6 +3375,17 @@
 
         svg.addEventListener('pointerenter', previewColumnAt)
         svg.addEventListener('pointermove', (event) => {
+          if (pan) {
+            if (event.pointerId !== pan.pointer) return
+            const dx = event.clientX - pan.x,
+              dy = event.clientY - pan.y
+            if (!pan.moved && Math.hypot(dx, dy) < 3) return
+            pan.moved = true
+            if (!pan.canPan) return
+            svg.style.cursor = 'grabbing'
+            navigate(pan.initial, pan.initial.x + dx, pan.initial.y + dy)
+            return
+          }
           if (placingColumn) {
             previewColumnAt(event)
             return
