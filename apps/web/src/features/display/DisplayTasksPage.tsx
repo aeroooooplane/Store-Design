@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trash2, X } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { MARKETS, MARKET_LABELS, SI_STYLES } from '@store/shared'
 import type { DisplayTaskCreate } from '@store/shared'
@@ -8,6 +9,7 @@ import { formatDateTime } from '../../lib/format.ts'
 import { DirectoryDrawer } from '../directory/DirectoryDrawer.tsx'
 import { DirectoryMenu } from '../directory/DirectoryMenu.tsx'
 import '../directory/directory-workspace.css'
+import '../projects/project-row-menu.css'
 import {
   useCreateDisplayTask,
   useDeleteDisplayTask,
@@ -104,7 +106,13 @@ export function DisplayTasksPage() {
                     }}
                   >
                     <td>
-                      <span className="directory-name">{t.name}</span>
+                      {status === 'active' ? (
+                        <Link className="directory-name project-row-link" to={`/display/${t.id}`}>
+                          {t.name}
+                        </Link>
+                      ) : (
+                        <span className="directory-name">{t.name}</span>
+                      )}
                       <span className="directory-meta">
                         <span>{MARKET_LABELS[t.market]}</span>
                         <span className={t.siStyle === 'SI2.0' ? 'tag si-2' : 'tag'}>
@@ -115,8 +123,30 @@ export function DisplayTasksPage() {
                     </td>
                     <td className="directory-kind">{t.tables} 张桌子</td>
                     <td className="directory-time">{formatDateTime(t.updatedAt)}</td>
-                    <td className="actions">
-                      <DirectoryMenu>
+                    <td
+                      className={
+                        status === 'active'
+                          ? 'actions project-row-actions history-row-actions'
+                          : 'actions'
+                      }
+                    >
+                      <DirectoryMenu
+                        trigger={
+                          status === 'active'
+                            ? {
+                                label: '移入回收站',
+                                icon: <Trash2 size={16} aria-hidden="true" />,
+                                onOpen: () => {
+                                  if (!remove.isPending) remove.reset()
+                                  setDeleteId(t.id)
+                                },
+                              }
+                            : undefined
+                        }
+                        onClose={() => {
+                          if (deleteId === t.id) setDeleteId(null)
+                        }}
+                      >
                         {status === 'deleted' ? (
                           <button
                             type="button"
@@ -126,41 +156,35 @@ export function DisplayTasksPage() {
                             恢复
                           </button>
                         ) : (
-                          <>
-                            <Link className="button" to={`/display/${t.id}`}>
-                              打开
-                            </Link>
-                            {deleteId === t.id ? (
-                              <>
-                                <button
-                                  type="button"
-                                  disabled={remove.isPending}
-                                  onClick={() =>
-                                    remove.mutate(t.id, { onSuccess: () => setDeleteId(null) })
-                                  }
-                                >
-                                  {remove.isPending ? '正在移入…' : '确认移入'}
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={remove.isPending}
-                                  onClick={() => setDeleteId(null)}
-                                >
-                                  取消
-                                </button>
-                              </>
-                            ) : (
+                          deleteId === t.id && (
+                            <>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  remove.reset()
-                                  setDeleteId(t.id)
+                                className="with-icon project-trash"
+                                disabled={remove.isPending}
+                                onClick={() => remove.mutate(t.id)}
+                              >
+                                <Trash2 size={16} aria-hidden="true" />
+                                {remove.isPending ? '正在移入…' : '确认移入'}
+                              </button>
+                              <button
+                                type="button"
+                                className="with-icon"
+                                disabled={remove.isPending}
+                                autoFocus
+                                onClick={(event) => {
+                                  const menu = event.currentTarget.closest('details')
+                                  if (menu) {
+                                    menu.open = false
+                                    menu.querySelector('summary')?.focus()
+                                  }
                                 }}
                               >
-                                移入回收站
+                                <X size={16} aria-hidden="true" />
+                                取消
                               </button>
-                            )}
-                          </>
+                            </>
+                          )
                         )}
                       </DirectoryMenu>
                     </td>
