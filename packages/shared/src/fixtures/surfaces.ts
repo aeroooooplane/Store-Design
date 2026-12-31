@@ -309,7 +309,6 @@ export function fixtureFlushSnap(
 ): { cx: number; cz: number } | null {
   let best: { gap: number; cx: number; cz: number } | null = null
   for (const fixture of fixtures) {
-    if (!fixture.outline) continue
     const polygon = fixtureOutline(fixture)
     for (const face of fixtureOutlineFaces(polygon)) {
       const size = profile(item, face)
@@ -319,10 +318,16 @@ export function fixtureFlushSnap(
       if (along + size.width / 2 <= 0 || along - size.width / 2 >= face.length) continue
       const cross = dot(from, face.outward)
       if (cross < -EPSILON_M) continue
-      const gap = Math.abs(cross - size.depth / 2)
+      // A drawn edge can differ slightly from a quarter turn. Use the nearest
+      // corner of the rotated footprint so even long cabinets stay outside.
+      const axis = turnPoint(1, 0, item.rotation - nearestQuarter(item.rotation))
+      const offset =
+        (Math.abs(dot(axis, face.outward)) * item.w + Math.abs(dot(axis, face.tangent)) * item.d) /
+        2
+      const gap = Math.abs(cross - offset)
       if (gap > reach || (best && best.gap <= gap)) continue
-      const [cx, cz] = at(face, along, size.depth / 2)
-      const candidate = { cx, cz, ...item }
+      const [cx, cz] = at(face, along, offset)
+      const candidate = { ...item, cx: roundM(cx), cz: roundM(cz) }
       if (!polygonOverlapsObb(polygon, placedBox(candidate)))
         best = { gap, cx: roundM(cx), cz: roundM(cz) }
     }

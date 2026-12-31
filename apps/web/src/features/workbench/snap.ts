@@ -68,8 +68,8 @@ export function magnetSnap(
   if (itemTilt(item)) {
     const tilted = { w: item.w, d: item.d, rotation: item.rotation ?? 0 }
     const flush =
-      wallFlushSnap(tilted, cx, cz, space) ??
       fixtureFlushSnap(tilted, [cx, cz], fixtures, SNAP_DISTANCE_M) ??
+      wallFlushSnap(tilted, cx, cz, space) ??
       boundaryFlushSnap(tilted, cx, cz, space)
     return flush
       ? { cx: flush.cx, cz: flush.cz, snappedX: true, snappedZ: true }
@@ -96,6 +96,9 @@ export function magnetSnap(
       })
     }
   }
+  const wallX = bestShift(cx - hw, cx + hw, cz - hd, cz + hd, xLines)
+  const wallZ = bestShift(cz - hd, cz + hd, cx - hw, cx + hw, zLines)
+  xLines.length = zLines.length = 0
   // Partition faces only catch the outside edge, so snapping never pulls a prop inside.
   for (const f of fixtures) {
     if (f.outline) {
@@ -130,6 +133,24 @@ export function magnetSnap(
       { at: b, from: l, to: r, edges: ['low'] },
     )
   }
+  // A wall-mounted sign or display may project in front of the supporting face.
+  // Resolve contact first, retaining neighbour alignment along the free axis.
+  const baseX = bestShift(cx - hw, cx + hw, cz - hd, cz + hd, xLines)
+  const baseZ = bestShift(cz - hd, cz + hd, cx - hw, cx + hw, zLines)
+  if (
+    baseX === null &&
+    baseZ === null &&
+    fixtures.some((f) => f.outline || (f.rotation ?? 0) % 90)
+  ) {
+    const flush = fixtureFlushSnap(
+      { w: item.w, d: item.d, rotation: item.rotation ?? 0 },
+      [cx, cz],
+      fixtures,
+      SNAP_DISTANCE_M,
+    )
+    if (flush) return { ...flush, snappedX: true, snappedZ: true }
+  }
+  xLines.length = zLines.length = 0
   for (const o of others) {
     // Tilted neighbours have no axis-aligned edges to line up with.
     if (o.id === item.id || itemTilt(o)) continue
@@ -143,8 +164,8 @@ export function magnetSnap(
       zLines.push({ at: bt, from: l - NEIGHBOUR_M, to: r + NEIGHBOUR_M, edges: ['low', 'high'] })
     }
   }
-  const dx = bestShift(cx - hw, cx + hw, cz - hd, cz + hd, xLines)
-  const dz = bestShift(cz - hd, cz + hd, cx - hw, cx + hw, zLines)
+  const dx = baseX ?? wallX ?? bestShift(cx - hw, cx + hw, cz - hd, cz + hd, xLines)
+  const dz = baseZ ?? wallZ ?? bestShift(cz - hd, cz + hd, cx - hw, cx + hw, zLines)
   // Lease lines are geometric references only. Real walls, bases and neighbours win per axis.
   const boundaryX: Line[] = [],
     boundaryZ: Line[] = []
