@@ -669,8 +669,8 @@ export function PlanEditor({
             aria-label={
               planMain
                 ? canEditModels
-                  ? '平面画布：拖动移动，方向键微调，R 旋转，Delete 删除'
-                  : '平面画布：绘制和调整隔板，R 旋转，Delete 删除选中的隔板'
+                  ? '平面画布：滚轮缩放，右键拖动平移，双击空白处居中，方向键微调，R 旋转，Delete 删除'
+                  : '平面画布：右键拖动平移，绘制和调整隔板，R 旋转，Delete 删除选中的隔板'
                 : canEditModels
                   ? '三维视图：拖动道具在地面移动，拖动空白处旋转视角，滚轮缩放'
                   : '三维视图：拖动旋转视角，滚轮缩放'
@@ -846,6 +846,7 @@ export function PlanEditor({
               <PlanView
                 reviewUnderlay={review.underlay}
                 svgRef={svgRef}
+                navigatePlan={planMain}
                 space={hardscape?.preview ?? space}
                 outlineEditing={
                   planMain && !drawingFixture && !placement && outline.editingId && outline.layer

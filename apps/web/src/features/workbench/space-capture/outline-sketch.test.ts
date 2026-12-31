@@ -59,11 +59,19 @@ function mountCanvas(overrides: Partial<SpaceSketch> = {}) {
   const anchorX = Number(grid.getAttribute('x'))
   const anchorY = Number(grid.getAttribute('y'))
   const scale = Number(grid.getAttribute('width')) / 100
-  function pointer(type: string, x: number, y: number, target: Element = svg, altKey = false) {
+  function pointer(
+    type: string,
+    x: number,
+    y: number,
+    target: Element = svg,
+    altKey = false,
+    button = 0,
+  ) {
     const event = new MouseEvent(type, {
       clientX: anchorX + x * scale,
       clientY: anchorY + y * scale,
       bubbles: true,
+      button,
       altKey,
     })
     target.dispatchEvent(Object.assign(event, { pointerId: 1, pointerType: 'mouse' }))
@@ -461,5 +469,73 @@ describe('perpendicular edge length snapping', () => {
     const labels = Array.from(canvas.doc.querySelectorAll('svg text'), (el) => el.textContent)
     expect(labels).toContain('6022')
     expect(labels).not.toContain('6021')
+  })
+})
+
+describe('画布视图', () => {
+  it('滚轮保持鼠标下的落点，平移不改尺寸或撤销记录，双击可恢复', () => {
+    const c = mountCanvas()
+    const svg = c.doc.querySelector('svg')!
+    const grid = c.doc.querySelector('#space-entry-grid')!
+    const val = (k: string) => Number(grid.getAttribute(k))
+    const x = val('x'),
+      y = val('y'),
+      s = val('width')
+    const wheel = new WheelEvent('wheel', {
+      deltaY: -120,
+      clientX: 300,
+      clientY: 250,
+      cancelable: true,
+    })
+    svg.dispatchEvent(wheel)
+    expect(wheel.defaultPrevented).toBe(true)
+    expect(val('width')).toBeGreaterThan(s)
+    expect((300 - val('x')) / val('width')).toBeCloseTo((300 - x) / s)
+    expect((250 - val('y')) / val('width')).toBeCloseTo((250 - y) / s)
+    const a = val('x'),
+      b = val('y')
+    const background = c.doc.querySelector('[data-canvas-background]')!
+    c.pointer('pointerdown', 3000, 3000, background)
+    c.pointer('pointermove', 4000, 2500)
+    c.pointer('pointerup', 4000, 2500)
+    expect([val('x'), val('y')]).toEqual([a, b])
+    const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 })
+    background.dispatchEvent(menu)
+    expect(menu.defaultPrevented).toBe(true)
+    c.pointer('pointerdown', 3000, 3000, background, false, 2)
+    c.pointer('pointermove', 4000, 2500)
+    c.pointer('pointerup', 4000, 2500)
+    expect(val('x') - a).toBeCloseTo(s * 10, 0)
+    expect(val('y') - b).toBeCloseTo(-s * 5, 0)
+    expect(c.doc.querySelector<HTMLButtonElement>('[data-action="undo"]')!.disabled).toBe(true)
+    c.pointer('dblclick', 4000, 3000)
+    expect(val('width')).toBeCloseTo(s * 0.86)
+    expect(c.save()?.points).toEqual(rectangle)
+  })
+  it('缩放后仍按实际毫米移动墙边，不回弹或抢占拖动', () => {
+    const c = mountCanvas()
+    const svg = c.doc.querySelector('svg')!
+    const grid = c.doc.querySelector('#space-entry-grid')!
+    const width = () => Number(grid.getAttribute('width'))
+    svg.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, clientX: 600, clientY: 300 }))
+    const zoom = width()
+    const edge = c.doc.querySelector('[data-mark-edge="1"]')!
+    Object.assign(edge, { setPointerCapture: vi.fn() })
+    const move = (type: string, x: number, target: Element = svg) =>
+      target.dispatchEvent(
+        Object.assign(
+          new MouseEvent(type, {
+            bubbles: true,
+            clientX: Number(grid.getAttribute('x')) + (x * zoom) / 100,
+            clientY: 300,
+          }),
+          { pointerId: 2 },
+        ),
+      )
+    move('pointerdown', 8000, edge)
+    move('pointermove', 7500)
+    move('pointerup', 7500)
+    expect(width()).toBeCloseTo(zoom)
+    expect(c.save()?.points[1]?.[0]).toBe(7500)
   })
 })

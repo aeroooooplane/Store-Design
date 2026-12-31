@@ -1,3 +1,4 @@
+import { usePlanNavigation } from './plan-editor/usePlanNavigation.ts'
 import { useId, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type {
@@ -156,6 +157,7 @@ export interface PlanViewProps {
   fixturePreview?:
     (FixtureDragPreview & { fixtureId?: string; turning?: boolean }) | null | undefined
   reviewUnderlay?: ReactNode
+  navigatePlan?: boolean
   svgRef?: Ref<SVGSVGElement> | undefined
   /** Compact thumbnails hide labels and dimensions. */
   compact?: boolean | undefined
@@ -501,6 +503,7 @@ export function PlanView({
   onFixtureRotate,
   fixturePreview,
   reviewUnderlay,
+  navigatePlan = false,
   svgRef,
   compact = false,
   numbers,
@@ -596,6 +599,8 @@ export function PlanView({
   }, [dims, radii, bounds, fontSize, pad])
   const viewBox = `${bounds.minX - pad - extra.left} ${bounds.minZ - pad - extra.top} ${width + pad * 2 + extra.left + extra.right} ${depth + pad + bottomPad + extra.top + extra.bottom}`
 
+  const navigation = navigatePlan && !compact
+  const planRef = usePlanNavigation(svgRef, viewBox, navigation, onBackgroundPointerDown)
   const flagged = new Set(
     issues.filter((i) => i.severity === 'error').flatMap((i) => i.itemIds ?? []),
   )
@@ -639,7 +644,7 @@ export function PlanView({
 
   return (
     <svg
-      ref={svgRef}
+      ref={planRef}
       className={compact ? 'plan plan-compact' : 'plan'}
       viewBox={viewBox}
       role={
@@ -649,7 +654,7 @@ export function PlanView({
       }
       aria-label={title}
       onPointerDown={(event) => {
-        if (event.target === event.currentTarget) onBackgroundPointerDown?.()
+        if (!navigation && event.target === event.currentTarget) onBackgroundPointerDown?.()
       }}
     >
       <title>{title}</title>
@@ -668,7 +673,7 @@ export function PlanView({
       <polygon
         className="plan-floor"
         points={points(space.boundary)}
-        onPointerDown={() => onBackgroundPointerDown?.()}
+        onPointerDown={navigation ? undefined : onBackgroundPointerDown}
       />
       {reviewUnderlay}
       {walls.map((wall, i) => (
