@@ -510,7 +510,15 @@ export function placeCatalogItem(
       layout.fixtures,
     )
     if (mount !== 'floor' || click.snap === false) return placed
-    const aligned = magnetSnap(placed, placed.cx, placed.cz, layout.items, space, layout.fixtures)
+    const aligned = magnetSnap(
+      placed,
+      placed.cx,
+      placed.cz,
+      layout.items,
+      space,
+      layout.fixtures,
+      asset?.front,
+    )
     const candidate = { ...placed, cx: aligned.cx, cz: aligned.cz }
     // A magnet must not turn a legal click into an invalid placement (for example beyond 1 m).
     return floorPlacementProblem(layout, space, candidate, 'point', asset) ? placed : candidate
@@ -827,6 +835,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
               state.layout.items,
               action.snapTo,
               itemMount(item) === 'floor' ? state.layout.fixtures : [],
+              action.front ?? action.asset?.front,
             )
             ;({ cx, cz } = snapped)
             exactX = snapped.snappedX

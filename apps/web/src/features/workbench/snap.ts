@@ -1,5 +1,12 @@
 import {
   fixtureStraightRect,
+  isAccessoryCabinet,
+  facingAfter,
+  turnPoint,
+  obbInsidePolygon,
+  placedBox,
+  EPSILON_M,
+  nearestQuarter,
   fixtureOutline,
   fixtureOutlineFaces,
   fixtureFlushSnap,
@@ -9,7 +16,7 @@ import {
   wallFlushSnap,
   wallLines,
 } from '@store/shared'
-import type { Fixture, LayoutItem, Space } from '@store/shared'
+import type { Fixture, LayoutItem, Space, FrontAxis } from '@store/shared'
 
 /** Dragged props stick to walls and neighbours within this distance (metres). */
 export const SNAP_DISTANCE_M = 0.1
@@ -49,21 +56,113 @@ function bestShift(low: number, high: number, cross0: number, cross1: number, li
   return best
 }
 
+type Neighbour = (Pick<LayoutItem, 'id' | 'cx' | 'cz' | 'w' | 'd'> & {
+  rotation?: number | undefined
+}) &
+  Partial<Pick<LayoutItem, 'mount' | 'function'>>
+
+// Cabinet niches are cut from floor items by fixtureSolids. Keep that mount
+// and translate the actual front plane, including native +X side cabinets.
+function insetCabinet(
+  item: Pick<LayoutItem, 'id' | 'w' | 'd'> & {
+    rotation?: number | undefined
+    h?: number | undefined
+  },
+  front: Exclude<FrontAxis, 'any'>,
+  cx: number,
+  cz: number,
+  fixtures: readonly Fixture[],
+  others: readonly Neighbour[],
+) {
+  const rotation = item.rotation ?? 0
+  const [nx, nz] = turnPoint(...facingAfter(front, 0), rotation)
+  const [qx] = facingAfter(front, nearestQuarter(rotation))
+  const depth = qx ? item.w : item.d
+  const width = qx ? item.d : item.w
+  let best: { cx: number; cz: number; gap: number } | undefined
+  for (const f of fixtures) {
+    if ((item.h ?? 0) > f.h + EPSILON_M) continue
+    const polygon = fixtureOutline(f)
+    for (const face of fixtureOutlineFaces(polygon)) {
+      if (nx * face.outward[0] + nz * face.outward[1] < 0.9999) continue
+      const [x, z] = [cx - face.a[0], cz - face.a[1]]
+      const along = x * face.tangent[0] + z * face.tangent[1]
+      if (along < 0 || along > face.length) continue
+      const cross = x * face.outward[0] + z * face.outward[1]
+      // Catch approach from outside and retain the recess while passing
+      // through the face. Ignore a cabinet already behind the target.
+      const shift = cross + depth / 2
+      if (shift < -SNAP_DISTANCE_M - EPS || shift > depth + SNAP_DISTANCE_M + EPS) continue
+      let slide =
+        face.length >= width
+          ? Math.max(width / 2, Math.min(face.length - width / 2, along)) - along
+          : 0
+      if (Math.abs(slide) > SNAP_DISTANCE_M + EPS) continue
+      // Preserve side-by-side alignment when sliding along a recessed row.
+      if (!slide) {
+        let closest = Infinity
+        for (const other of others) {
+          if (
+            other.id === item.id ||
+            !other.function ||
+            !isAccessoryCabinet({ function: other.function, mount: other.mount })
+          )
+            continue
+          const deltaX = other.cx - cx,
+            deltaZ = other.cz - cz
+          const side = deltaX * face.tangent[0] + deltaZ * face.tangent[1]
+          const across = deltaX * nx + deltaZ * nz + shift
+          const axis = turnPoint(1, 0, (other.rotation ?? 0) - nearestQuarter(other.rotation ?? 0))
+          const cos = Math.abs(axis[0] * face.tangent[0] + axis[1] * face.tangent[1])
+          if (cos > EPS && cos < 1 - EPS) continue
+          const span = cos > 0.5 ? other.w : other.d
+          const deep = cos > 0.5 ? other.d : other.w
+          if (Math.abs(across) >= (depth + deep) / 2) continue
+          if (!side) continue
+          const correction = side - (Math.sign(side) * (width + span)) / 2
+          if (Math.abs(correction) <= SNAP_DISTANCE_M + EPS && Math.abs(correction) < closest) {
+            slide = correction
+            closest = Math.abs(correction)
+          }
+        }
+      }
+      const gap = Math.hypot(shift, slide)
+      if (best && best.gap <= gap) continue
+      const pos = {
+        cx: roundM(cx - shift * face.outward[0] + slide * face.tangent[0]),
+        cz: roundM(cz - shift * face.outward[1] + slide * face.tangent[1]),
+      }
+      if (obbInsidePolygon(placedBox({ ...pos, w: item.w, d: item.d, rotation }), polygon))
+        best = { ...pos, gap }
+    }
+  }
+  return best
+}
+
 /**
  * Magnetic snapping while dragging: the prop's edges stick to axis-aligned wall faces it runs
  * along and to neighbouring props' edges (touching side by side or aligned). Returns the
  * snapped centre and which axes snapped (those keep millimetre precision, not the 10 mm grid).
  */
 export function magnetSnap(
-  item: Pick<LayoutItem, 'id' | 'w' | 'd'> & { rotation?: number | undefined },
+  item: Pick<LayoutItem, 'id' | 'w' | 'd'> &
+    Partial<Pick<LayoutItem, 'function' | 'h' | 'mount'>> & { rotation?: number | undefined },
   cx: number,
   cz: number,
-  others: readonly (Pick<LayoutItem, 'id' | 'cx' | 'cz' | 'w' | 'd'> & {
-    rotation?: number | undefined
-  })[],
+  others: readonly Neighbour[],
   space: Space,
   fixtures: readonly Fixture[] = [],
+  front?: FrontAxis | null,
 ): { cx: number; cz: number; snappedX: boolean; snappedZ: boolean } {
+  if (
+    front &&
+    front !== 'any' &&
+    item.function &&
+    isAccessoryCabinet({ function: item.function, mount: item.mount })
+  ) {
+    const inset = insetCabinet(item, front, cx, cz, fixtures, others)
+    if (inset) return { cx: inset.cx, cz: inset.cz, snappedX: true, snappedZ: true }
+  }
   // A tilted prop has no axis-aligned edges: it only goes flush onto a wall it lies parallel to.
   if (itemTilt(item)) {
     const tilted = { w: item.w, d: item.d, rotation: item.rotation ?? 0 }

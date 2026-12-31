@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { LayoutSchema, rectangleSpace, turnPoint, validateLayout } from '@store/shared'
+import {
+  fixtureSolids,
+  LayoutSchema,
+  rectangleSpace,
+  turnPoint,
+  validateLayout,
+} from '@store/shared'
 import { makeAsset } from '../../test-utils/factories.ts'
 import { catalogItem, editorReducer, initialEditorState, placeCatalogItem } from './editor-state.ts'
 import { magnetSnap } from './snap.ts'
@@ -96,5 +102,106 @@ describe('墙面基层与落地道具的吸附', () => {
         items: [{ ...table, cx: result.cx, cz: result.cz }],
       }).some((issue) => issue.code === 'fixture_overlaps_item'),
     ).toBe(false)
+  })
+})
+
+describe('配件柜正面与墙面基层齐平', () => {
+  it('3.6 米柜首次放置和拖动都嵌入，放开后重载仍开槽，Alt 不吸附', () => {
+    const f = { ...base, d: 0.6 }
+    const l = { ...layout, fixtures: [f] }
+    const place = placeCatalogItem(item, l, room, { point: [8, 6.58] }, cabinet)!
+    expect(place.cz).toBe(6.075)
+    expect(place.mount ?? 'floor').toBe('floor')
+    const loaded = LayoutSchema.parse({ ...l, items: [place] })
+    expect(fixtureSolids(f, loaded.items).some((s) => s.bottom === 2.4)).toBe(true)
+    const state = initialEditorState({ ...l, items: [item] })
+    for (const cz of [6.58, 6.3, 6.12, 6.02]) {
+      const move = {
+        type: 'move' as const,
+        id: item.id,
+        cx: 8,
+        cz,
+        snapTo: room,
+        asset: cabinet,
+        dragBoundary: room.boundary,
+      }
+      expect(editorReducer(state, move).layout.items[0]?.cz).toBe(6.075)
+      expect(editorReducer(state, { ...move, snapTo: null }).layout.items[0]?.cz).toBeCloseTo(cz)
+    }
+    expect(placeCatalogItem(item, l, room, { point: [8, 6.58], snap: false }, cabinet)?.cz).toBe(
+      6.58,
+    )
+  })
+  it('侧向原模、反面、旋转基层按真实正面吸附', () => {
+    const f = { ...base, d: 0.6 }
+    const side = { ...item, function: 'side_cabinet' as const, w: 0.5, d: 1.8 }
+    expect(magnetSnap(side, 8.37, 6, [], room, [{ ...base, w: 0.6, d: 5 }], '+X').cx).toBe(8.05)
+    expect(magnetSnap({ ...item, rotation: 180 }, 8, 5.8, [], room, [f], '+Z').cz).toBe(5.925)
+    const [dx, dz] = turnPoint(0, 0.075, 30)
+    const hit = magnetSnap(
+      { ...item, rotation: 30 },
+      8,
+      6,
+      [],
+      room,
+      [{ ...f, rotation: 30 }],
+      '+Z',
+    )
+    expect(hit.cx).toBeCloseTo(8 + dx, 2)
+    expect(hit.cz).toBeCloseTo(6 + dz, 2)
+  })
+  it('深度、宽度或高度不足时不强行嵌入，普通柜不切墙', () => {
+    for (const f of [
+      { ...base, d: 0.6, w: 3.4 },
+      { ...base, d: 0.6, h: 2.1 },
+      { ...base, d: 0.4 },
+    ]) {
+      const face = 6 + f.d / 2
+      expect(magnetSnap(item, 8, face + 0.28, [], room, [f], '+Z').cz).toBeCloseTo(face + 0.225)
+    }
+    expect(
+      magnetSnap({ ...item, function: 'storage' }, 8, 6.58, [], room, [{ ...base, d: 0.6 }], '+Z')
+        .cz,
+    ).toBe(6.525)
+  })
+  it('基层分段时保留连续安装面，接近端部可对齐但不穿过凹口', () => {
+    const f = {
+      ...base,
+      w: 4,
+      d: 0.6,
+      outline: [
+        [-0.5, -0.5],
+        [0.5, -0.5],
+        [0.5, 0.5],
+        [0, 0.5],
+        [-0.5, 0.5],
+      ] as [number, number][],
+    }
+    expect(magnetSnap(item, 8, 6.58, [], room, [f], '+Z').cz).toBe(6.075)
+    expect(magnetSnap(item, 8.25, 6.58, [], room, [{ ...base, w: 4, d: 0.6 }], '+Z')).toMatchObject(
+      { cx: 8.2, cz: 6.075 },
+    )
+    const notched = {
+      ...f,
+      outline: [
+        [-0.5, -0.5],
+        [-0.1, -0.5],
+        [-0.1, 0.25],
+        [0.1, 0.25],
+        [0.1, -0.5],
+        [0.5, -0.5],
+        [0.5, 0.5],
+        [-0.5, 0.5],
+      ] as [number, number][],
+    }
+    expect(magnetSnap(item, 8, 6.58, [], room, [notched], '+Z').cz).toBe(6.525)
+  })
+})
+
+it('内嵌时沿基层并排贴邻柜，仍保持柜面齐平', () => {
+  const other = { ...item, id: 'next', cx: 11.6, cz: 6.075 }
+  expect(magnetSnap(item, 7.95, 6.55, [other], room, [{ ...base, d: 0.6 }], '+Z')).toMatchObject({
+    cx: 8,
+    cz: 6.075,
   })
 })
