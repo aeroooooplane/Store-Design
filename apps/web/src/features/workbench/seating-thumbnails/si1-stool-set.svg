@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1286mm" height="1297mm" viewBox="-18 -18 1286 1297">
+  <title>SI1.0 培训坐凳组合</title>
+  <desc>按 asset-569180 四张坐凳的俯视投影绘制，整组 1250 × 1261 毫米。虚线表示侧板投影。</desc>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+    <rect x="0" y="0" width="450" height="450" />
+    <rect x="800" y="0" width="450" height="450" />
+    <rect x="0" y="811" width="450" height="450" />
+    <rect x="800" y="811" width="450" height="450" />
+    <g stroke-width="0.9" stroke-dasharray="7 5">
+      <path d="M0 5h450 M0 15h450 M0 30h450 M0 420h450 M0 435h450 M0 445h450" />
+      <path d="M800 5h450 M800 15h450 M800 30h450 M800 420h450 M800 435h450 M800 445h450" />
+      <path d="M0 816h450 M0 826h450 M0 841h450 M0 1231h450 M0 1246h450 M0 1256h450" />
+      <path d="M800 816h450 M800 826h450 M800 841h450 M800 1231h450 M800 1246h450 M800 1256h450" />
+    </g>
+  </g>
+</svg>
